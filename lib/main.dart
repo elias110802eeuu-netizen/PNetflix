@@ -15,6 +15,8 @@ import 'package:shared_preferences_platform_interface/shared_preferences_platfor
 
 import 'package:window_manager/window_manager.dart';
 
+import './pages/taste/taste_gate.dart';
+import './services/taste/taste_service.dart';
 import './services/addon/addon_manager.dart';
 import './services/cast/cast_service.dart';
 import './services/theme/app_theme_service.dart';
@@ -116,6 +118,7 @@ void main() async {
     IptvController.instance.init(),
     IptvSettings.initialize(),
     HomeRowsSettings.initialize(),
+    TasteService.initialize(),
     MediaCollectionsService.initialize(),
     MyListService.initialize(),
     TmdbSettings.initialize(),
@@ -269,7 +272,7 @@ class _PlayTorrioAppState extends State<PlayTorrioApp>
                         ),
                         child: child!,
                       ),
-                      home: const HubPage(),
+                      home: const TasteGate(child: HubPage()),
                       ),
                     );
                   },

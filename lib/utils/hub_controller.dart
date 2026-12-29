@@ -36,6 +36,7 @@ class HubSection {
     return switch (id) {
       'movies' => l10n.navMovies,
       'series' => l10n.navSeries,
+      'streaming' => l10n.navStreaming,
       'anime' => l10n.navAnime,
       'iptv' => l10n.navLiveTv,
       'collection' => l10n.navProfile,
@@ -60,11 +61,12 @@ class HubController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The Media hub's five sections, shown as chips on tablet/desktop
+  /// The Media hub's sections, shown as chips on tablet/desktop
   /// (SectionChips, inside TopBar) and as the bottom tab bar on mobile (AdaptiveNavShell).
   List<HubSection> get currentSections => const [
         HubSection(id: 'movies', label: 'Films', icon: Icons.theaters_rounded),
         HubSection(id: 'series', label: 'Series', icon: Icons.tv_rounded),
+        HubSection(id: 'streaming', label: 'Streaming', icon: Icons.grid_view_rounded),
         HubSection(id: 'anime', label: 'Anime', icon: Icons.animation_rounded),
         HubSection(id: 'iptv', label: 'Live TV', icon: Icons.live_tv_rounded),
         HubSection(id: 'collection', label: 'Profile', icon: Icons.account_circle_rounded),

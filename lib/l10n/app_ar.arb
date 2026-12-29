@@ -1156,5 +1156,15 @@
   "liveTvRowGerman": "التلفزيون الألماني",
   "liveTvRowRussian": "التلفزيون الروسي",
   "liveTvRowChinese": "التلفزيون الصيني",
-  "liveTvRowFeaturedSub": "أكبر الأحداث والبطولات الرياضية"
+  "liveTvRowFeaturedSub": "أكبر الأحداث والبطولات الرياضية",
+  "tasteTitle": "ما الذي تحب مشاهدته؟",
+  "tasteSubtitle": "اختر {count} أفلام أو مسلسلات على الأقل لنملأ صفحتك الرئيسية بما يناسبك.",
+  "tasteSkip": "تخطٍّ",
+  "tasteContinue": "{count, plural, other{متابعة ({count})}}",
+  "tasteMissing": "{count, plural, =1{اختر واحدًا آخر} other{اختر {count} أخرى}}",
+  "tasteForYou": "لك",
+  "tasteForYouSub": "بناءً على ما تحب",
+  "tasteSettings": "أذواقي",
+  "navStreaming": "منصات البث",
+  "streamingSubtitle": "اختر خدمة لعرض أفلامها ومسلسلاتها فقط"
 }

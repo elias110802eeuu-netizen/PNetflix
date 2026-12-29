@@ -55,11 +55,11 @@ void main() {
   });
 
   group('HubController sections', () {
-    test('Media hub exposes exactly five sections', () {
+    test('Media hub exposes its six sections', () {
       expect(
         HubController.instance.currentSections.length,
-        5,
-        reason: 'Movies, Series, Anime, Live TV, Profile',
+        6,
+        reason: 'Movies, Series, Streaming, Anime, Live TV, Profile',
       );
     });
 

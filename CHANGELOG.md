@@ -5,6 +5,15 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **The app asks what you like the first time it opens.** Pick from 64 famous
+  films and series, or skip. Settings → My tastes changes the answer.
+- **A Streaming section** with Netflix, Prime Video, Disney+, HBO Max, Apple TV+
+  and Paramount+, each opening only its own films, series and documentaries.
+- **A "For you" wall of posters on Films and Series**, chosen from those picks
+  and from what you watch and like. The top banner follows it too.
+
 ### Changed
 
 - **Streams come only from the addons you install.** The built-in site
@@ -21,6 +30,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Films and Series open at the top.** Focus meant for a TV remote scrolled the
+  page past its banner on phones and desktops.
 - **Search finds a film by its title in your language.** Results were
   re-sorted by likeness to the English title, so "El padrino" buried *The
   Godfather*. The addon's own best answer now stays first, and accents count.

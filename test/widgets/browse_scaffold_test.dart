@@ -1,6 +1,7 @@
 // test/widgets/browse_scaffold_test.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playtorriomov/services/tv_mode_service.dart';
 import 'package:playtorriomov/widgets/common/browse_scaffold.dart';
 import 'package:playtorriomov/widgets/common/slider_arrow.dart';
 
@@ -303,6 +304,8 @@ void main() {
       (tester) async {
         // The hero auto-rotates on its own timer, so landing keyboard/D-pad
         // focus inside it would have that focus yanked away mid-browse.
+        TvModeService.isTv.value = true;
+        addTearDown(() => TvModeService.isTv.value = false);
         setSurfaceWidth(tester, 1400);
         final heroNode = FocusNode();
         final firstRowNode = FocusNode();

@@ -1497,5 +1497,18 @@
   "liveTvRowGerman": "German TV",
   "liveTvRowRussian": "Russian TV",
   "liveTvRowChinese": "Chinese TV",
-  "liveTvRowFeaturedSub": "The big sporting events and championships"
+  "liveTvRowFeaturedSub": "The big sporting events and championships",
+  "tasteTitle": "What do you like to watch?",
+  "tasteSubtitle": "Pick at least {count} films or series and we will fill your home page to match.",
+  "@tasteSubtitle": {"placeholders": {"count": {"type": "int"}}},
+  "tasteSkip": "Skip",
+  "tasteContinue": "{count, plural, other{Continue ({count})}}",
+  "@tasteContinue": {"placeholders": {"count": {"type": "int"}}},
+  "tasteMissing": "{count, plural, =1{Pick 1 more} other{Pick {count} more}}",
+  "@tasteMissing": {"placeholders": {"count": {"type": "int"}}},
+  "tasteForYou": "For you",
+  "tasteForYouSub": "Based on what you like",
+  "tasteSettings": "My tastes",
+  "navStreaming": "Streaming",
+  "streamingSubtitle": "Pick a service to see only its films and series"
 }

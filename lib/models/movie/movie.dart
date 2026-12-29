@@ -8,6 +8,9 @@ class Movie {
   final String addonBaseUrl;
   final String? imdbRating;
 
+  /// Genres, where the catalog sends them. Empty means unknown, not none.
+  final List<String> genres;
+
   Movie({
     required this.id,
     required this.name,
@@ -17,6 +20,7 @@ class Movie {
     required this.type,
     required this.addonBaseUrl,
     this.imdbRating,
+    this.genres = const [],
   });
 
   /// Whether this movie represents a collection or franchise item.
@@ -54,6 +58,10 @@ class Movie {
       type: type,
       addonBaseUrl: addonBaseUrl,
       imdbRating: ratingStr,
+      genres: switch (json['genres'] ?? json['genre']) {
+        final List<dynamic> list => [for (final g in list) g.toString()],
+        _ => const [],
+      },
     );
   }
 }

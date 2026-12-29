@@ -42,20 +42,25 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
       en `test/search_films_network_test.dart`.
 - [x] Listas de TV guardadas en archivos: iOS no admite más de 4 MB en preferencias.
 - [x] Textos que quedaban en inglés en portada, buscador, reproductor y TV.
+- [x] Pantalla de gustos en el primer arranque: 64 títulos famosos, mínimo 3, se
+      puede omitir y se repite en Ajustes → Mis gustos.
+- [x] Mural «Para ti» y banner en Películas y Series, según lo elegido, lo que
+      se ve y los favoritos. Los gustos se guardan solo en el dispositivo.
+- [x] Sección Streaming: Netflix, Prime Video, Disney+, HBO Max, Apple TV+ y
+      Paramount+. Los datos salen del addon público «Streaming Catalogs», unos
+      100 títulos de cine y 100 de series por servicio. Nombres en texto, no logos.
+- [x] La portada abre arriba del todo (antes se saltaba el banner).
 - [x] Probada en el simulador de iPhone (iOS 27.3).
 
 ## Por hacer
 
 Prioridad: **películas y series**. La TV en vivo queda como está por ahora.
 
-### 1. Pantalla de gustos en el primer arranque
-- Solo la primera vez, antes de entrar en la app.
-- Al menos 50 películas y series famosas, de varias épocas, géneros y países.
-- El usuario marca las que le gustan. Se puede omitir y repetir desde Ajustes.
+### 1. Revisión del código con Gemini
+Cada fallo que señale se comprueba antes de cambiar nada.
 
-### 2. Portada con recomendaciones
-- Un mural en la portada según lo elegido y lo que se vaya viendo.
-- Sin repetir lo ya elegido. Si se omite, la portada de siempre.
+### 2. Generar y probar los instalables
+El `.dmg` para Mac y el `.ipa` para iPhone.
 
 ### 3. Pendiente de decidir
 - Icono propio (sigue el de PlayTorrio, con la marca «MOV»).
@@ -90,5 +95,9 @@ flutter test test/search_films_network_test.dart
 | Addons y búsqueda | `lib/services/addon/addon_manager.dart` |
 | Orden de los resultados | `lib/utils/search/relevance_scorer.dart` |
 | Portada | `lib/pages/catalog/type_catalog_page.dart` |
+| Gustos y recomendaciones | `lib/services/taste/taste_service.dart` |
+| Pantalla de gustos | `lib/pages/taste/taste_picker_page.dart` |
+| Mural | `lib/widgets/home/taste_mural.dart` |
+| Catálogos por servicio | `lib/services/streaming/streaming_catalogs.dart` |
 | TV en vivo | `lib/services/iptv/iptv_controller.dart` |
 | Normas de código | `AGENTS.md`, `docs/CONVENTIONS.md` |

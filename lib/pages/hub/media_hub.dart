@@ -7,6 +7,7 @@ import '../anime/anime_page.dart';
 import '../collection/collection_page.dart';
 import '../catalog/type_catalog_page.dart';
 import '../iptv/iptv_page.dart';
+import '../streaming/streaming_page.dart';
 
 /// Media hub: Movies, Series, Anime, Live TV, and the user's Profile tab.
 ///
@@ -24,6 +25,9 @@ class MediaHub extends StatelessWidget {
       case 'series':
         SearchScope.set('series');
         return const TypeCatalogPage(key: ValueKey('series'), type: 'series');
+      case 'streaming':
+        SearchScope.set(null);
+        return const StreamingPage();
       case 'anime':
         SearchScope.set('anime');
         return const AnimePage();

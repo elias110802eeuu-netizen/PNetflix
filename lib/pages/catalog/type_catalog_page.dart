@@ -23,6 +23,8 @@ import 'coming_soon.dart';
 import 'latest_releases.dart';
 import 'top_rated.dart';
 import '../../services/browse/home_rows_settings.dart';
+import '../../services/taste/taste_service.dart';
+import '../../widgets/home/taste_mural.dart';
 import '../../services/theme/app_colors.dart';
 
 /// One title, one row.
@@ -93,11 +95,25 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
   /// that slide stays at today's minimal title+year overlay.
   Map<String, MovieDetail> _heroDetails = {};
 
+  static const int _heroCount = 6;
+
+  /// How long the page waits for the suggestions before showing without them.
+  /// They come from the catalogs being loaded anyway, so they rarely need it;
+  /// past it they slide in when they arrive.
+  static const Duration _tasteWait = Duration(seconds: 2);
+
+  /// Titles chosen from the viewer's tastes, best first. The hero takes the
+  /// head and the mural the rest, so neither repeats the other.
+  List<Movie> _forYou = [];
+
   /// The hero shows the head of the first catalog, which is the addon's own
   /// lead catalog -- "Popular", "Top", whatever it chose to put first.
+  ///
+  /// Once the viewer has said what they like, it leads with that instead.
   List<Movie> get _heroItems {
+    if (_forYou.length >= _heroCount) return _forYou.take(_heroCount).toList();
     for (final section in _sections) {
-      if (section.movies.isNotEmpty) return section.movies.take(6).toList();
+      if (section.movies.isNotEmpty) return section.movies.take(_heroCount).toList();
     }
     return const [];
   }
@@ -105,7 +121,27 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
   @override
   void initState() {
     super.initState();
+    TasteService.picks.addListener(_loadForYou);
     _load();
+  }
+
+  @override
+  void dispose() {
+    TasteService.picks.removeListener(_loadForYou);
+    super.dispose();
+  }
+
+  /// Loads the suggestions. Silent on failure, like the documentaries: the
+  /// page is whole without them.
+  Future<void> _loadForYou() async {
+    try {
+      final found = await TasteService.suggestions(widget.type);
+      if (!mounted) return;
+      setState(() => _forYou = found);
+      if (!_loading) _fetchHeroDetails(_heroItems);
+    } catch (e) {
+      debugPrint('[TypeCatalogPage] suggestions not loaded: $e');
+    }
   }
 
   /// Loads the Documentary row. Silent on failure: it is a bonus shelf, and
@@ -146,7 +182,9 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
       _error = null;
     });
     try {
+      final forYou = _loadForYou();
       final sections = await _manager.fetchByType(widget.type);
+      await forYou.timeout(_tasteWait, onTimeout: () {});
       final seen = <String>{};
       final items = <Movie>[];
       for (final section in sections) {
@@ -219,6 +257,9 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
       // is the one row on screen with it rather than a strip under a
       // hero that left room for the start of two more.
       belowHeroExtent: ContinueWatchingSlider.bandHeight,
+      beforeRows: visible.contains('forYou') && _forYou.length > _heroCount
+          ? TasteMural(movies: _forYou.skip(_heroCount).toList())
+          : null,
       afterRows: widget.type == 'series' && visible.contains('upcomingCalendar')
           ? const UpcomingCalendarRow()
           : null,

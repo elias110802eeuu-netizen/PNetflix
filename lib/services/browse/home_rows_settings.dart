@@ -37,12 +37,14 @@ abstract final class HomeRowsSettings {
   /// Built-in row ids per section. The anime ids match the nine rows
   /// [AnimePage] builds; the films/series ones match [TypeCatalogPage].
   static const List<String> defaultMovies = [
+    'forYou',
     'topRated',
     'latestReleases',
     'documentaries',
     'comingSoon',
   ];
   static const List<String> defaultSeries = [
+    'forYou',
     'topRated',
     'latestReleases',
     'documentaries',
@@ -209,6 +211,7 @@ abstract final class HomeRowsSettings {
       case HomeSection.movies:
       case HomeSection.series:
         return switch (id) {
+          'forYou' => l10n.tasteForYou,
           'topRated' => l10n.catalogTopRated,
           'latestReleases' => l10n.catalogLatestReleases,
           'documentaries' => l10n.catalogDocumentaries,

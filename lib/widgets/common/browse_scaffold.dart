@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import '../../l10n/l10n.dart';
 import '../../services/app_spacing.dart';
 import '../../services/app_units.dart';
+import '../../services/tv_mode_service.dart';
 import '../movie/movie_card.dart';
 import 'browse_row_view.dart';
 import 'error_view.dart';
@@ -110,6 +111,11 @@ class BrowseScaffold<T> extends StatefulWidget {
   /// hero itself uses, so a loading/empty page doesn't reserve space for it.
   final Widget? belowHero;
 
+  /// Shown between [belowHero] and the first row, and scrolled past like one.
+  /// Unlike [belowHero] it takes no part in sizing the hero, so it can be as
+  /// tall as it needs.
+  final Widget? beforeRows;
+
   /// Shown after every row, e.g. a Calendar row that only sometimes has
   /// content. Rendered unconditionally (the widget itself decides whether
   /// to show anything) — unlike [belowHero], not gated on [heroItems].
@@ -171,6 +177,7 @@ class BrowseScaffold<T> extends StatefulWidget {
     this.rowSizingOf,
     this.header,
     this.belowHero,
+    this.beforeRows,
     this.afterRows,
     required this.contentLabel,
     this.isLoading = false,
@@ -395,6 +402,8 @@ class _BrowseScaffoldState<T> extends State<BrowseScaffold<T>>
             if (widget.belowHero != null)
               SliverToBoxAdapter(child: widget.belowHero!),
           ],
+          if (widget.beforeRows != null)
+            SliverToBoxAdapter(child: widget.beforeRows!),
           for (final row in widget.rows)
             if (row.items.isNotEmpty)
               SliverToBoxAdapter(
@@ -405,7 +414,11 @@ class _BrowseScaffoldState<T> extends State<BrowseScaffold<T>>
                   onSeeAll: row.onSeeAll,
                   itemBuilder: widget.itemBuilder,
                   sizingOf: widget.rowSizingOf,
-                  autofocusFirstItem: identical(row, firstRowWithContent),
+                  // Only for a remote. Taking focus scrolls the card to the
+                  // middle of the screen, which on a phone or a Mac opened
+                  // the page already past its own hero.
+                  autofocusFirstItem: TvModeService.isTv.value &&
+                      identical(row, firstRowWithContent),
                 ),
               ),
           if (widget.afterRows != null)
