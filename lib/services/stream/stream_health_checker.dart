@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../models/stream/stream_model.dart';
 import '../player/player_settings.dart';
-import '../scraper/user_agent.dart';
+import 'user_agent.dart';
 
 /// Production-grade HTTP/HLS/MP4 Stream Health & Liveness Checker for PlayTorrioHTTP.
 ///

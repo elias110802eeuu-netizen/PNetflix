@@ -53,7 +53,7 @@ if ($got -ne $tsSha) {
 $env:TORRSERVER_FLUTTER_LOCAL_BINARIES = $tsDir
 
 $version = (Select-String -Path (Join-Path $root 'pubspec.yaml') -Pattern '^version:\s*(\S+)').Matches[0].Groups[1].Value.Split('+')[0]
-$out = Join-Path ([Environment]::GetFolderPath('Desktop')) "PlayTorrioMov-$version-local"
+$out = Join-Path ([Environment]::GetFolderPath('Desktop')) "PNetflix-$version-local"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
 Write-Host "== Windows app ($version)"
@@ -70,17 +70,17 @@ if (-not $iscc) { throw 'Inno Setup 6 is not installed: winget install JRSoftwar
 $installerOut = Join-Path $env:TEMP 'playtorrio-installer'
 & $iscc "/DMyAppVersion=$version" "/O$installerOut" 'installer\windows\setup.iss'
 if ($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }
-Copy-Item -LiteralPath (Join-Path $installerOut 'PlayTorrioMov-Windows-Setup.exe') `
-    -Destination (Join-Path $out "PlayTorrioMov-$version-Windows-Setup.exe") -Force
+Copy-Item -LiteralPath (Join-Path $installerOut 'PNetflix-Windows-Setup.exe') `
+    -Destination (Join-Path $out "PNetflix-$version-Windows-Setup.exe") -Force
 
 Write-Host '== Android APKs (arm64 for phones, arm32 for TV)'
 flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --dart-define-from-file=.env
 if ($LASTEXITCODE -ne 0) { throw "flutter build apk failed ($LASTEXITCODE)" }
 $apk = Join-Path $root 'build\app\outputs\flutter-apk'
 Copy-Item -LiteralPath (Join-Path $apk 'app-arm64-v8a-release.apk') `
-    -Destination (Join-Path $out "PlayTorrioMov-$version-arm64-v8a.apk") -Force
+    -Destination (Join-Path $out "PNetflix-$version-arm64-v8a.apk") -Force
 Copy-Item -LiteralPath (Join-Path $apk 'app-armeabi-v7a-release.apk') `
-    -Destination (Join-Path $out "PlayTorrioMov-$version-armeabi-v7a.apk") -Force
+    -Destination (Join-Path $out "PNetflix-$version-armeabi-v7a.apk") -Force
 
 Write-Host "== Done: $out"
 Get-ChildItem -LiteralPath $out | Select-Object Name, @{ n = 'MB'; e = { [math]::Round($_.Length / 1MB, 1) } } | Format-Table -AutoSize

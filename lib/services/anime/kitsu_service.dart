@@ -27,6 +27,7 @@ class KitsuService {
 
   final Map<String, Map<String, dynamic>> _cache = {};
   final Map<int, int?> _anilistIds = {};
+  final Map<int, int?> _kitsuIds = {};
 
   /// Whether [id] was issued by this service rather than by AniList.
   static bool isKitsuId(int id) => id < 0;
@@ -119,6 +120,28 @@ class KitsuService {
       }
     }
     _anilistIds[kitsuId] = found;
+    return found;
+  }
+
+  /// The Kitsu id of an AniList title, the reverse of [anilistIdFor]. Cached,
+  /// including the misses; a failed request is not.
+  Future<int?> kitsuIdForAnilist(int anilistId) async {
+    if (_kitsuIds.containsKey(anilistId)) return _kitsuIds[anilistId];
+    final body = await _get(
+      '/mappings?filter[externalSite]=$_anilistSite'
+      '&filter[externalId]=$anilistId&include=item',
+    );
+    if (body == null) return null;
+    int? found;
+    final included = body['included'];
+    if (included is List) {
+      for (final item in included.whereType<Map<String, dynamic>>()) {
+        if (item['type'] != 'anime') continue;
+        found = int.tryParse('${item['id']}');
+        break;
+      }
+    }
+    _kitsuIds[anilistId] = found;
     return found;
   }
 

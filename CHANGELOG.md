@@ -3,6 +3,20 @@
 All notable changes to PlayTorrioMov are documented here. Format loosely
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+
+- **Streams come only from the addons you install.** The built-in site
+  extractors for movies, series and anime are gone, along with their settings
+  page. An episode or film found by two addons is listed once.
+- **Anime asks your addons too**, by Kitsu id. With no stream addon installed
+  the source sheet offers to install one.
+- **A Live TV channel is looked up in your own M3U playlists and Xtream
+  accounts.** The app no longer collects portal logins from public posts.
+- The in-app updater is off unless the build names its own repository, so it
+  cannot replace this version with the one it was forked from.
+
 ## [1.9.12+60] - 2026-11-10
 
 ### Fixed

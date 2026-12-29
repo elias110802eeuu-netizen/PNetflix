@@ -307,7 +307,7 @@ class _IptvPageState extends State<IptvPage> {
           ? Duration(seconds: IptvSettings.heroRotateSeconds.value)
           : null,
       onRefresh: () async {
-        await _ctrl.scrape();
+        await _ctrl.runVerification();
       },
     );
 

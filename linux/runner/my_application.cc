@@ -15,12 +15,12 @@
 // from the GApplication "application-id" property; confirmed live after an
 // earlier attempt set only the latter and neither the icon nor pinning
 // changed. Previously prgname stayed at APPLICATION_ID
-// (com.mediahub.playtorriomov) because Flutter's path_provider_linux (and
+// (com.pnetflix.app) because Flutter's path_provider_linux (and
 // shared_preferences_linux) resolve the on-disk data directory from
 // whichever of these two properties is authoritative, and changing it would
 // have moved every existing install's saved library to an empty directory.
 // That coupling is now broken deliberately: lib/main.dart pins both to
-// "com.mediahub.playtorriomov" directly, independent of prgname or
+// "com.pnetflix.app" directly, independent of prgname or
 // application-id, so both native identifiers are free to match the
 // Flatpak's real app-id here.
 #define GTK_APPLICATION_ID "io.github.MediaHubOrg.PlayTorrioMov"
@@ -58,7 +58,7 @@ static void my_application_activate(GApplication* application) {
   // window decoration can't be removed outright -- this instead always
   // takes the plain-title-bar path, letting the window manager/compositor
   // draw its own (themed, slimmer) decoration instead of a bespoke CSD bar.
-  gtk_window_set_title(window, "PlayTorrioMov");
+  gtk_window_set_title(window, "PNetflix");
 
   gtk_window_set_default_size(window, 1280, 720);
 

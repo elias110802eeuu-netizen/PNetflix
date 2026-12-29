@@ -1,6 +1,6 @@
 name: Stage TorrServer binaries
 description: >
-  Fetches the TorrServer binaries a desktop or iOS build needs from this repo's
+  Fetches the TorrServer binaries a desktop or iOS build needs from the upstream project's
   torrserver-MatriX.148 release, checks each against a pinned SHA-256, and
   points TORRSERVER_FLUTTER_LOCAL_BINARIES at them. The torrserver_flutter
   plugin then uses these instead of downloading from its own upstream repo,
@@ -27,7 +27,7 @@ runs:
         fetch() {
           local name="$1" sum="$2" attempt
           for attempt in 1 2 3; do
-            if gh release download torrserver-MatriX.148 --repo "$GITHUB_REPOSITORY" \
+            if gh release download torrserver-MatriX.148 --repo MediaHub-Org/PlayTorrioMov \
                 --pattern "$name" --dir "$dest" --clobber; then
               break
             fi

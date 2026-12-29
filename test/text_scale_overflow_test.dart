@@ -12,7 +12,6 @@ import 'package:playtorriomov/pages/anime/anime_details_page.dart';
 import 'package:playtorriomov/pages/settings/about_settings_page.dart';
 import 'package:playtorriomov/pages/settings/addons_settings_page.dart';
 import 'package:playtorriomov/pages/settings/backup_settings_page.dart';
-import 'package:playtorriomov/pages/settings/builtin_providers_settings_page.dart';
 import 'package:playtorriomov/pages/settings/debrid_settings_page.dart';
 import 'package:playtorriomov/pages/settings/appearance/live_tv_settings_page.dart';
 import 'package:playtorriomov/pages/settings/keyboard_shortcuts_page.dart';
@@ -718,7 +717,6 @@ void main() {
   // this needs.
   for (final (name, page) in <(String, Widget)>[
     ('keyboard shortcuts', const KeyboardShortcutsPage()),
-    ('built-in providers', const BuiltinProvidersSettingsPage()),
     ('addons', const AddonsSettingsPage()),
     ('about', const AboutSettingsPage()),
     ('backup', const BackupSettingsPage()),

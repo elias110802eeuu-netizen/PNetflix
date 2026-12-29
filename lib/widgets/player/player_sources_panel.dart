@@ -8,8 +8,7 @@ import '../../models/movie/video.dart';
 import '../../models/stream/stream_model.dart';
 import '../../services/stream/stream_service.dart';
 import '../../services/stream/stream_bitrate_resolver.dart';
-import '../../services/scraper/stream_scraper.dart';
-import '../../services/anime/anime_scraper_service.dart';
+import '../../services/anime/anime_stream_service.dart';
 import '../common/source_badges.dart';
 import '../../services/tv_type.dart';
 import 'player_glass.dart';
@@ -94,27 +93,12 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
 
     final isAnime = type == 'anime' ||
         id.startsWith('anilist:') ||
-        (detail?.id.startsWith('anilist:') ?? false) ||
-        widget.currentAddonName == 'MegaPlay' ||
-        widget.currentAddonName == 'AniDB' ||
-        widget.currentAddonName == 'WatchHentai' ||
-        widget.currentAddonName == 'Hentaini';
+        (detail?.id.startsWith('anilist:') ?? false);
 
     if (isAnime) {
-      int? anilistId;
-      if (detail?.id.startsWith('anilist:') == true) {
-        anilistId = int.tryParse(detail!.id.replaceFirst('anilist:', ''));
-      } else if (id.startsWith('anilist:')) {
-        final parts = id.split(':');
-        if (parts.length >= 2) {
-          anilistId = int.tryParse(parts[1]);
-        }
-      }
-
-      _streamSub = AnimeScraperService.instance
-          .scrapeStreamsByDetails(
-        title: title,
-        anilistId: anilistId,
+      _streamSub = AnimeStreamService.instance
+          .streamsForId(
+        id: detail?.id.startsWith('anilist:') == true ? detail!.id : id,
         episodeNumber: epNum,
       )
           .listen(
@@ -546,13 +530,10 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
   ) {
     // Scraper, quality and container only: the release name's facts already
     // read as badges, so the full string would repeat them as a paragraph.
-    // The site comes from the registered roster (see
-    // ScraperManager.providerDisplayName); the raw add-on name is a
-    // delivery label most scrapers share.
     final title = (source.title == null && source.name == null)
         ? context.l10n.playerStreamSourceFallback
         : source.compactTitleFor(
-            ScraperManager.instance.providerDisplayName(source),
+            source.addonName,
           );
     // StreamSource.isMagnet, not a bare infoHash check: a magnet: URL
     // with no separate infoHash field is still a torrent, and the icon
@@ -696,7 +677,7 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
                           // registered roster -- never a bare file id or a
                           // shared delivery label.
                           Text(
-                            ScraperManager.instance.providerDisplayName(source),
+                            source.addonName,
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.50),
                               fontSize: AppType.tiny,

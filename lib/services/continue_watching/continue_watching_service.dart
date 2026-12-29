@@ -11,7 +11,7 @@ import '../../models/stream/stream_model.dart';
 import '../../pages/anime/anime_stream_sheet.dart';
 import '../../pages/player/player_screen.dart';
 import '../../pages/player/watch_screen.dart';
-import '../../services/anime/anime_scraper_service.dart';
+import '../../services/anime/anime_stream_service.dart';
 import '../../services/stream/stream_service.dart';
 import '../../utils/fullscreen_navigator.dart';
 import '../trakt/trakt_service.dart';
@@ -579,7 +579,7 @@ class ContinueWatchingService {
 
   /// Resumes playback when a continue-watching card is clicked:
   /// - For First Launch from Trakt/Simkl: Opens WatchScreen to let user manually pick source, then auto-seeks.
-  /// - For Anime: Rescrapes streams with AnimeScraperService and auto-seeks.
+  /// - For Anime: Rescrapes streams with AnimeStreamService and auto-seeks.
   /// - For Torrents: launches directly using saved magnet and fileIdx (no rescraping).
   /// - For PlayTorrioHTTP & Addons: rescrapes and selects the best matching healthy stream.
   /// - Fallback: opens WatchScreen or AnimeStreamSheet if source died.
@@ -731,7 +731,7 @@ class ContinueWatchingService {
       StreamSubscription<StreamSource>? sub;
 
       try {
-        final stream = AnimeScraperService.instance.scrapeStreamsStream(
+        final stream = AnimeStreamService.instance.streamsFor(
           anime: anime,
           episodeNumber: episodeNum,
         );
@@ -772,8 +772,8 @@ class ContinueWatchingService {
       }
 
       if (selectedSource != null) {
-        final detail = AnimeScraperService.toMovieDetail(anime);
-        final video = AnimeScraperService.toVideo(anime, episodeNum);
+        final detail = AnimeStreamService.toMovieDetail(anime);
+        final video = AnimeStreamService.toVideo(anime, episodeNum);
 
         final finalSource = selectedSource;
         pushFullscreenPage(

@@ -7,130 +7,23 @@ import 'package:http/http.dart' as http;
 import '../../models/addon/addon.dart';
 import '../../models/stream/stream_model.dart';
 import '../addon/addon_manager.dart';
-import '../scraper/stream_scraper.dart';
-import '../scraper/sites/knaben.dart';
-import '../scraper/sites/torrent_galaxy.dart';
-import '../scraper/sites/fourkhdhub.dart';
-import '../scraper/sites/xdownloader.dart';
-import '../scraper/sites/videasy.dart';
-import '../scraper/sites/vidsrc.dart';
-import '../scraper/sites/multiembed.dart';
-import '../scraper/sites/vidcore.dart';
-import '../scraper/sites/flystream.dart';
-import '../scraper/sites/movienight.dart';
-import '../scraper/sites/downloadeverything.dart';
-import '../scraper/sites/movy.dart';
-import '../scraper/sites/vuflix.dart';
-import '../scraper/sites/rivestream.dart';
-import '../scraper/sites/cinejoy.dart';
-import '../scraper/sites/a111477.dart';
-import '../scraper/sites/vadapav.dart';
-import '../scraper/sites/bcine.dart';
-import '../scraper/sites/cinesrc.dart';
-import '../scraper/sites/cinesu.dart';
-import '../scraper/sites/dulo.dart';
-import '../scraper/sites/flaxmovies.dart';
-import '../scraper/sites/frame.dart';
-import '../scraper/sites/fsharetv.dart';
-import '../scraper/sites/fsonic.dart';
-import '../scraper/sites/fsonline.dart';
-import '../scraper/sites/hexa.dart';
-import '../scraper/sites/kisskh.dart';
-import '../scraper/sites/lmscript.dart';
-import '../scraper/sites/lookmovie.dart';
-import '../scraper/sites/mapple.dart';
-import '../scraper/sites/megasource.dart';
-import '../scraper/sites/meowtv.dart';
-import '../scraper/sites/nova.dart';
-import '../scraper/sites/peestream.dart';
-import '../scraper/sites/purstream.dart';
-import '../scraper/sites/vidapi.dart';
-import '../scraper/sites/vidfast.dart';
-import '../scraper/sites/vidgod.dart';
-import '../scraper/sites/vidlink.dart';
-import '../scraper/sites/vidrock.dart';
-import '../scraper/sites/vidup.dart';
-import '../scraper/sites/vidvault.dart';
-import '../scraper/sites/vidzee.dart';
-import '../scraper/sites/vixsrc.dart';
-import '../scraper/sites/xpass.dart';
-import '../scraper/sites/zxcstream.dart';
-import '../scraper/sites/hindmoviez.dart';
-import '../anime/anime_scraper_service.dart';
+import '../anime/anime_stream_service.dart';
 import '../p2p/p2p_settings_service.dart';
 
-/// Service that fetches playback streams from all installed Stremio addons
-/// and built-in scrapers.
+/// Fetches playback streams from the Stremio addons the user has installed.
+///
+/// Addons are the only origin: the app ships no source of its own, so with no
+/// stream addon enabled every search here closes empty.
 class StreamService {
   StreamService._();
 
-  /// Registers every built-in scraper with [ScraperManager], idempotently
-  /// (`registerScraper` de-duplicates on runtime type).
-  ///
-  /// Public because the Built-in Providers settings page lists whatever is
-  /// registered, and a user can reach Settings before ever opening a stream
-  /// -- which used to leave that list empty, since registration only
-  /// happened on the first fetch.
-  static void registerBuiltInScrapers() => _registerBuiltInScrapers();
+  /// Whether any enabled addon can answer a stream request. Pages use it to
+  /// tell "nothing found" apart from "nothing installed to ask".
+  static bool get hasStreamAddons =>
+      AddonManager.instance.activeStreamAddons.isNotEmpty;
 
-  static void _registerBuiltInScrapers() {
-    if (P2pSettingsService.isP2pEnabled.value) {
-      ScraperManager.instance.registerScraper(KnabenScraper());
-      ScraperManager.instance.registerScraper(TorrentGalaxyScraper());
-    } else {
-      ScraperManager.instance.unregisterTorrentScrapers();
-    }
-    ScraperManager.instance.registerScraper(A111477Scraper());
-    ScraperManager.instance.registerScraper(VadapavScraper());
-    ScraperManager.instance.registerScraper(FourKHDHubScraper());
-    ScraperManager.instance.registerScraper(XDownloaderScraper());
-    ScraperManager.instance.registerScraper(VideasyScraper());
-    ScraperManager.instance.registerScraper(VidSrcScraper());
-    ScraperManager.instance.registerScraper(MultiEmbedScraper());
-    ScraperManager.instance.registerScraper(VidCoreScraper());
-    ScraperManager.instance.registerScraper(FlyStreamScraper());
-    ScraperManager.instance.registerScraper(MovieNightScraper());
-    ScraperManager.instance.registerScraper(DownloadEverythingScraper());
-    ScraperManager.instance.registerScraper(MovyScraper());
-    ScraperManager.instance.registerScraper(VuflixScraper());
-    ScraperManager.instance.registerScraper(RiveStreamScraper());
-    ScraperManager.instance.registerScraper(CinejoyScraper());
-    // Ported from upstream PlayTorrioV3 b0aecf5 ("new sources, fix mapple scraper")
-    ScraperManager.instance.registerScraper(BcineScraper());
-    ScraperManager.instance.registerScraper(CineSrcScraper());
-    ScraperManager.instance.registerScraper(CineSuScraper());
-    ScraperManager.instance.registerScraper(DuloScraper());
-    ScraperManager.instance.registerScraper(FlaxMoviesScraper());
-    ScraperManager.instance.registerScraper(FrameScraper());
-    ScraperManager.instance.registerScraper(FshareTvScraper());
-    ScraperManager.instance.registerScraper(FSonicScraper());
-    ScraperManager.instance.registerScraper(FSOnlineScraper());
-    ScraperManager.instance.registerScraper(HexaScraper());
-    ScraperManager.instance.registerScraper(KissKhScraper());
-    ScraperManager.instance.registerScraper(LMScriptScraper());
-    ScraperManager.instance.registerScraper(LookMovieScraper());
-    ScraperManager.instance.registerScraper(MappleScraper());
-    ScraperManager.instance.registerScraper(MegaSourceScraper());
-    ScraperManager.instance.registerScraper(MeowTvScraper());
-    ScraperManager.instance.registerScraper(NovaScraper());
-    ScraperManager.instance.registerScraper(PeeStreamScraper());
-    ScraperManager.instance.registerScraper(PurstreamScraper());
-    ScraperManager.instance.registerScraper(VidApiScraper());
-    ScraperManager.instance.registerScraper(VidFastScraper());
-    ScraperManager.instance.registerScraper(VidGodScraper());
-    ScraperManager.instance.registerScraper(VidLinkScraper());
-    ScraperManager.instance.registerScraper(VidRockScraper());
-    ScraperManager.instance.registerScraper(VidUpScraper());
-    ScraperManager.instance.registerScraper(VidVaultScraper());
-    ScraperManager.instance.registerScraper(VidZeeScraper());
-    ScraperManager.instance.registerScraper(VixSrcScraper());
-    ScraperManager.instance.registerScraper(XPassScraper());
-    ScraperManager.instance.registerScraper(ZxcStreamScraper());
-    ScraperManager.instance.registerScraper(HindMoviezScraper());
-  }
-
-  /// Fetches streams from all active stream-capable addons for the given
-  /// content type and ID.
+  /// Fetches streams from every active stream addon, each addon's results as
+  /// soon as it answers.
   static Stream<StreamSource> fetchStreams({
     required String type,
     required String id,
@@ -138,67 +31,20 @@ class StreamService {
     int? year,
     int? season,
     int? episode,
-  }) {
-    final controller = StreamController<StreamSource>();
+  }) =>
+      _fetchFrom(AddonManager.instance.activeStreamAddons, [type], id);
 
-    final addons = AddonManager.instance.activeStreamAddons;
+  /// Fetches streams for a non-IMDb id that addons may file under more than
+  /// one type: anime is `series` to most and `anime` to some. Each addon is
+  /// asked once, with the first of [types] it declares.
+  static Stream<StreamSource> fetchStreamsForTypes({
+    required List<String> types,
+    required String id,
+  }) =>
+      _fetchFrom(AddonManager.instance.activeStreamAddons, types, id);
 
-    _registerBuiltInScrapers();
-
-    int pending = addons.length + 1; // addons + local scrapers
-
-    // Local scrapers
-    final isImdb = id.startsWith('tt');
-    final cleanImdbId = isImdb ? id.split(':')[0] : null;
-
-    final scraperSub = ScraperManager.instance.scrapeAll(
-      type: type,
-      title: title,
-      year: year,
-      season: season,
-      episode: episode,
-      imdbId: cleanImdbId,
-    ).listen((source) {
-      if (!controller.isClosed) controller.add(source);
-    }, onDone: () {
-      pending--;
-      if (pending == 0 && !controller.isClosed) controller.close();
-    });
-
-    // Nothing downstream is listening any more -- the user left the watch
-    // screen, or picked a source and closed the sheet. Without this the
-    // inner subscription stayed open and ScraperManager's own `onCancel`
-    // never fired, so all forty-odd scrapers kept issuing HTTP requests
-    // into a controller nobody was reading. ScraperManager has had that
-    // teardown all along; this is the link that was missing, and it is why
-    // leaving a watch screen mid-search left the network busy.
-    controller.onCancel = () {
-      scraperSub.cancel();
-    };
-
-    for (final addon in addons) {
-      _fetchFromAddon(addon, type, id).then((sources) {
-        if (!controller.isClosed) {
-          for (final source in sources) {
-            controller.add(source);
-          }
-        }
-      }).catchError((_) {}).whenComplete(() {
-        pending--;
-        if (pending == 0 && !controller.isClosed) {
-          controller.close();
-        }
-      });
-    }
-
-    return controller.stream;
-  }
-
-  /// Fetches streams specifically for a targeted provider/addon that was previously used by the user.
-  ///
-  /// - If [targetAddonName] == 'PlayTorrioHTTP': Only scrapes built-in alive HTTP scrapers.
-  /// - If [targetAddonName] == 'PlayTorrio': Only scrapes built-in torrent scrapers.
-  /// - If [targetAddonName] matches a Stremio addon (e.g. 'Torrentio', 'CyberFlix'): Only calls that specific addon.
+  /// Fetches streams from the addon the user last played from, or from all of
+  /// them when that addon is gone.
   static Stream<StreamSource> fetchStreamsForTargetAddon({
     required String targetAddonName,
     required String type,
@@ -208,119 +54,65 @@ class StreamService {
     int? season,
     int? episode,
   }) {
-    final controller = StreamController<StreamSource>();
-    final normalizedTarget = targetAddonName.trim().toLowerCase();
-
-    // Check if targeting general anime providers
-    final isAnime = type == 'anime' ||
-        id.startsWith('anilist:') ||
-        normalizedTarget == 'megaplay' ||
-        normalizedTarget == 'anidb' ||
-        normalizedTarget == 'watchhentai' ||
-        normalizedTarget == 'hentaini' ||
-        normalizedTarget == 'anime';
-
-    if (isAnime) {
-      int? anilistId;
-      if (id.startsWith('anilist:')) {
-        final parts = id.split(':');
-        if (parts.length >= 2) {
-          anilistId = int.tryParse(parts[1]);
-        }
-      }
-      return AnimeScraperService.instance.scrapeStreamsByDetails(
-        title: title,
-        anilistId: anilistId,
+    if (type == 'anime' || id.startsWith('anilist:')) {
+      return AnimeStreamService.instance.streamsForId(
+        id: id,
         episodeNumber: episode ?? 1,
       );
     }
 
-    // Check if targeting built-in PlayTorrioHTTP / PlayTorrio
-    final isLocalPlayTorrio = normalizedTarget == 'playtorriohttp' ||
-        normalizedTarget == 'playtorrio' ||
-        normalizedTarget.contains('playtorrio');
+    final addons = AddonManager.instance.activeStreamAddons;
+    final target = targetAddonName.trim().toLowerCase();
+    final matching = target.isEmpty
+        ? const <InstalledAddon>[]
+        : addons.where((a) {
+            final name = a.manifest.name.toLowerCase();
+            return name.contains(target) || target.contains(name);
+          }).take(1).toList();
+    return _fetchFrom(matching.isEmpty ? addons : matching, [type], id);
+  }
 
-    if (isLocalPlayTorrio) {
-      _registerBuiltInScrapers();
+  static Stream<StreamSource> _fetchFrom(
+    List<InstalledAddon> addons,
+    List<String> types,
+    String id,
+  ) {
+    final controller = StreamController<StreamSource>();
+    // One client per search, so leaving the page can abort what is in flight.
+    final client = http.Client();
+    final p2pAllowed = P2pSettingsService.isP2pEnabled.value;
+    final seen = <String>{};
 
-      final isImdb = id.startsWith('tt');
-      final cleanImdbId = isImdb ? id.split(':')[0] : null;
+    controller.onCancel = client.close;
 
-      final scraperSub = ScraperManager.instance.scrapeAll(
-        type: type,
-        title: title,
-        year: year,
-        season: season,
-        episode: episode,
-        imdbId: cleanImdbId,
-      ).listen(
-        (source) {
-          if (!controller.isClosed) {
-            // If target was specifically PlayTorrioHTTP, only yield HTTP streams
-            if (normalizedTarget == 'playtorriohttp' &&
-                (source.infoHash != null && source.infoHash!.isNotEmpty)) {
-              return;
-            }
-            // If target was specifically PlayTorrio (torrent), only yield torrent streams
-            if (normalizedTarget == 'playtorrio' &&
-                (source.infoHash == null || source.infoHash!.isEmpty)) {
-              return;
-            }
-            controller.add(source);
-          }
-        },
-        onError: (_) {},
-        onDone: () {
-          if (!controller.isClosed) controller.close();
-        },
-      );
-
-      // Same link as fetchStreams: without it the inner subscription stays
-      // open and ScraperManager's own teardown never fires.
-      controller.onCancel = () {
-        scraperSub.cancel();
-      };
-
-      return controller.stream;
+    Future<void> ask(InstalledAddon addon) async {
+      final sources = await _fetchFromAddon(client, addon, types, id);
+      if (controller.isClosed) return;
+      for (final source in sources) {
+        if (!p2pAllowed && source.isMagnet) continue;
+        // Two addons often index the same release. The file index is part of
+        // the key: a season pack is one hash with an episode per file.
+        final hash = source.infoHash?.toLowerCase();
+        final key = hash != null && hash.isNotEmpty
+            ? '$hash:${source.fileIdx}'
+            : source.url ?? source.externalUrl;
+        if (key != null && !seen.add(key)) continue;
+        controller.add(source);
+      }
     }
 
-    // Otherwise, find the matching Stremio addon
-    final matchingAddons = AddonManager.instance.activeStreamAddons.where(
-      (a) =>
-          a.manifest.name.toLowerCase() == normalizedTarget ||
-          a.manifest.name.toLowerCase().contains(normalizedTarget) ||
-          normalizedTarget.contains(a.manifest.name.toLowerCase()),
-    ).toList();
-
-    if (matchingAddons.isNotEmpty) {
-      final matchingAddon = matchingAddons.first;
-      _fetchFromAddon(matchingAddon, type, id).then((sources) {
-        if (!controller.isClosed) {
-          for (final source in sources) {
-            controller.add(source);
-          }
-        }
-      }).catchError((_) {}).whenComplete(() {
-        if (!controller.isClosed) controller.close();
-      });
-    } else {
-      // Fallback: If no exact addon match found, run general fetch
-      return fetchStreams(
-        type: type,
-        id: id,
-        title: title,
-        year: year,
-        season: season,
-        episode: episode,
-      );
-    }
+    Future.wait(addons.map(ask)).whenComplete(() {
+      client.close();
+      if (!controller.isClosed) controller.close();
+    });
 
     return controller.stream;
   }
 
   static Future<List<StreamSource>> _fetchFromAddon(
+    http.Client client,
     InstalledAddon addon,
-    String type,
+    List<String> types,
     String id,
   ) async {
     try {
@@ -331,15 +123,15 @@ class StreamService {
       }
 
       // Check types filtering if declared by addon
-      if (addon.manifest.types.isNotEmpty) {
-        final matchesType = addon.manifest.types.contains(type);
-        if (!matchesType) return [];
-      }
+      final declared = addon.manifest.types;
+      final accepted = declared.isEmpty ? types : types.where(declared.contains);
+      if (accepted.isEmpty) return [];
+      final type = accepted.first;
 
       final pathId = Uri.encodeComponent(id);
       final url = '${addon.baseUrl}/stream/$type/$pathId.json';
 
-      final response = await http.get(
+      final response = await client.get(
         Uri.parse(url),
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',

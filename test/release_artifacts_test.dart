@@ -39,8 +39,8 @@ void main() {
     test('the macOS artifacts are named for both architectures', () {
       // The packaging step names each file from the loop variable...
       expect(workflow, contains('for arch in arm64 x86_64'));
-      expect(workflow, contains(r'PlayTorrioMov-$APP_VERSION-macOS-$arch.dmg'));
-      expect(workflow, contains(r'PlayTorrioMov-$APP_VERSION-macOS-$arch.zip'));
+      expect(workflow, contains(r'PNetflix-$APP_VERSION-macOS-$arch.dmg'));
+      expect(workflow, contains(r'PNetflix-$APP_VERSION-macOS-$arch.zip'));
 
       // ...and the upload step names all four outright, so a rename of the
       // loop cannot quietly drop one from the release.
@@ -50,7 +50,7 @@ void main() {
         'macOS-x86_64.dmg',
         'macOS-x86_64.zip',
       ]) {
-        expect(workflow, contains('PlayTorrioMov-*-$name'), reason: name);
+        expect(workflow, contains('PNetflix-*-$name'), reason: name);
       }
 
       // `intel` must not come back as a *name*. It labeled a universal build

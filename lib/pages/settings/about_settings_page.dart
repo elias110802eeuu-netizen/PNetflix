@@ -110,15 +110,16 @@ class _AboutSettingsPageState extends State<AboutSettingsPage> {
         children: [
           const _BrandHeader(),
           SizedBox(height: context.rem(AppRem.md)),
-          _UpdatesRow(
-            isChecking: _isCheckingForUpdates,
-            autoCheckEnabled: _autoCheckEnabled,
-            onCheckNow: _checkForUpdates,
-            onAutoCheckChanged: (value) {
-              setState(() => _autoCheckEnabled = value);
-              AppUpdaterService.setAutoCheckEnabled(value);
-            },
-          ),
+          if (AppUpdaterService.canUpdate)
+            _UpdatesRow(
+              isChecking: _isCheckingForUpdates,
+              autoCheckEnabled: _autoCheckEnabled,
+              onCheckNow: _checkForUpdates,
+              onAutoCheckChanged: (value) {
+                setState(() => _autoCheckEnabled = value);
+                AppUpdaterService.setAutoCheckEnabled(value);
+              },
+            ),
           SizedBox(height: context.rem(AppRem.lg)),
           if (AppInfo.isPrerelease) ...[
             const _TestingNotice(),
@@ -158,13 +159,6 @@ class _AboutSettingsPageState extends State<AboutSettingsPage> {
             title: l10n.aboutSourceCode,
             subtitle: 'MediaHub-Org/PlayTorrioMov — GPL-3.0',
             url: _kRepoUrl,
-          ),
-          SizedBox(height: context.rem(0.625)),
-          _LinkTile(
-            icon: Icons.bug_report_outlined,
-            title: l10n.aboutReportProblem,
-            subtitle: l10n.aboutReportProblemBody,
-            url: '$_kRepoUrl/issues/new',
           ),
           SizedBox(height: context.rem(0.625)),
           _LinkTile(

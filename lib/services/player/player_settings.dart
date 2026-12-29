@@ -6,7 +6,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../scraper/user_agent.dart';
+import '../stream/user_agent.dart';
 import './link_speed_memory.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -852,7 +852,8 @@ abstract final class PlayerSettings {
     return false;
   }
 
-  /// Automatically resolves all required Referer, Origin, and User-Agent headers for known streaming CDNs.
+  /// The headers a stream is requested with: the app's defaults, overridden by
+  /// whatever the addon that returned it asked for.
   static Map<String, String> resolveStreamHeaders(String url, [Map<String, String>? initialHeaders]) {
     final h = <String, String>{
       'Connection': 'keep-alive',
@@ -862,73 +863,6 @@ abstract final class PlayerSettings {
     };
     if (initialHeaders != null) {
       h.addAll(initialHeaders);
-    }
-
-    final lower = url.toLowerCase();
-    if (lower.contains('hakunaymatata.com')) {
-      h['User-Agent'] = 'Lavf/60.16.100';
-    } else if (lower.contains('sabrina-stream-proxy') || lower.contains('dulo.') || lower.contains('dulo.gd')) {
-      h['Referer'] = 'https://d.dulo.gd/';
-      h['Origin'] = 'https://d.dulo.gd';
-    } else if (lower.contains('movieboxnoob.cc') ||
-        lower.contains('moviebox.ph') ||
-        lower.contains('cinejoy.to') ||
-        lower.contains('cinejoy')) {
-      h['Referer'] = 'https://cinejoy.to/';
-      h['Origin'] = 'https://cinejoy.to';
-    } else if (lower.contains('peakstorm.top') ||
-        lower.contains('majorplay.net') ||
-        lower.contains('slast430did.com') ||
-        lower.contains('vidzy.cc') ||
-        lower.contains('vimeos.zip') ||
-        lower.contains('wecollege.net')) {
-      final customRef = initialHeaders?['Referer'] ?? initialHeaders?['referer'];
-      if (customRef != null && customRef.isNotEmpty) {
-        h['Referer'] = customRef;
-        h['Origin'] = customRef.replaceAll(RegExp(r'/+$'), '');
-      } else {
-        h['Referer'] = 'https://www.movy.bz/';
-        h['Origin'] = 'https://www.movy.bz';
-      }
-    } else if (lower.contains('chillflix.lol')) {
-      h['Referer'] = 'https://www.chillflix.lol/';
-      h['Origin'] = 'https://www.chillflix.lol';
-    } else if (lower.contains('hclod.qzz.io') || lower.contains('watchplay.shop')) {
-      h['Referer'] = 'https://v1.watchplay.shop/';
-      h['Origin'] = 'https://v1.watchplay.shop';
-    } else if (lower.contains('valhallastream') || lower.contains('1shows.app') || lower.contains('rivestream')) {
-      h['Referer'] = 'https://www.rivestream.app/';
-      h['Origin'] = 'https://www.rivestream.app';
-    } else if (lower.contains('videasy') || lower.contains('speedracelight')) {
-      h['Referer'] = 'https://player.videasy.to/';
-      h['Origin'] = 'https://player.videasy.to';
-    } else if (lower.contains('streamraiwind.stream') || lower.contains('vuflix.co')) {
-      h['Referer'] = 'https://vuflix.co/';
-      h['Origin'] = 'https://vuflix.co';
-    } else if (lower.contains('net77.cc') || lower.contains('nm-cdn4.top')) {
-      h['Referer'] = 'https://net77.cc/';
-      h['Origin'] = 'https://net77.cc';
-    } else if (lower.contains('gn1r5n.org') || lower.contains('owphbf24.com')) {
-      h['Referer'] = 'https://gn1r5n.org/';
-      h['Origin'] = 'https://gn1r5n.org';
-    } else if (lower.contains('watching.onl') ||
-        lower.contains('livedns.my') ||
-        lower.contains('sugevideo.xyz') ||
-        lower.contains('anivideo.sbs') ||
-        lower.contains('trycloud.pro') ||
-        lower.contains('cloudvideo.lat') ||
-        lower.contains('megaplay.buzz') ||
-        lower.contains('vidwish.live') ||
-        (initialHeaders != null && initialHeaders['Referer']?.contains('megaplay.buzz') == true) ||
-        (initialHeaders != null && initialHeaders['Referer']?.contains('vidwish') == true)) {
-      h['Referer'] = 'https://megaplay.buzz/';
-      h['Origin'] = 'https://megaplay.buzz';
-      h['Cookie'] = 'SITE_TOTAL_ID=ce655f0eea754f2888ea98ded373e3b5';
-    } else if (lower.contains('anidb.app') ||
-        lower.contains('hls.anidb.app') ||
-        (initialHeaders != null && initialHeaders['Referer']?.contains('anidb.app') == true)) {
-      h['Referer'] = 'https://anidb.app/';
-      h['Origin'] = 'https://anidb.app';
     }
     return h;
   }

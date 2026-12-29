@@ -140,9 +140,3 @@ class ChannelHit {
   });
 }
 
-class ScrapePage {
-  final List<IptvPortal> portals;
-  final String? nextAfter;
-  const ScrapePage({required this.portals, this.nextAfter});
-  bool get hasMore => nextAfter != null && nextAfter!.isNotEmpty;
-}

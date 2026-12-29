@@ -1,0 +1,71 @@
+# Builds PNetflix for Mac (Apple Silicon) and iPhone. Run it by hand from the
+# Actions tab; the files are under Artifacts when it finishes. It is separate
+# from build.yml, which builds every platform and costs far more runner time.
+name: Mac and iPhone
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apple:
+    name: ${{ matrix.platform }}
+    runs-on: macos-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos
+            torrserver: darwin
+          - platform: ios
+            torrserver: ios
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.0'
+          channel: stable
+          cache: true
+
+      - uses: ./.github/actions/dotenv
+        with:
+          contents: ${{ secrets.DOTENV_CONTENTS }}
+
+      - uses: ./.github/actions/torrserver-binaries
+        with:
+          platforms: ${{ matrix.torrserver }}
+
+      - run: flutter pub get --enforce-lockfile
+
+      - name: Build for Mac
+        if: matrix.platform == 'macos'
+        run: |
+          set -euo pipefail
+          flutter build macos --release --dart-define-from-file=.env
+          mkdir dmg
+          ditto build/macos/Build/Products/Release/PNetflix.app dmg/PNetflix.app
+          codesign --verify --deep dmg/PNetflix.app
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname PNetflix -srcfolder dmg -ov -format UDZO PNetflix-macOS.dmg
+
+      # Unsigned: the sideloading tool signs it with the owner's Apple ID.
+      - name: Build for iPhone
+        if: matrix.platform == 'ios'
+        run: |
+          set -euo pipefail
+          flutter build ios --release --no-codesign --dart-define-from-file=.env
+          mkdir Payload
+          ditto build/ios/iphoneos/Runner.app Payload/Runner.app
+          zip -qry PNetflix-iOS.ipa Payload
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: PNetflix-${{ matrix.platform }}
+          path: |
+            PNetflix-macOS.dmg
+            PNetflix-iOS.ipa
+          if-no-files-found: error

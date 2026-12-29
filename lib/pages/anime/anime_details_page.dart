@@ -17,7 +17,6 @@ import '../../services/anime/anime_seasons.dart';
 import '../../services/theme/app_colors.dart';
 import '../../services/anime/anime_library_service.dart';
 import '../../services/continue_watching/continue_watching_service.dart';
-import '../../services/anime/extractors/anidb_extractor.dart';
 import '../../services/theme/app_theme_service.dart';
 import '../../services/tv_type.dart';
 import '../../utils/navigation/route_transitions.dart';
@@ -90,7 +89,6 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage>
 
   int _selectedEpisodeBatch = 0; // 50 episodes per chunk
   int? _highlightedEpisode;
-  List<AniDbEpisode>? _aniDbEpisodes;
   List<AnimeMedia> _seasons = const [];
 
   static const int _chunkSize = 50;
@@ -147,7 +145,6 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage>
 
     _animController.forward();
     _loadDetails();
-    _resolveAniDbEpisodes();
 
     _castScrollController.addListener(_updateCastScrollButtons);
     _relationsScrollController.addListener(_updateRelationsScrollButtons);
@@ -201,12 +198,10 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage>
       _anime = full ?? season;
       _selectedEpisodeBatch = 0;
       _highlightedEpisode = null;
-      _aniDbEpisodes = null;
     });
     // The rail keeps the offset of the season it was scrolled in; a new season
     // starts from its first episode.
     if (_epScrollController.hasClients) _epScrollController.jumpTo(0);
-    _resolveAniDbEpisodes();
   }
 
   /// One pill per season, styled as the Series season row.
@@ -259,32 +254,7 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage>
     );
   }
 
-  void _resolveAniDbEpisodes() async {
-    try {
-      final slug = await AniDbExtractor.instance.mapAnime(
-        titleCandidates: [
-          _anime.titleEnglish,
-          _anime.titleRomaji,
-          _anime.titleNative,
-          _anime.titleUserPreferred,
-        ].where((t) => t.isNotEmpty).toList(),
-      );
-      if (slug != null) {
-        final episodes = await AniDbExtractor.instance.getEpisodes(slug);
-        if (episodes != null && mounted) {
-          setState(() => _aniDbEpisodes = episodes);
-        }
-      }
-    } catch (_) {
-      // AniDB titles are enrichment. The episode list is already on screen
-      // from the metadata addon, so failing here leaves the page as it was.
-    }
-  }
-
   int get _computedTotalEpisodes {
-    if (_aniDbEpisodes != null && _aniDbEpisodes!.isNotEmpty) {
-      return _aniDbEpisodes!.length;
-    }
     if (_anime.totalEpisodes > 0) return _anime.totalEpisodes;
     if (_anime.nextAiring != null && _anime.nextAiring!.episode > 1) {
       return _anime.nextAiring!.episode - 1;
@@ -365,7 +335,6 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage>
       anime: _anime,
       episodeNumber: episodeNumber,
       autoPlay: false,
-      aniDbEpisodes: _aniDbEpisodes,
       totalEpisodes: _computedTotalEpisodes,
     );
   }
@@ -1330,7 +1299,7 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage>
         SizedBox(height: context.rem(DetailsSpace.md)),
 
         // Episode rail: Series speaks in EP cards, so anime does too. There
-        // is no title or thumbnail behind these -- an AniDb episode is a
+        // is no title or thumbnail behind these -- a numbered episode is a
         // number -- so the card is the number, in the same 16:9 box, hover
         // play and watched/current language as the series rail.
         _buildEpisodeRail(
@@ -1746,7 +1715,7 @@ class _HoverScaleState extends State<_HoverScale> with FocusCueState<_HoverScale
 }
 
 /// One anime episode in the rail: the number in a 16:9 box, an "EP N" foot,
-/// and the series rail's watched/current language. An AniDb episode is just
+/// and the series rail's watched/current language. A numbered episode is just
 /// a number, so that box is the number by default -- but when AniList's
 /// [info] has art and a name for it, the box shows that instead and a
 /// second line carries the name, the way the series rail does with its own

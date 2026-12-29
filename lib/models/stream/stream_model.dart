@@ -601,10 +601,7 @@ class StreamSource {
   /// empty row no one can act on.
   String get compactTitle => compactTitleFor(addonName.trim());
 
-  /// [compactTitle], with the provider resolved through the scraper roster
-  /// first. Most built-ins stamp `PlayTorrioHTTP` on everything they yield,
-  /// so the raw add-on name would title every row alike; pass
-  /// `ScraperManager.instance.providerDisplayName(source)` for the site.
+  /// [compactTitle] under a given provider label.
   String compactTitleFor(String provider) {
     final parts = [
       if (provider.isNotEmpty) provider,

@@ -9,7 +9,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class AppUpdaterService {
-  static const String githubRepo = 'MediaHub-Org/PlayTorrioMov';
+  /// The repository whose releases this build may update to, `owner/name`.
+  ///
+  /// Empty unless the build names one with `--dart-define=UPDATE_REPO=...`.
+  /// It must not default to the project this was forked from: its releases
+  /// carry the built-in sources this build removed, so "updating" would
+  /// silently replace the app with a different one.
+  static const String githubRepo = String.fromEnvironment('UPDATE_REPO');
+
+  /// Whether this build has releases of its own to look at.
+  static bool get canUpdate => githubRepo.isNotEmpty;
+
   static const String githubApiUrl =
       'https://api.github.com/repos/$githubRepo/releases/latest';
   static const String _keyDismissedVersion = 'dismissed_update_version';
@@ -86,6 +96,7 @@ class AppUpdaterService {
   }
 
   Future<UpdateInfo?> checkForUpdates({bool ignoreDismissed = false}) async {
+    if (!canUpdate) return null;
     try {
       final packageInfo = await PackageInfo.fromPlatform();
       final currentVersion = packageInfo.version;

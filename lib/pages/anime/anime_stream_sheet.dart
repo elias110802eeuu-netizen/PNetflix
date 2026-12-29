@@ -4,15 +4,16 @@ import '../../services/titles/title_display.dart';
 import '../../l10n/l10n.dart';
 import '../../models/anime/anime_media.dart';
 import '../../models/stream/stream_model.dart';
-import '../../services/anime/anime_scraper_service.dart';
+import '../../services/anime/anime_stream_service.dart';
 import '../../utils/fullscreen_navigator.dart';
 import '../../utils/navigation/adaptive_sheet.dart';
 import '../../widgets/common/source_badges.dart';
 import '../../widgets/common/hover_button.dart';
 import '../../services/theme/app_theme_service.dart';
 import '../player/player_screen.dart';
+import '../settings/addons_settings_page.dart';
+import '../../services/stream/stream_service.dart';
 
-import '../../services/anime/extractors/anidb_extractor.dart';
 import '../../services/theme/app_colors.dart';
 import '../../services/tv_type.dart';
 import '../../services/app_units.dart';
@@ -22,7 +23,6 @@ class AnimeStreamSheet extends StatefulWidget {
   final AnimeMedia anime;
   final int episodeNumber;
   final bool autoPlay;
-  final List<AniDbEpisode>? aniDbEpisodes;
   final int? totalEpisodes;
 
   const AnimeStreamSheet({
@@ -30,7 +30,6 @@ class AnimeStreamSheet extends StatefulWidget {
     required this.anime,
     required this.episodeNumber,
     this.autoPlay = false,
-    this.aniDbEpisodes,
     this.totalEpisodes,
   });
 
@@ -42,7 +41,6 @@ class AnimeStreamSheet extends StatefulWidget {
     required AnimeMedia anime,
     required int episodeNumber,
     bool autoPlay = false,
-    List<AniDbEpisode>? aniDbEpisodes,
     int? totalEpisodes,
   }) {
     return showAdaptiveSheet<void>(
@@ -53,7 +51,6 @@ class AnimeStreamSheet extends StatefulWidget {
         anime: anime,
         episodeNumber: episodeNumber,
         autoPlay: autoPlay,
-        aniDbEpisodes: aniDbEpisodes,
         totalEpisodes: totalEpisodes,
       ),
     );
@@ -73,7 +70,7 @@ bool isDubSource(StreamSource s) {
 }
 
 class _AnimeStreamSheetState extends State<AnimeStreamSheet> {
-  final AnimeScraperService _scraper = AnimeScraperService.instance;
+  final AnimeStreamService _streams = AnimeStreamService.instance;
 
   final List<StreamSource> _allSources = [];
   String _selectedCategory = 'all'; // 'all', 'sub', 'dub'
@@ -100,8 +97,8 @@ class _AnimeStreamSheetState extends State<AnimeStreamSheet> {
       _error = null;
     });
 
-    _streamSub = _scraper
-        .scrapeStreamsStream(
+    _streamSub = _streams
+        .streamsFor(
       anime: widget.anime,
       episodeNumber: widget.episodeNumber,
     )
@@ -130,8 +127,9 @@ class _AnimeStreamSheetState extends State<AnimeStreamSheet> {
           setState(() {
             _isScraping = false;
             if (_allSources.isEmpty) {
-              _error =
-                  context.l10n.animeNoStreamsForEpisode(widget.episodeNumber);
+              _error = StreamService.hasStreamAddons
+                  ? context.l10n.animeNoStreamsForEpisode(widget.episodeNumber)
+                  : context.l10n.watchNoSourcesBody;
             }
           });
         }
@@ -149,13 +147,12 @@ class _AnimeStreamSheetState extends State<AnimeStreamSheet> {
   }
 
   void _playSource(StreamSource source) {
-    final detail = AnimeScraperService.toMovieDetail(
+    final detail = AnimeStreamService.toMovieDetail(
       widget.anime,
-      aniDbEpisodes: widget.aniDbEpisodes,
       customEpisodeCount: widget.totalEpisodes,
     );
     final video =
-        AnimeScraperService.toVideo(widget.anime, widget.episodeNumber);
+        AnimeStreamService.toVideo(widget.anime, widget.episodeNumber);
 
     // Close the sheet, then push onto the ROOT navigator: replacing the
     // root's top route tore down the hub underneath and made Back exit
@@ -336,6 +333,18 @@ class _AnimeStreamSheetState extends State<AnimeStreamSheet> {
                               onPressed: _startScraping,
                               child: Text(context.l10n.animeRetryScraping),
                             ),
+                            // Retrying cannot help with nothing installed.
+                            if (!StreamService.hasStreamAddons)
+                              TextButton.icon(
+                                icon: const Icon(Icons.extension_rounded),
+                                label: Text(context.l10n.watchInstallAddons),
+                                onPressed: () {
+                                  Navigator.pop(context);
+                                  pushFullscreenPage(
+                                    const AddonsSettingsPage(),
+                                  );
+                                },
+                              ),
                           ],
                         ),
                       )

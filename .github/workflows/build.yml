@@ -1,5 +1,5 @@
 # ──────────────────────────────────────────────────────────────────────────────
-#  PlayTorrioMov — Multi-Platform CI/CD Release Builder
+#  PNetflix — Multi-Platform CI/CD Release Builder
 #
 #  Builds:
 #    - Windows: Installer (Inno Setup) & Portable ZIP (x64)
@@ -25,7 +25,7 @@
 #  plus --dart-define=APP_CHANNEL so the binary carries the same dev/stable
 #  marker as the release it ships in.
 # ──────────────────────────────────────────────────────────────────────────────
-name: Build and Release PlayTorrioMov
+name: Build and Release PNetflix
 
 on:
   push:
@@ -231,12 +231,12 @@ jobs:
             throw "Inno Setup compilation failed with exit code $LASTEXITCODE"
           }
 
-          $outExe = "PlayTorrioMov-$cleanVersion-Windows-Setup.exe"
-          if (Test-Path "installer\windows\Output\PlayTorrioMov-Windows-Setup.exe") {
-            Copy-Item "installer\windows\Output\PlayTorrioMov-Windows-Setup.exe" ".\$outExe" -Force
+          $outExe = "PNetflix-$cleanVersion-Windows-Setup.exe"
+          if (Test-Path "installer\windows\Output\PNetflix-Windows-Setup.exe") {
+            Copy-Item "installer\windows\Output\PNetflix-Windows-Setup.exe" ".\$outExe" -Force
             Write-Host "Verified and copied $outExe to root."
           } else {
-            throw "PlayTorrioMov-Windows-Setup.exe was not found in Output directory after ISCC compile!"
+            throw "PNetflix-Windows-Setup.exe was not found in Output directory after ISCC compile!"
           }
 
       - name: Package Portable ZIP
@@ -244,15 +244,15 @@ jobs:
         env:
           APP_VERSION: ${{ needs.version.outputs.version }}
         run: |
-          Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "PlayTorrioMov-$($env:APP_VERSION)-Windows-x64-Portable.zip" -Force
+          Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "PNetflix-$($env:APP_VERSION)-Windows-x64-Portable.zip" -Force
 
       - name: Upload Windows Artifacts
         uses: actions/upload-artifact@v6
         with:
-          name: PlayTorrioMov-Windows
+          name: PNetflix-Windows
           path: |
-            PlayTorrioMov-*-Windows-Setup.exe
-            PlayTorrioMov-*-Windows-x64-Portable.zip
+            PNetflix-*-Windows-Setup.exe
+            PNetflix-*-Windows-x64-Portable.zip
 
   # ─── Android Build (Split-per-ABI APKs) ────────────────────────────────────
   # The universal APK is built by the `android-universal` job below rather than
@@ -357,19 +357,19 @@ jobs:
           APK_DIR="build/app/outputs/flutter-apk"
 
           if [ -f "$APK_DIR/app-arm64-v8a-release.apk" ]; then
-            cp "$APK_DIR/app-arm64-v8a-release.apk" "android_apks/PlayTorrioMov-$APP_VERSION-Android-arm64-v8a.apk"
+            cp "$APK_DIR/app-arm64-v8a-release.apk" "android_apks/PNetflix-$APP_VERSION-Android-arm64-v8a.apk"
           fi
           if [ -f "$APK_DIR/app-armeabi-v7a-release.apk" ]; then
-            cp "$APK_DIR/app-armeabi-v7a-release.apk" "android_apks/PlayTorrioMov-$APP_VERSION-Android-armeabi-v7a.apk"
+            cp "$APK_DIR/app-armeabi-v7a-release.apk" "android_apks/PNetflix-$APP_VERSION-Android-armeabi-v7a.apk"
           fi
           if [ -f "$APK_DIR/app-x86_64-release.apk" ]; then
-            cp "$APK_DIR/app-x86_64-release.apk" "android_apks/PlayTorrioMov-$APP_VERSION-Android-x86_64.apk"
+            cp "$APK_DIR/app-x86_64-release.apk" "android_apks/PNetflix-$APP_VERSION-Android-x86_64.apk"
           fi
 
       - name: Upload Android Artifacts
         uses: actions/upload-artifact@v6
         with:
-          name: PlayTorrioMov-Android
+          name: PNetflix-Android
           path: android_apks/*.apk
           if-no-files-found: error
 
@@ -472,12 +472,12 @@ jobs:
         run: |
           mkdir -p android_apks
           cp build/app/outputs/flutter-apk/app-release.apk \
-            "android_apks/PlayTorrioMov-$APP_VERSION-Android-Universal.apk"
+            "android_apks/PNetflix-$APP_VERSION-Android-Universal.apk"
 
       - name: Upload Android Universal Artifact
         uses: actions/upload-artifact@v6
         with:
-          name: PlayTorrioMov-Android-Universal
+          name: PNetflix-Android-Universal
           path: android_apks/*.apk
           if-no-files-found: error
 
@@ -566,40 +566,40 @@ jobs:
             -o appimagetool
           chmod +x appimagetool
 
-          APP=PlayTorrioMov.AppDir
+          APP=PNetflix.AppDir
           mkdir -p "$APP"
           cp -r build/linux/x64/release/bundle/* "$APP/"
 
           if [ -f "assets/icon.png" ]; then
-            cp assets/icon.png "$APP/PlayTorrioMov.png"
+            cp assets/icon.png "$APP/PNetflix.png"
           elif [ -f "icon.png" ]; then
-            cp icon.png "$APP/PlayTorrioMov.png"
+            cp icon.png "$APP/PNetflix.png"
           else
-            touch "$APP/PlayTorrioMov.png"
+            touch "$APP/PNetflix.png"
           fi
 
-          cat <<EOF > "$APP/PlayTorrioMov.desktop"
+          cat <<EOF > "$APP/PNetflix.desktop"
           [Desktop Entry]
-          Name=PlayTorrioMov
+          Name=PNetflix
           Exec=AppRun
-          Icon=PlayTorrioMov
+          Icon=PNetflix
           Type=Application
           Categories=AudioVideo;Audio;Video;Player;
           EOF
 
-          printf '#!/bin/sh\ncd "$(dirname "$0")"\nexec ./PlayTorrioMov "$@"\n' > "$APP/AppRun"
+          printf '#!/bin/sh\ncd "$(dirname "$0")"\nexec ./PNetflix "$@"\n' > "$APP/AppRun"
           chmod +x "$APP/AppRun"
 
-          ARCH=x86_64 ./appimagetool --appimage-extract-and-run "$APP" "PlayTorrioMov-$APP_VERSION-Linux-x86_64.AppImage"
-          tar -czvf "PlayTorrioMov-$APP_VERSION-Linux-x86_64.tar.gz" -C build/linux/x64/release/bundle .
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run "$APP" "PNetflix-$APP_VERSION-Linux-x86_64.AppImage"
+          tar -czvf "PNetflix-$APP_VERSION-Linux-x86_64.tar.gz" -C build/linux/x64/release/bundle .
 
       - name: Upload Linux Artifacts
         uses: actions/upload-artifact@v6
         with:
-          name: PlayTorrioMov-Linux-x64
+          name: PNetflix-Linux-x64
           path: |
-            PlayTorrioMov-*-Linux-x86_64.AppImage
-            PlayTorrioMov-*-Linux-x86_64.tar.gz
+            PNetflix-*-Linux-x86_64.AppImage
+            PNetflix-*-Linux-x86_64.tar.gz
 
       - name: Upload Linux Bundle (raw, for the Flatpak job)
         uses: actions/upload-artifact@v6
@@ -631,7 +631,7 @@ jobs:
           path: bundle
 
       - name: Fix bundle executable permissions
-        run: chmod +x bundle/PlayTorrioMov
+        run: chmod +x bundle/PNetflix
 
       - name: Stamp version into Flatpak metainfo
         # A hand-written <release version="..."> goes stale the moment it's
@@ -646,7 +646,7 @@ jobs:
       - name: Build Flatpak
         uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
-          bundle: PlayTorrioMov-${{ needs.version.outputs.version }}-Linux-x86_64.flatpak
+          bundle: PNetflix-${{ needs.version.outputs.version }}-Linux-x86_64.flatpak
           manifest-path: flatpak/io.github.MediaHubOrg.PlayTorrioMov.json
           # Keyed on github.sha before, which is unique per commit -- so the
           # cache never actually hit, and every release re-downloaded the
@@ -660,8 +660,8 @@ jobs:
       - name: Upload Flatpak Artifact
         uses: actions/upload-artifact@v6
         with:
-          name: PlayTorrioMov-Linux-Flatpak
-          path: PlayTorrioMov-*-Linux-x86_64.flatpak
+          name: PNetflix-Linux-Flatpak
+          path: PNetflix-*-Linux-x86_64.flatpak
           if-no-files-found: error
 
   # ─── macOS Build (Apple Silicon and Intel) ───────────────────────────────
@@ -732,7 +732,7 @@ jobs:
       - name: Split into one thinned bundle per architecture
         run: |
           set -euo pipefail
-          SRC=build/macos/Build/Products/Release/PlayTorrioMov.app
+          SRC=build/macos/Build/Products/Release/PNetflix.app
 
           for arch in arm64 x86_64; do
             OUT="build/macos-$arch"
@@ -740,7 +740,7 @@ jobs:
             mkdir -p "$OUT"
             # ditto, not cp: it keeps the bundle's symlinks (the Flutter
             # framework's Versions/Current) and resource forks intact.
-            ditto "$SRC" "$OUT/PlayTorrioMov.app"
+            ditto "$SRC" "$OUT/PNetflix.app"
             thinned=0
 
             # Every Mach-O in the bundle, not just the main executable: the
@@ -766,7 +766,7 @@ jobs:
               cat "$tmp" > "$f"
               rm -f "$tmp"
               thinned=$((thinned + 1))
-            done < <(find "$OUT/PlayTorrioMov.app" -type f)
+            done < <(find "$OUT/PNetflix.app" -type f)
 
             echo "Thinned $thinned binaries to $arch."
             if [ "$thinned" -eq 0 ]; then
@@ -778,7 +778,7 @@ jobs:
       - name: Verify each binary is its own architecture only
         run: |
           for arch in arm64 x86_64; do
-            BIN="build/macos-$arch/PlayTorrioMov.app/Contents/MacOS/PlayTorrioMov"
+            BIN="build/macos-$arch/PNetflix.app/Contents/MacOS/PNetflix"
             ARCHS=$(lipo -archs "$BIN")
             echo "$arch bundle architectures: $ARCHS"
             if [ "$ARCHS" != "$arch" ]; then
@@ -795,31 +795,31 @@ jobs:
             (
               cd "build/macos-$arch"
 
-              codesign --sign - --force --deep PlayTorrioMov.app
+              codesign --sign - --force --deep PNetflix.app
 
               mkdir -p dmg_temp
-              cp -R PlayTorrioMov.app dmg_temp/
+              cp -R PNetflix.app dmg_temp/
               ln -s /Applications dmg_temp/Applications
 
               sync
               sleep 2
 
               for i in {1..3}; do
-                hdiutil create -volname "PlayTorrioMov" -srcfolder dmg_temp -ov -format UDZO "../../PlayTorrioMov-$APP_VERSION-macOS-$arch.dmg" && break || sleep 3
+                hdiutil create -volname "PNetflix" -srcfolder dmg_temp -ov -format UDZO "../../PNetflix-$APP_VERSION-macOS-$arch.dmg" && break || sleep 3
               done
-              zip -ry "../../PlayTorrioMov-$APP_VERSION-macOS-$arch.zip" PlayTorrioMov.app
+              zip -ry "../../PNetflix-$APP_VERSION-macOS-$arch.zip" PNetflix.app
             )
           done
 
       - name: Upload macOS Artifacts
         uses: actions/upload-artifact@v6
         with:
-          name: PlayTorrioMov-macOS
+          name: PNetflix-macOS
           path: |
-            PlayTorrioMov-*-macOS-arm64.dmg
-            PlayTorrioMov-*-macOS-arm64.zip
-            PlayTorrioMov-*-macOS-x86_64.dmg
-            PlayTorrioMov-*-macOS-x86_64.zip
+            PNetflix-*-macOS-arm64.dmg
+            PNetflix-*-macOS-arm64.zip
+            PNetflix-*-macOS-x86_64.dmg
+            PNetflix-*-macOS-x86_64.zip
           if-no-files-found: error
 
   # ─── iOS Build (Sideloadable IPA — no-codesign) ───────────────────────────
@@ -871,13 +871,13 @@ jobs:
           cd build/ios/iphoneos
           mkdir -p Payload
           cp -R Runner.app Payload/
-          zip -ry "../../../PlayTorrioMov-$APP_VERSION-iOS.ipa" Payload
+          zip -ry "../../../PNetflix-$APP_VERSION-iOS.ipa" Payload
 
       - name: Upload iOS Artifacts
         uses: actions/upload-artifact@v6
         with:
-          name: PlayTorrioMov-iOS
-          path: PlayTorrioMov-*-iOS.ipa
+          name: PNetflix-iOS
+          path: PNetflix-*-iOS.ipa
 
   # ─── Create / Publish GitHub Release ─────────────────────────────────────
   release:
@@ -927,7 +927,7 @@ jobs:
           # On a dispatch the tag comes from the input and is created at the
           # dispatched ref; on a tag push it is the pushed tag.
           tag_name: ${{ github.event.inputs.release_tag || github.ref_name }}
-          name: "PlayTorrioMov ${{ github.event.inputs.release_tag || github.ref_name }}${{ env.APP_CHANNEL == 'dev' && ' (dev)' || '' }}"
+          name: "PNetflix ${{ github.event.inputs.release_tag || github.ref_name }}${{ env.APP_CHANNEL == 'dev' && ' (dev)' || '' }}"
           draft: false
           # Both of these read the channel resolved once at the top of the
           # workflow, so the badge on the release, the "(dev)" in its title and

@@ -1,14 +1,14 @@
 ; ──────────────────────────────────────────────────────────────────────────────
-;  PlayTorrioMov — Windows Installer (Inno Setup 6)
+;  PNetflix — Windows Installer (Inno Setup 6)
 ;  Built by CI from: build\windows\x64\runner\Release\
 ; ──────────────────────────────────────────────────────────────────────────────
 
-#define MyAppName      "PlayTorrioMov"
+#define MyAppName      "PNetflix"
 #ifndef MyAppVersion
 #define MyAppVersion   "1.1.0"
 #endif
 #define MyAppPublisher "MediaHub-Org"
-#define MyAppExeName   "PlayTorrioMov.exe"
+#define MyAppExeName   "PNetflix.exe"
 #define MyAppURL       "https://github.com/MediaHub-Org/PlayTorrioMov"
 
 [Setup]
@@ -23,7 +23,7 @@ DefaultGroupName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName}
 SetupIconFile=..\..\windows\runner\resources\app_icon.ico
 OutputDir=Output
-OutputBaseFilename=PlayTorrioMov-Windows-Setup
+OutputBaseFilename=PNetflix-Windows-Setup
 Compression=lzma2/ultra64
 SolidCompression=yes
 ArchitecturesInstallIn64BitMode=x64compatible

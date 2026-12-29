@@ -46,7 +46,6 @@ import './services/p2p/p2p_settings_service.dart';
 import './services/sources/source_filter_settings.dart';
 import './services/player/video_quality_preference.dart';
 import './services/player/link_speed_memory.dart';
-import './services/scraper/builtin_providers_service.dart';
 import './widgets/updater/update_dialog.dart';
 import './pages/hub/hub_page.dart';
 import 'app_info.dart';
@@ -63,7 +62,7 @@ PathProviderLinux _pinnedLinuxPathProvider() {
   // ignore: invalid_use_of_visible_for_testing_member
   return PathProviderLinux.private(
     environment: Platform.environment,
-    applicationId: 'com.mediahub.playtorriomov',
+    applicationId: 'com.pnetflix.app',
   );
 }
 
@@ -130,7 +129,6 @@ void main() async {
     LinkSpeedMemory.initialize(),
     // Loads which built-in scrapers the user switched off. Must land before
     // the first scrapeAll, which reads the result synchronously.
-    BuiltinProvidersService.initialize(),
     DownloadService.instance.initialize(),
     TorrentStreamService().start(),
     // Publishes the active source to the Android/iOS media session. Awaited

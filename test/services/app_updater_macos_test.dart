@@ -12,11 +12,11 @@ void main() {
 
   group('findMacOSAsset', () {
     final both = [
-      asset('PlayTorrioMov-1.9.0-macOS-arm64.zip'),
-      asset('PlayTorrioMov-1.9.0-macOS-arm64.dmg'),
-      asset('PlayTorrioMov-1.9.0-macOS-x86_64.zip'),
-      asset('PlayTorrioMov-1.9.0-macOS-x86_64.dmg'),
-      asset('PlayTorrioMov-1.9.0-Windows-x64-Setup.exe'),
+      asset('PNetflix-1.9.0-macOS-arm64.zip'),
+      asset('PNetflix-1.9.0-macOS-arm64.dmg'),
+      asset('PNetflix-1.9.0-macOS-x86_64.zip'),
+      asset('PNetflix-1.9.0-macOS-x86_64.dmg'),
+      asset('PNetflix-1.9.0-Windows-x64-Setup.exe'),
     ];
 
     test('an Apple Silicon Mac gets the arm64 disk image', () {
@@ -36,8 +36,8 @@ void main() {
 
     test('falls back to the zip when there is no disk image', () {
       final zipsOnly = [
-        asset('PlayTorrioMov-1.9.0-macOS-arm64.zip'),
-        asset('PlayTorrioMov-1.9.0-macOS-x86_64.zip'),
+        asset('PNetflix-1.9.0-macOS-arm64.zip'),
+        asset('PNetflix-1.9.0-macOS-x86_64.zip'),
       ];
       expect(service.findMacOSAsset(zipsOnly, Abi.macosX64),
           endsWith('macOS-x86_64.zip'));
@@ -52,8 +52,8 @@ void main() {
       // v1.6.3 to v1.8.7 published arm64 only. Nothing better exists there,
       // and returning null would make the updater say there is no download.
       final armOnly = [
-        asset('PlayTorrioMov-1.8.7-macOS-arm64.dmg'),
-        asset('PlayTorrioMov-1.8.7-macOS-arm64.zip'),
+        asset('PNetflix-1.8.7-macOS-arm64.dmg'),
+        asset('PNetflix-1.8.7-macOS-arm64.zip'),
       ];
       expect(service.findMacOSAsset(armOnly, Abi.macosX64),
           endsWith('macOS-arm64.dmg'));
@@ -62,7 +62,7 @@ void main() {
     test('is null when the release has no macOS asset', () {
       expect(
         service.findMacOSAsset(
-            [asset('PlayTorrioMov-1.9.0-Windows-x64-Setup.exe')], Abi.macosArm64),
+            [asset('PNetflix-1.9.0-Windows-x64-Setup.exe')], Abi.macosArm64),
         isNull,
       );
     });

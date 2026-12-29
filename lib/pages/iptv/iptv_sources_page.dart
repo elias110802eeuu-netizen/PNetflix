@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../../l10n/l10n.dart';
 import '../../services/iptv/iptv_controller.dart';
-import '../../services/iptv/iptv_network.dart';
 import '../../services/iptv/iptv_settings.dart';
 import '../../services/theme/app_colors.dart';
 import '../../services/theme/app_theme_service.dart';
@@ -13,7 +12,6 @@ import '../../widgets/common/pill_tab_row.dart';
 import 'iptv_portal_browser_page.dart';
 import '../../services/app_units.dart';
 import '../../widgets/common/focus_fill.dart';
-import '../../widgets/common/focus_highlight.dart';
 
 /// Live TV's sources, as a page rather than a modal.
 ///
@@ -191,7 +189,6 @@ class _IptvSourcesPageState extends State<IptvSourcesPage> {
   // ── Xtream portals ────────────────────────────────────────────────────
 
   Widget _buildPortalSection(BuildContext context) {
-    final palette = AppThemeService.currentPalette.value;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -211,50 +208,6 @@ class _IptvSourcesPageState extends State<IptvSourcesPage> {
           runSpacing: context.rem(AppRem.sm),
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: palette.primaryColor,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
-                ),
-                padding: EdgeInsets.symmetric(
-                  horizontal: context.rem(0.875),
-                  vertical: context.rem(0.625),
-                ),
-              ),
-              icon: _ctrl.isScraping
-                  ? SizedBox(
-                      width: context.rem(0.875),
-                      height: context.rem(0.875),
-                      child: const CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.onAccent,
-                      ),
-                    )
-                  : Icon(
-                      Icons.radar_rounded,
-                      size: context.rem(AppRem.iconXs),
-                      color: AppColors.onAccent,
-                    ),
-              label: Text(
-                _ctrl.isScraping
-                    ? context.l10n.iptvFinding(
-                        _ctrl.scrapeSource == CatalogSource.cloudVault
-                            ? 'Cloud Vault'
-                            : 'Reddit',
-                      )
-                    : context.l10n.iptvGeneratePortals,
-                style: const TextStyle(
-                  color: AppColors.onAccent,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              onPressed: _ctrl.isScraping ? null : _ctrl.scrape,
-            ),
-            _ScrapeSourcePicker(
-              source: _ctrl.scrapeSource,
-              onSelected: _ctrl.setScrapeSource,
-            ),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.ink,
@@ -373,11 +326,7 @@ class _IptvSourcesPageState extends State<IptvSourcesPage> {
         SizedBox(height: context.rem(0.875)),
         if (_ctrl.verified.isEmpty)
           _EmptyLine(
-            text: context.l10n.iptvNoVerified(
-              _ctrl.scrapeSource == CatalogSource.cloudVault
-                  ? 'Cloud Vault'
-                  : 'Reddit',
-            ),
+            text: context.l10n.iptvNoAccounts,
           )
         else
           for (var i = 0; i < _ctrl.verified.length; i++) ...[
@@ -553,94 +502,6 @@ class _SectionHeader extends StatelessWidget {
             onPressed: onDeleteAll,
           ),
       ],
-    );
-  }
-}
-
-/// Where the portal scrape looks: the shared vault or community posts.
-/// Small and inline, the way the modal had it -- this is a source choice,
-/// not a setting, so it lives next to the button that uses it.
-class _ScrapeSourcePicker extends StatelessWidget {
-  final CatalogSource source;
-  final ValueChanged<CatalogSource> onSelected;
-
-  const _ScrapeSourcePicker({required this.source, required this.onSelected});
-
-  @override
-  Widget build(BuildContext context) {
-    AppColors.dependOn(context);
-    return FocusHighlight(
-      borderRadius: context.rem(AppRem.radiusPill),
-      child: PopupMenuButton<CatalogSource>(
-        tooltip: context.l10n.iptvChooseSource,
-        initialValue: source,
-        onSelected: onSelected,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(context.rem(0.875)),
-          side: BorderSide(color: AppColors.inkAlpha(0.12)),
-        ),
-        color: AppColors.raised,
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: context.rem(AppRem.ms), vertical: context.rem(0.5938)),
-          decoration: BoxDecoration(
-            color: AppColors.inkAlpha(0.08),
-            borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
-            border: Border.all(color: AppColors.inkAlpha(0.15)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                source == CatalogSource.cloudVault
-                    ? Icons.cloud_done_rounded
-                    : Icons.forum_rounded,
-                size: context.rem(0.9375),
-                color: source == CatalogSource.cloudVault
-                    ? const Color(0xFF00E5FF)
-                    : const Color(0xFFFF5722),
-              ),
-              SizedBox(width: context.rem(AppRem.snug)),
-              // Flexible: at a large text scale the source name outgrows the
-              // rail, and a min-size Row sizes its children to their natural
-              // width unless one may give.
-              Flexible(
-                child: Text(
-                  source == CatalogSource.cloudVault ? 'Cloud Vault' : 'Reddit',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppColors.ink,
-                    fontSize: AppType.captionPlus,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              SizedBox(width: context.rem(AppRem.xs)),
-              Icon(
-                Icons.arrow_drop_down_rounded,
-                size: context.rem(AppRem.iconSm),
-                color: AppColors.inkMuted,
-              ),
-            ],
-          ),
-        ),
-        itemBuilder: (ctx) => [
-          PopupMenuItem(
-            value: CatalogSource.cloudVault,
-            child: Text(
-              context.l10n.iptvCloudVaultTitle,
-              style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.bold),
-            ),
-          ),
-          PopupMenuItem(
-            value: CatalogSource.reddit,
-            child: Text(
-              context.l10n.iptvRedditTitle,
-              style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

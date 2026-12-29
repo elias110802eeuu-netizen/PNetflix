@@ -9,16 +9,12 @@ import '../../services/debrid/debrid_service.dart';
 import 'appearance_settings_page.dart';
 import 'debrid_settings_page.dart';
 import 'addons_settings_page.dart';
-import 'builtin_providers_settings_page.dart';
 import 'backup_settings_page.dart';
 import 'keyboard_shortcuts_page.dart';
 import 'sync_settings_page.dart';
 import 'about_settings_page.dart';
 import 'video_player_settings_page.dart';
 import 'source_filter_settings_page.dart';
-import '../../services/scraper/builtin_providers_service.dart';
-import '../../services/scraper/stream_scraper.dart';
-import '../../services/stream/stream_service.dart';
 
 import '../../widgets/common/animated_ambient_background.dart';
 import '../../app_info.dart';
@@ -59,7 +55,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final connect = await loadConnectSummary();
     final pkg = await PackageInfo.fromPlatform().catchError((_) => PackageInfo(
           appName: AppInfo.name,
-          packageName: 'com.mediahub.playtorriomov',
+          packageName: 'com.pnetflix.app',
           version: AppInfo.fallbackVersion,
           buildNumber: AppInfo.fallbackBuildNumber,
         ));
@@ -108,7 +104,6 @@ class _SettingsPageState extends State<SettingsPage> {
         badgeColor: AppThemeService.currentPalette.value.primaryColor,
         onTap: () => _navigateTo(const AppearanceSettingsPage()),
       ),
-      _builtinProvidersTile(),
       _SettingsCategoryTile(
         icon: Icons.cloud_download_rounded,
         iconColor: const Color(0xFF00E5FF),
@@ -189,30 +184,6 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _builtinProvidersTile() {
-    return ValueListenableBuilder<int>(
-      valueListenable: BuiltinProvidersService.revision,
-      builder: (context, _, __) {
-        StreamService.registerBuiltInScrapers();
-        final providers = ScraperManager.instance.scrapers;
-        final off = BuiltinProvidersService.disabledCountAmong(
-          providers.map((p) => p.id),
-        );
-        final on = providers.length - off;
-
-        return _SettingsCategoryTile(
-          icon: Icons.travel_explore_rounded,
-          iconColor: const Color(0xFF38BDF8),
-          title: AppLocalizations.of(context).settingsCategoryBuiltinProviders,
-          badgeText: '$on/${providers.length}',
-          badgeColor:
-              off == 0 ? const Color(0xFF38BDF8) : const Color(0xFFF59E0B),
-          onTap: () => _navigateTo(const BuiltinProvidersSettingsPage()),
-        );
-      },
     );
   }
 

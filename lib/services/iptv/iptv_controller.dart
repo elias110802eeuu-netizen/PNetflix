@@ -30,33 +30,13 @@ class IptvController extends ChangeNotifier {
   IptvView view = IptvView.home;
 
   // ── Portal-list state ──
-  bool isScraping = false;
   String statusText = '';
   List<VerifiedPortal> verified = const [];
 
-  CatalogSource scrapeSource = CatalogSource.cloudVault;
-
-  void setScrapeSource(CatalogSource s) {
-    if (s == scrapeSource) return;
-    scrapeSource = s;
-    IptvSettings.setDefaultScrapeSource(s);
-    _scrapeAfter = null;
-    _pendingPortals.clear();
-    _pendingKeys.clear();
-    canGetMore = false;
-    statusText = '';
-    notifyListeners();
-  }
-
   List<VerifiedPortal> get manualVerified =>
       verified.where((v) => v.portal.source == 'Manual').toList();
-  bool canGetMore = false;
-  String? _scrapeAfter;
 
   final Set<String> _verifiedKeys = {};
-  final Set<String> _attemptedKeys = {};
-  final List<IptvPortal> _pendingPortals = [];
-  final Set<String> _pendingKeys = {};
 
   final Set<String> _favoritePortals = {};
   bool isFavoritePortal(String key) => _favoritePortals.contains(key);
@@ -131,11 +111,6 @@ class IptvController extends ChangeNotifier {
   bool isFavoriteHit(String channelId, ChannelHit h) =>
       _favoriteHits[channelId]?.contains(h.streamUrl) ?? false;
 
-  final Map<String, Set<String>> _channelAttempted = {};
-  final Map<String, String?> _channelCatalogAfter = {};
-  final Map<String, List<IptvPortal>> _channelScrapedPool = {};
-  final Map<String, List<IptvPortal>> _channelPendingPortals = {};
-  final Map<String, Set<String>> _channelPendingKeys = {};
 
   // ── M3U Playlists ──
   List<M3uPlaylist> m3uPlaylists = const [];
@@ -172,12 +147,6 @@ class IptvController extends ChangeNotifier {
       ..addAll(stored.map((v) => v.credKey));
 
     m3uPlaylists = await M3uStore.loadAll();
-    scrapeSource = IptvSettings.defaultScrapeSource.value;
-
-    // Auto-bootstrap portals if library is completely empty
-    if (verified.isEmpty) {
-      scrape();
-    }
 
     // The bundled playlists, in the background: six fetches must not hold
     // up startup, and the flag is what keeps a deleted default deleted.
@@ -266,126 +235,6 @@ class IptvController extends ChangeNotifier {
   // ────────────────────────────────────────────────────────────────────────
   // Portal-list actions
   // ────────────────────────────────────────────────────────────────────────
-  Future<void> scrape() async {
-    if (isScraping) return;
-    isScraping = true;
-    statusText = 'Finding live portals…';
-    canGetMore = false;
-    notifyListeners();
-    await _scrapeAndVerify();
-  }
-
-  Future<void> getMore() async {
-    if (isScraping) return;
-    isScraping = true;
-    statusText = 'Searching for more…';
-    notifyListeners();
-    await _scrapeAndVerify();
-  }
-
-  Future<void> _scrapeAndVerify() async {
-    const targetAlive = 5;
-    const maxPagesPerPress = 40;
-    final newAlive = <VerifiedPortal>[];
-    ScrapePage? page;
-    var pagesTried = 0;
-    var exhausted = false;
-
-    try {
-      while (newAlive.length < targetAlive && pagesTried < maxPagesPerPress) {
-        while (_pendingPortals.isEmpty && pagesTried < maxPagesPerPress) {
-          pagesTried++;
-          page = await IptvScraper.scrapeCatalogPage(
-            maxResults: 50,
-            after: _scrapeAfter,
-            source: scrapeSource,
-          );
-          _scrapeAfter = page.nextAfter;
-
-          for (final p in page.portals) {
-            if (_verifiedKeys.contains(p.credKey)) continue;
-            if (_attemptedKeys.contains(p.credKey)) continue;
-            if (_pendingKeys.contains(p.credKey)) continue;
-            _pendingKeys.add(p.credKey);
-            _pendingPortals.add(p);
-          }
-
-          if (_pendingPortals.isEmpty && !page.hasMore) {
-            exhausted = true;
-            break;
-          }
-        }
-
-        if (_pendingPortals.isEmpty) {
-          break;
-        }
-
-        final remaining = targetAlive - newAlive.length;
-        statusText =
-            'Verifying ${_pendingPortals.length} portals · need $remaining more';
-        notifyListeners();
-
-        final snapshot = List<IptvPortal>.from(_pendingPortals);
-        await IptvVerifier.verifyUntil(
-          portals: snapshot,
-          target: remaining,
-          onAttempted: (p) {
-            _attemptedKeys.add(p.credKey);
-            if (_pendingKeys.remove(p.credKey)) {
-              _pendingPortals.removeWhere((x) => x.credKey == p.credKey);
-            }
-          },
-          onProgress: (c, t, a) {
-            final total = newAlive.length + a;
-            statusText = 'Verifying $c / $t · alive $total / $targetAlive';
-            notifyListeners();
-          },
-          onAlive: (v) {
-            if (_verifiedKeys.add(v.credKey)) {
-              newAlive.add(v);
-              verified = _sortFavoritesFirst([...verified, v]);
-              notifyListeners();
-            }
-          },
-        );
-
-        if (newAlive.length < targetAlive &&
-            _pendingPortals.isEmpty &&
-            (page == null || !page.hasMore)) {
-          exhausted = true;
-          break;
-        }
-      }
-
-      if (newAlive.isNotEmpty) await IptvStore.save(verified);
-
-      canGetMore = _pendingPortals.isNotEmpty ||
-          (page?.hasMore ?? canGetMore);
-
-      if (newAlive.isEmpty) {
-        statusText = exhausted
-            ? 'No live portals found in this source.'
-            : (canGetMore
-                ? 'No new live portals. Try Get More.'
-                : 'No new live portals.');
-      } else {
-        final hit = newAlive.length >= targetAlive;
-        statusText = hit
-            ? 'Found ${newAlive.length} live portals.'
-            : 'Found ${newAlive.length} live portals'
-                '${exhausted ? ' (source exhausted).' : ' (stopped early).'}';
-        if (_pendingPortals.isNotEmpty) {
-          statusText += ' (${_pendingPortals.length} more queued)';
-        }
-      }
-    } catch (e) {
-      statusText = 'Scrape failed: $e';
-    } finally {
-      isScraping = false;
-      notifyListeners();
-    }
-  }
-
   Future<void> runVerification() async {
     final manual = manualVerified;
     if (manual.isEmpty) return;
@@ -778,195 +627,55 @@ class IptvController extends ChangeNotifier {
   Future<void> getMoreChannels() async {
     final ch = activeHardcoded;
     if (ch == null) return;
-    await runChannelScan(ch, scrapeMore: true);
+    await runChannelScan(ch);
   }
 
-  Future<void> runChannelScan(HardcodedChannel ch, {bool scrapeMore = false}) async {
+  /// Looks for [ch] in what the user has added: their M3U playlists and their
+  /// own Xtream accounts. Nothing is searched for beyond those.
+  Future<void> runChannelScan(HardcodedChannel ch) async {
     _channelCancel = false;
     final token = ++_channelScanToken;
+    bool isStale() =>
+        _channelCancel ||
+        _channelScanToken != token ||
+        activeHardcoded?.id != ch.id;
+
     channelIsRunning = true;
+    channelStatus = 'Searching your playlists and accounts…';
     notifyListeners();
 
-    final attempted = _channelAttempted.putIfAbsent(ch.id, () => <String>{});
-    final pool = _channelScrapedPool.putIfAbsent(ch.id, () => []);
-
-    final poolKeys = pool.map((p) => p.key).toSet();
-    for (final vp in verified) {
-      if (!attempted.contains(vp.key) && !poolKeys.contains(vp.key)) {
-        pool.add(vp.portal);
-      }
-    }
-
-    final needsBootstrap =
-        verified.isEmpty && pool.every((p) => attempted.contains(p.key));
-    if (scrapeMore || needsBootstrap) {
-      final pendingQueue =
-          _channelPendingPortals.putIfAbsent(ch.id, () => <IptvPortal>[]);
-      final pendingKeys =
-          _channelPendingKeys.putIfAbsent(ch.id, () => <String>{});
-
-      pendingQueue.removeWhere((p) =>
-          _verifiedKeys.contains(p.credKey) || attempted.contains(p.key));
-      pendingKeys
-        ..clear()
-        ..addAll(pendingQueue.map((p) => p.credKey));
-
-      if (pendingQueue.isEmpty) {
-        if (_channelScanToken != token || activeHardcoded?.id != ch.id) return;
-        channelStatus = 'Discovering fresh portals…';
-        notifyListeners();
-        try {
-          final after = _channelCatalogAfter[ch.id];
-          final page = await IptvScraper.scrapeCatalogPage(
-              maxResults: 60, after: after, source: scrapeSource);
-          if (_channelScanToken != token || activeHardcoded?.id != ch.id) return;
-
-          _channelCatalogAfter[ch.id] = page.nextAfter;
-          final knownKeys = {
-            ...pool.map((p) => p.key),
-            ...attempted,
-          };
-          for (final p in page.portals) {
-            if (_verifiedKeys.contains(p.credKey)) continue;
-            if (knownKeys.contains(p.key)) continue;
-            if (pendingKeys.add(p.credKey)) pendingQueue.add(p);
-          }
-          if (pendingQueue.isEmpty &&
-              !page.hasMore &&
-              channelResults.isEmpty) {
-            if (_channelScanToken == token && activeHardcoded?.id == ch.id) {
-              channelIsRunning = false;
-              channelStatus = 'No more portals available.';
-              notifyListeners();
-            }
-            return;
-          }
-        } catch (_) {
-          // This portal did not answer. The loop moves to the next one, and
-          // the message above covers running out.
-        }
-      }
-
-      if (pendingQueue.isNotEmpty) {
-        if (_channelScanToken != token || activeHardcoded?.id != ch.id) return;
-        final snapshot = List<IptvPortal>.from(pendingQueue);
-        channelStatus = 'Verifying ${snapshot.length} portals…';
-        notifyListeners();
-        await IptvVerifier.verifyUntil(
-          portals: snapshot,
-          target: 5,
-          onAttempted: (p) {
-            if (pendingKeys.remove(p.credKey)) {
-              pendingQueue.removeWhere((x) => x.credKey == p.credKey);
-            }
-          },
-          onAlive: (v) async {
-            if (_channelScanToken != token || activeHardcoded?.id != ch.id) return;
-            if (_verifiedKeys.add(v.credKey)) {
-              verified = _sortFavoritesFirst([...verified, v]);
-              await IptvStore.save(verified);
-              if (!attempted.contains(v.key) &&
-                  !pool.any((p) => p.key == v.key)) {
-                pool.add(v.portal);
-              }
-            }
-          },
-          onProgress: (c, t, a) {
-            if (_channelScanToken != token || activeHardcoded?.id != ch.id) return;
-            channelStatus = 'Verifying portals $c/$t · $a active';
-            notifyListeners();
-          },
-        );
-      }
-    }
-
-    if (_channelCancel || _channelScanToken != token || activeHardcoded?.id != ch.id) {
-      if (_channelScanToken == token) {
-        channelIsRunning = false;
-        channelStatus = 'Stopped.';
-        notifyListeners();
-      }
-      return;
-    }
-
-    final toScan = pool.take(8).toList();
-    if (toScan.isEmpty) {
-      if (_channelScanToken == token && activeHardcoded?.id == ch.id) {
-        channelIsRunning = false;
-        channelStatus = channelResults.isEmpty
-            ? 'No working portals available. Tap Scan More.'
-            : '${channelResults.length} streams alive.';
-        notifyListeners();
-      }
-      return;
-    }
-
-    channelStatus = 'Scanning ${toScan.length} portals in parallel…';
-    notifyListeners();
-
-    for (final p in toScan) {
-      attempted.add(p.key);
-    }
-    pool.removeWhere((p) => attempted.contains(p.key));
-
-    final verifiedByKey = {for (final v in verified) v.key: v};
-    final candidatesByPortal =
-        await Future.wait(toScan.map((p) async {
-      if (_channelCancel || _channelScanToken != token || activeHardcoded?.id != ch.id) {
-        return <_Candidate>[];
-      }
-      final vp = verifiedByKey[p.key] ??
-          VerifiedPortal(
-            portal: p,
-            name: p.url,
-            expiry: '',
-            maxConnections: '1',
-            activeConnections: '0',
-          );
+    final perAccount = await Future.wait(verified.map((vp) async {
       try {
         final streams =
             await IptvClient.streams(vp.portal, IptvSection.live, '');
-        if (_channelCancel || _channelScanToken != token || activeHardcoded?.id != ch.id) {
-          return <_Candidate>[];
-        }
-        return streams
-            .where((s) =>
-                HardcodedChannels.matches(s.name, ch.keywords, ch.exclude))
-            .map((s) => _Candidate(
-                  portal: vp,
-                  stream: s,
-                  url: IptvClient.streamUrl(vp.portal, s),
-                ))
-            .toList();
-      } catch (_) {
-        return <_Candidate>[];
+        return [
+          for (final s in streams)
+            if (HardcodedChannels.matches(s.name, ch.keywords, ch.exclude))
+              _Candidate(
+                portal: vp,
+                stream: s,
+                url: IptvClient.streamUrl(vp.portal, s),
+              ),
+        ];
+      } catch (e) {
+        debugPrint('[IptvController] ${vp.name} did not answer: $e');
+        return const <_Candidate>[];
       }
     }));
+    if (isStale()) return;
 
-    if (_channelCancel || _channelScanToken != token || activeHardcoded?.id != ch.id) {
-      return;
-    }
+    final seen = channelResults.map((h) => h.streamUrl).toSet();
+    final newCandidates = [
+      ..._playlistCandidates(ch),
+      ...perAccount.expand((list) => list),
+    ].where((c) => c.url.isNotEmpty && seen.add(c.url)).toList();
 
-    final have = channelResults.map((h) => h.streamUrl).toSet();
-    final seen = <String>{};
-    final newCandidates = <_Candidate>[];
-    for (final list in candidatesByPortal) {
-      for (final c in list) {
-        if (c.url.isEmpty) continue;
-        if (have.contains(c.url)) continue;
-        if (!seen.add(c.url)) continue;
-        newCandidates.add(c);
-      }
-    }
-
-    if (newCandidates.isEmpty || _channelCancel || _channelScanToken != token || activeHardcoded?.id != ch.id) {
-      if (_channelScanToken == token && activeHardcoded?.id == ch.id) {
-        channelIsRunning = false;
-        channelStatus = channelResults.isEmpty
-            ? 'No matching channels found. Try Scan More.'
-            : '${channelResults.length} alive · no new matches.';
-        notifyListeners();
-      }
+    if (newCandidates.isEmpty) {
+      channelIsRunning = false;
+      channelStatus = channelResults.isEmpty
+          ? 'This channel is not in your playlists or accounts.'
+          : '${channelResults.length} alive · no new matches.';
+      notifyListeners();
       return;
     }
 
@@ -1005,6 +714,42 @@ class IptvController extends ChangeNotifier {
         notifyListeners();
       },
     );
+  }
+
+  Iterable<_Candidate> _playlistCandidates(HardcodedChannel ch) sync* {
+    for (final playlist in m3uPlaylists) {
+      // A playlist is not an account, but a hit is filed under one, so the
+      // playlist stands in for it. The empty stream id keeps EPG lookups off.
+      final portal = VerifiedPortal(
+        portal: IptvPortal(
+          url: playlist.sourceUrl ?? '',
+          username: '',
+          password: '',
+          source: 'M3U',
+        ),
+        name: playlist.name,
+        expiry: '',
+        maxConnections: '1',
+        activeConnections: '0',
+      );
+      for (final c in playlist.channels) {
+        if (!HardcodedChannels.matches(c.name, ch.keywords, ch.exclude)) {
+          continue;
+        }
+        yield _Candidate(
+          portal: portal,
+          stream: IptvStream(
+            streamId: '',
+            name: c.name,
+            icon: c.logo,
+            categoryId: c.group,
+            containerExt: '',
+            kind: 'live',
+          ),
+          url: c.url,
+        );
+      }
+    }
   }
 
   Future<void> _saveChannelHits(String channelId, List<ChannelHit> hits) async {

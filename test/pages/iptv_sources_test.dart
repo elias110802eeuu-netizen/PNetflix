@@ -11,13 +11,13 @@ void main() {
       await tester.pumpAndSettle();
 
       // Portals first; the playlists section sits behind the toggle.
-      expect(find.textContaining('Generate Portals'), findsWidgets);
+      expect(find.textContaining('Add Portal'), findsWidgets);
       expect(find.textContaining('Add M3U'), findsNothing);
 
       await tester.tap(find.textContaining('M3U').first);
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Generate Portals'), findsNothing);
+      expect(find.textContaining('Add Portal'), findsNothing);
       expect(find.textContaining('Add M3U'), findsOneWidget);
     });
   });

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../user_agent.dart';
-import '../../tmdb/tmdb_settings.dart';
+import '../stream/user_agent.dart';
+import 'tmdb_settings.dart';
 
 class TmdbHelper {
   /// The key TMDB's own API is called with: the user's, else the build's.

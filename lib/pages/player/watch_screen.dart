@@ -19,7 +19,6 @@ import '../../models/movie/movie_detail.dart';
 import '../../models/stream/stream_model.dart';
 import './player_screen.dart';
 import '../../services/app_breakpoints.dart';
-import '../../services/scraper/stream_scraper.dart';
 import '../../services/tv_mode_service.dart';
 import '../../services/player/video_quality_preference.dart';
 import '../../services/player/link_speed_memory.dart';
@@ -1831,7 +1830,7 @@ class _SourceCardState extends State<_SourceCard> {
   @override
   Widget build(BuildContext context) {
     final s = widget.source;
-    final provider = ScraperManager.instance.providerDisplayName(s);
+    final provider = s.addonName;
     final badges = <Widget>[];
     // On TV the copy-magnet, download and play-chevron icons are three more
     // separately focusable targets crammed into one row, on top of the

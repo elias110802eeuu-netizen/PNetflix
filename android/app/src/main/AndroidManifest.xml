@@ -37,7 +37,7 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
 
     <application
-        android:label="PlayTorrioMov"
+        android:label="PNetflix"
         android:name="${applicationName}"
         android:usesCleartextTraffic="true"
         android:extractNativeLibs="true"

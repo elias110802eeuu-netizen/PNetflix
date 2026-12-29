@@ -52,7 +52,7 @@ abstract final class MediaSessionService {
       _handler = await AudioService.init(
         builder: _CoordinatorAudioHandler.new,
         config: const AudioServiceConfig(
-          androidNotificationChannelId: 'com.mediahub.playtorriomov.audio',
+          androidNotificationChannelId: 'com.pnetflix.app.audio',
           androidNotificationChannelName: '${AppInfo.name} playback',
           androidNotificationChannelDescription:
               'Shows what is playing and lets you control it.',

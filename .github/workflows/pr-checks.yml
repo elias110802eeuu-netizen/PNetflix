@@ -1,5 +1,5 @@
 # ──────────────────────────────────────────────────────────────────────────────
-#  PlayTorrioMov — Pull Request Checks
+#  PNetflix — Pull Request Checks
 #  Static analysis, the deterministic test suite, and two release builds.
 #
 #  Three jobs, all on ubuntu-latest, all independent so they run in parallel.
@@ -317,6 +317,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
-          name: PlayTorrioMov-Android-PR${{ github.event.pull_request.number || github.run_number }}
+          name: PNetflix-Android-PR${{ github.event.pull_request.number || github.run_number }}
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error

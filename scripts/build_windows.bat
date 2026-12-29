@@ -3,7 +3,7 @@ REM Build a Windows dev build and stage it in the temp folder for local QA.
 REM
 REM Usage: scripts\build_windows.bat [stamp]
 REM
-REM The output goes to %TEMP%\PlayTorrioMov-dev-<stamp>, never into build\.
+REM The output goes to %TEMP%\PNetflix-dev-<stamp>, never into build\.
 REM Releases are built and published by GitHub Actions; a local build is for
 REM testing and is disposable. Keeping it out of the repo stops build\ growing
 REM a fresh ~140 MB on every run.
@@ -23,7 +23,7 @@ if "%~1"=="" (
 )
 
 set CHANNEL=dev
-set DEST=%TEMP%\PlayTorrioMov-dev-%STAMP%
+set DEST=%TEMP%\PNetflix-dev-%STAMP%
 
 REM The torrserver_flutter plugin downloads its TorrServer binary from a repo that
 REM no longer exists, so a clean build fails at install. Stage the pinned official
@@ -66,7 +66,7 @@ if %ERRORLEVEL% NEQ 0 (
 )
 
 set RELEASE_DIR=build\windows\x64\runner\Release
-if not exist "%RELEASE_DIR%\PlayTorrioMov.exe" (
+if not exist "%RELEASE_DIR%\PNetflix.exe" (
   echo Expected executable not found in %RELEASE_DIR%
   exit /b 1
 )

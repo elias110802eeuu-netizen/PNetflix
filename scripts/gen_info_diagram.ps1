@@ -1,4 +1,4 @@
-# Generates docs/INFO.excalidraw -- the "how PlayTorrioMov works" diagram.
+# Generates docs/INFO.excalidraw -- the "how PNetflix works" diagram.
 #
 # Written as a script rather than by hand: the file is ~40 elements of
 # near-identical JSON, and hand-editing it is how the previous version ended
@@ -41,7 +41,7 @@ $C = @{
 # reason -- it is what the plugin writes, and its absence is what makes it
 # rewrite them.
 
-Add-Title -X 60 -Y 40 -Text 'PlayTorrioMov — how it works' -Size 30
+Add-Title -X 60 -Y 40 -Text 'PNetflix — how it works' -Size 30
 
 # Legend, in a row under the title. The colours are the only thing in the
 # diagram that is not self-explanatory, so they are named once here rather

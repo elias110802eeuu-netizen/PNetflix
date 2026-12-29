@@ -16,12 +16,12 @@
 ///  * **Executable and bundle names** -- the Windows/Linux `BINARY_NAME`, the
 ///    macOS `PRODUCT_NAME` and the platform bundle identifiers are build
 ///    inputs baked into installers and packaging scripts, not display
-///    strings. They read `PlayTorrioMov` / `com.mediahub.playtorriomov` to
+///    strings. They read `PNetflix` / `com.pnetflix.app` to
 ///    match, but changing them means changing the packaging in step, so they
 ///    are not driven from here.
 abstract final class AppInfo {
   /// The app's display name. Shown wherever the product names itself.
-  static const String name = 'PlayTorrioMov';
+  static const String name = 'PNetflix';
 
   /// The subtitle under [name] on the splash screen.
   static const String tagline = 'Your Cinema Universe';

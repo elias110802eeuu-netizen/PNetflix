@@ -11,7 +11,6 @@ import '../../models/stream/stream_model.dart';
 import '../../utils/download/download_path_helper.dart';
 import '../../utils/platform/storage_space_helper.dart';
 import '../debrid/debrid_service.dart';
-import '../scraper/stream_scraper.dart';
 import '../stream/torrent_stream_service.dart';
 import 'hls_download_engine.dart';
 
@@ -218,7 +217,7 @@ class DownloadService {
       // ("HindMoviez") rather than the delivery label most scrapers stamp
       // ("PlayTorrioHTTP"). Read once here: the source object is gone by
       // the time the row is drawn.
-      addonName: ScraperManager.instance.providerDisplayName(source),
+      addonName: source.addonName,
       rawUrl: source.url,
       magnet: fullMagnet,
       infoHash: infoHash,

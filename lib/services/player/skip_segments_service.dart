@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../models/player/skip_segment_model.dart';
-import '../scraper/sites/tmdb_helper.dart';
+import '../tmdb/tmdb_helper.dart';
 
 /// Service to fetch movie and TV intro/recap/credits/preview skip timestamps from IntroDB.
 class SkipSegmentsService {
