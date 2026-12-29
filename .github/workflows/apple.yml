@@ -46,11 +46,8 @@ jobs:
         run: |
           set -euo pipefail
           flutter build macos --release --dart-define-from-file=.env
-          mkdir dmg
-          ditto build/macos/Build/Products/Release/PNetflix.app dmg/PNetflix.app
-          codesign --verify --deep dmg/PNetflix.app
-          ln -s /Applications dmg/Applications
-          hdiutil create -volname PNetflix -srcfolder dmg -ov -format UDZO PNetflix-macOS.dmg
+          scripts/package_macos.sh \
+            "$TORRSERVER_FLUTTER_LOCAL_BINARIES/torrserver-darwin-arm64" PNetflix-macOS.dmg
 
       # Unsigned: the sideloading tool signs it with the owner's Apple ID.
       - name: Build for iPhone
