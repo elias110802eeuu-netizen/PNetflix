@@ -3648,7 +3648,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                 ),
                 SizedBox(width: context.rem(AppRem.ms)),
                 Text(
-                  _isMuted ? 'Muted' : '$pct%',
+                  _isMuted ? context.l10n.playerMuted : '$pct%',
                   style: TextStyle(
                     color: isBoosting ? boostColor : Colors.white,
                     fontSize: AppType.titleMd,

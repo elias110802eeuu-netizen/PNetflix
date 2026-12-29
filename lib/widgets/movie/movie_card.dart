@@ -1,3 +1,4 @@
+import '../../l10n/l10n.dart';
 import '../common/clamped_text_scale.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -211,7 +212,11 @@ class MovieCard extends StatelessWidget {
                   ),
                 Flexible(
                   child: Text(
-                    movie.type == 'series' ? 'Series' : (movie.type == 'anime' ? 'Anime' : 'Movie'),
+                    switch (movie.type) {
+                      'series' => context.l10n.navSeries,
+                      'anime' => 'Anime',
+                      _ => context.l10n.continueMovie,
+                    },
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

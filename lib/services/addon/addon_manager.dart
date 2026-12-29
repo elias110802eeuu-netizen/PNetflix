@@ -488,66 +488,73 @@ class AddonManager {
   ///
   /// If [contentType] is provided (e.g. 'movie', 'series', 'anime'), only
   /// catalogs of that type are searched, scoping results to a section.
+  ///
+  /// Throws when nothing was found and a catalog did not answer, because then
+  /// "no results" would be a claim nobody checked.
   Future<List<MovieSection>> searchAll(String query, {String? contentType}) async {
-    final active = activeSearchAddons;
-    final futures = <Future<MovieSection?>>[];
+    await ensureReady();
+    Object? lastError;
 
-    for (final addon in active) {
-      final searchCatalogs = addon.manifest.catalogs
-          .where((c) =>
-              c.supportsSearch &&
-              (contentType == null || c.type == contentType))
-          .toList();
-
-      for (final catalog in searchCatalogs) {
-        futures.add(() async {
-          try {
-            final movies = await MetadataService.search(
-              baseUrl: addon.baseUrl,
-              type: catalog.type,
-              catalogId: catalog.id,
-              query: query,
-            );
-
-            if (movies.isEmpty) return null;
-
-            // Sort movies within this section by relevance score
-            final sortedMovies = List<Movie>.from(movies);
-            sortedMovies.sort((a, b) {
-              final scoreA = RelevanceScorer.score(title: a.name, query: query);
-              final scoreB = RelevanceScorer.score(title: b.name, query: query);
-              return scoreB.compareTo(scoreA);
-            });
-
-            return MovieSection(
-              title: _catalogDisplayName(catalog),
-              subtitle: addon.manifest.name,
-              contentType: catalog.type,
-              addonBaseUrl: addon.baseUrl,
-              catalog: catalog,
-              movies: sortedMovies,
-            );
-          } catch (_) {
-            return null;
-          }
-        }());
+    Future<MovieSection?> searchCatalog(
+      InstalledAddon addon,
+      AddonCatalog catalog,
+    ) async {
+      Future<List<Movie>> ask() => MetadataService.search(
+            baseUrl: addon.baseUrl,
+            type: catalog.type,
+            catalogId: catalog.id,
+            query: query,
+          );
+      try {
+        // One retry: a single dropped request must not hide a whole catalog.
+        final movies = await ask().catchError((Object _) => ask());
+        if (movies.isEmpty) return null;
+        return MovieSection(
+          title: _catalogDisplayName(catalog),
+          subtitle: addon.manifest.name,
+          contentType: catalog.type,
+          addonBaseUrl: addon.baseUrl,
+          catalog: catalog,
+          movies: RelevanceScorer.rank(
+            movies,
+            query: query,
+            titleOf: (m) => m.name,
+          ),
+        );
+      } catch (e) {
+        debugPrint('[AddonManager] ${addon.manifest.name} search failed: $e');
+        lastError = e;
+        return null;
       }
     }
 
-    final results = await Future.wait(futures);
-    final validSections = results
-        .where((s) => s != null && s.movies.isNotEmpty)
-        .cast<MovieSection>()
-        .toList();
+    final results = await Future.wait([
+      for (final addon in activeSearchAddons)
+        for (final catalog in addon.manifest.catalogs)
+          if (catalog.supportsSearch &&
+              (contentType == null || catalog.type == contentType))
+            searchCatalog(addon, catalog),
+    ]);
+    final sections = results.nonNulls.toList();
+    if (sections.isEmpty && lastError != null) throw lastError!;
 
-    // Sort sections by the relevance score of their top match
-    validSections.sort((a, b) {
-      final topScoreA = a.movies.isNotEmpty ? RelevanceScorer.score(title: a.movies.first.name, query: query) : 0.0;
-      final topScoreB = b.movies.isNotEmpty ? RelevanceScorer.score(title: b.movies.first.name, query: query) : 0.0;
-      return topScoreB.compareTo(topScoreA);
-    });
-
-    return validSections;
+    // The catalog whose best answer is closest to the query leads. Ties keep
+    // the addons' order, which `List.sort` alone does not promise.
+    final scored = [
+      for (final (index, section) in sections.indexed)
+        (
+          index: index,
+          section: section,
+          score: RelevanceScorer.score(
+            title: section.movies.first.name,
+            query: query,
+          ),
+        ),
+    ]..sort((a, b) {
+        final byScore = b.score.compareTo(a.score);
+        return byScore != 0 ? byScore : a.index.compareTo(b.index);
+      });
+    return [for (final entry in scored) entry.section];
   }
 
   /// Fetch catalogs filtered by a specific genre across all active addons.

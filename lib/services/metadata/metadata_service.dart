@@ -242,33 +242,31 @@ class MetadataService {
       }
     }
 
-    if (response.statusCode != 200) return [];
-    
+    // Thrown, not returned as an empty list: the caller has to tell "the
+    // addon has no such title" from "the addon did not answer".
+    if (response.statusCode != 200) {
+      throw Exception('Search failed (${response.statusCode})');
+    }
+
     final bodyStr = response.body.trim();
     if (bodyStr.isEmpty) return [];
 
-    try {
-      final decoded = jsonDecode(bodyStr) as Map<String, dynamic>;
-      final metas = decoded['metas'] as List<dynamic>? ?? [];
-      
-      final result = metas
-          .map((item) => Movie.fromJson(
-                item as Map<String, dynamic>,
-                effectiveBaseUrl,
-                fallbackType: type,
-              ))
-          .where((movie) =>
-              movie.id.isNotEmpty &&
-              movie.name.isNotEmpty &&
-              movie.poster != null &&
-              movie.poster!.isNotEmpty)
-          .toList();
-          
-      _catalogCache[url] = result;
-      return List.from(result);
-    } catch (e) {
-      return [];
-    }
+    final decoded = jsonDecode(bodyStr) as Map<String, dynamic>;
+    final metas = decoded['metas'] as List<dynamic>? ?? [];
+    
+    final result = metas
+        .map((item) => Movie.fromJson(
+              item as Map<String, dynamic>,
+              effectiveBaseUrl,
+              fallbackType: type,
+            ))
+        .where((movie) =>
+            movie.id.isNotEmpty &&
+            movie.name.isNotEmpty)
+        .toList();
+        
+    _catalogCache[url] = result;
+    return List.from(result);
   }
 
   // ── Meta (full details) ───────────────────────────────────────────────

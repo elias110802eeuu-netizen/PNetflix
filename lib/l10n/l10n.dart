@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 
 import 'app_localizations.dart';
 import 'app_localizations_en.dart';
+import '../services/locale/system_language.dart';
 
 /// The app's strings, falling back to English when no delegate is in scope.
 ///
@@ -24,3 +25,25 @@ extension AppLocalizationsX on BuildContext {
       Localizations.of<AppLocalizations>(this, AppLocalizations) ??
       AppLocalizationsEn();
 }
+
+/// The app's strings where there is no [BuildContext]: a service that reports
+/// its own status. Follows the language the viewer chose, else the device's.
+AppLocalizations get currentL10n {
+  final locale = Locale(SystemLanguage.code);
+  return AppLocalizations.delegate.isSupported(locale)
+      ? lookupAppLocalizations(locale)
+      : AppLocalizationsEn();
+}
+
+/// A catalog row's title in the viewer's language.
+///
+/// Addons name their own catalogs, so only the generic names nearly all of
+/// them share are translated. Anything else is shown as the addon wrote it.
+/// Display only: the raw title is what rows are identified by.
+String localizedCatalogTitle(BuildContext context, String title) =>
+    switch (title.trim().toLowerCase()) {
+      'popular' => context.l10n.catalogRowPopular,
+      'new' => context.l10n.catalogRowNew,
+      'featured' => context.l10n.catalogRowFeatured,
+      _ => title,
+    };

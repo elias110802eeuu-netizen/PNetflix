@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import '../../l10n/l10n.dart';
 import '../../models/iptv/iptv_models.dart';
 import '../../models/iptv/m3u_models.dart';
 import 'hardcoded_channels.dart';
@@ -150,7 +151,7 @@ class IptvController extends ChangeNotifier {
 
     // The bundled playlists, in the background: six fetches must not hold
     // up startup, and the flag is what keeps a deleted default deleted.
-    unawaited(_seedDefaultPlaylists());
+    unawaited(_seedDefaultPlaylists().then((_) => refillEmptyPlaylists()));
 
     notifyListeners();
   }
@@ -176,6 +177,29 @@ class IptvController extends ChangeNotifier {
       }
     }
     if (ok) await IptvSettings.setDefaultPlaylistsSeeded();
+  }
+
+  /// Downloads again the playlists that came back without their channels: a
+  /// restored profile carries each one's address, not its contents.
+  @visibleForTesting
+  Future<void> refillEmptyPlaylists() async {
+    for (final playlist in m3uPlaylists) {
+      final url = playlist.sourceUrl;
+      if (url == null || playlist.channels.isNotEmpty) continue;
+      try {
+        final channels = await M3uFetcher.fetchAndParse(url);
+        m3uPlaylists = [
+          for (final p in m3uPlaylists)
+            p.id == playlist.id ? p.copyWith(channels: channels) : p,
+        ];
+        await M3uStore.saveAll(m3uPlaylists);
+        notifyListeners();
+      } catch (e) {
+        // Offline, or the list is gone. It stays on the shelf, empty, and is
+        // tried again on the next launch.
+        debugPrint('[IptvController] ${playlist.name} not refilled: $e');
+      }
+    }
   }
 
   List<VerifiedPortal> _sortFavoritesFirst(List<VerifiedPortal> list) {
@@ -238,7 +262,7 @@ class IptvController extends ChangeNotifier {
   Future<void> runVerification() async {
     final manual = manualVerified;
     if (manual.isEmpty) return;
-    statusText = 'Re-checking saved portals…';
+    statusText = currentL10n.iptvAccountsChecking;
     notifyListeners();
     final manualKeys = manual.map((v) => v.key).toSet();
     final scrapedKept = verified.where((v) => !manualKeys.contains(v.key)).toList();
@@ -252,7 +276,7 @@ class IptvController extends ChangeNotifier {
       ..clear()
       ..addAll(verified.map((v) => v.credKey));
     await IptvStore.save(verified);
-    statusText = '${freshManual.length} portals still alive.';
+    statusText = currentL10n.iptvAccountsAlive(freshManual.length);
     notifyListeners();
   }
 
@@ -334,7 +358,7 @@ class IptvController extends ChangeNotifier {
   }) async {
     final cleanUrl = normalizeUrl(url);
     if (cleanUrl.isEmpty || username.isEmpty || password.isEmpty) {
-      addError = 'All fields required';
+      addError = currentL10n.iptvAddMissing;
       notifyListeners();
       return false;
     }
@@ -348,7 +372,7 @@ class IptvController extends ChangeNotifier {
       source: 'Manual',
     );
     if (_verifiedKeys.contains(p.credKey)) {
-      addError = 'Portal already added (same credentials)';
+      addError = currentL10n.iptvAddDuplicate;
       isAdding = false;
       notifyListeners();
       return false;
@@ -356,7 +380,7 @@ class IptvController extends ChangeNotifier {
     final v = await IptvClient.verifyOrNull(p);
     isAdding = false;
     if (v == null) {
-      addError = 'Login failed — wrong credentials or dead portal.';
+      addError = currentL10n.iptvAddFailed;
       notifyListeners();
       return false;
     }
@@ -557,7 +581,7 @@ class IptvController extends ChangeNotifier {
     _channelCancel = true;
     _channelScanToken++;
     channelIsRunning = false;
-    channelStatus = 'Stopped.';
+    channelStatus = currentL10n.iptvScanStopped;
     notifyListeners();
   }
 
@@ -641,7 +665,7 @@ class IptvController extends ChangeNotifier {
         activeHardcoded?.id != ch.id;
 
     channelIsRunning = true;
-    channelStatus = 'Searching your playlists and accounts…';
+    channelStatus = currentL10n.iptvScanSearching;
     notifyListeners();
 
     final perAccount = await Future.wait(verified.map((vp) async {
@@ -673,14 +697,14 @@ class IptvController extends ChangeNotifier {
     if (newCandidates.isEmpty) {
       channelIsRunning = false;
       channelStatus = channelResults.isEmpty
-          ? 'This channel is not in your playlists or accounts.'
-          : '${channelResults.length} alive · no new matches.';
+          ? currentL10n.iptvScanNotFound
+          : currentL10n.iptvScanNoNew;
       notifyListeners();
       return;
     }
 
     final byUrl = {for (final c in newCandidates) c.url: c};
-    channelStatus = 'Found ${newCandidates.length} streams · verifying health…';
+    channelStatus = currentL10n.iptvScanChecking(0, newCandidates.length);
     notifyListeners();
 
     await IptvAliveChecker.launchCheck(
@@ -700,17 +724,15 @@ class IptvController extends ChangeNotifier {
       },
       onProgress: (p) async {
         if (_channelCancel || _channelScanToken != token || activeHardcoded?.id != ch.id) return;
-        channelStatus = 'Sniffing ${p.checked}/${p.total} · '
-            '${channelResults.length} verified live';
+        channelStatus = currentL10n.iptvScanChecking(p.checked, p.total);
         notifyListeners();
       },
       onDone: () async {
         if (_channelCancel || _channelScanToken != token || activeHardcoded?.id != ch.id) return;
         channelIsRunning = false;
         channelStatus = channelResults.isEmpty
-            ? 'No alive streams found for ${ch.name}.'
-            : '${channelResults.length} live stream'
-                '${channelResults.length == 1 ? '' : 's'} ready.';
+            ? currentL10n.iptvScanNoneAlive(ch.name)
+            : currentL10n.iptvScanReady(channelResults.length);
         notifyListeners();
       },
     );

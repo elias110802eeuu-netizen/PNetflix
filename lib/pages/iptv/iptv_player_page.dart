@@ -614,8 +614,8 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
       SnackBar(
         content: Text(
           saved == null
-              ? 'Could not save this stream as a channel'
-              : 'Saved "${saved.name}" to Live TV',
+              ? context.l10n.iptvChannelSaveFailed
+              : context.l10n.iptvChannelSaved(saved.name),
         ),
         duration: const Duration(seconds: 2),
       ),
@@ -1142,8 +1142,8 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
                                           SizedBox(height: context.rem(AppRem.xxs)),
                                           Text(
                                             isCategoryList
-                                                ? 'Channel ${_activeHitIndex + 1}/${widget.hits.length} · ${currentHit.portal.name}'
-                                                : 'Source ${_activeHitIndex + 1}/${widget.hits.length} · ${currentHit.portal.name}',
+                                                ? '${context.l10n.iptvChannelPosition(_activeHitIndex + 1, widget.hits.length)} · ${currentHit.portal.name}'
+                                                : '${context.l10n.iptvSourcePosition(_activeHitIndex + 1, widget.hits.length)} · ${currentHit.portal.name}',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
@@ -1192,8 +1192,8 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
                                             : Icons.library_add_outlined,
                                       ),
                                       tooltip: _savedAsChannel
-                                          ? 'Saved to Live TV'
-                                          : 'Save as a Live TV channel',
+                                          ? context.l10n.iptvSavedToLiveTv
+                                          : context.l10n.iptvSaveAsChannel,
                                       onPressed: _savedAsChannel
                                           ? null
                                           : _saveAsChannel,
@@ -1415,8 +1415,8 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
                                                     : Icons.fullscreen_rounded,
                                               ),
                                               tooltip: isFullscreen
-                                                  ? 'Exit Fullscreen (F11)'
-                                                  : 'Fullscreen (F11)',
+                                                  ? context.l10n.iptvFullscreenExit
+                                                  : context.l10n.iptvFullscreenEnter,
                                               onPressed: () => WindowService
                                                   .instance
                                                   .toggleFullscreen(),
@@ -1523,8 +1523,8 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
                                   child: Text(
                                     widget.categoryTitle ??
                                         (isCategoryList
-                                            ? 'Category Channels'
-                                            : 'Stream Feeds'),
+                                            ? context.l10n.iptvCategoryChannels
+                                            : context.l10n.iptvStreamFeeds),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(

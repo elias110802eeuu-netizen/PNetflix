@@ -239,7 +239,7 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
           if (section.movies.isNotEmpty)
             BrowseRow<Movie>(
               id: 'catalog:${section.title}',
-              title: section.title,
+              title: localizedCatalogTitle(context, section.title),
               items: section.movies,
             ),
         if (_documentaries.isNotEmpty)
@@ -443,7 +443,9 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
                       compact: isCompact,
                       onTap: () => openDetails(autoPlay: true),
                       icon: Icons.play_arrow_rounded,
-                      label: widget.type == 'series' ? 'Watch Now' : 'Play Movie',
+                      label: widget.type == 'series'
+                          ? context.l10n.catalogWatchNow
+                          : context.l10n.detailsPlayMovie,
                     ),
                     SizedBox(width: context.rem(AppRem.ms)),
                     HeroActionButton(

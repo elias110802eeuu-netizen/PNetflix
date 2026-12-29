@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/anime/anime_media.dart';
 import '../../models/continue_watching/continue_watching_item.dart';
 import '../../models/movie/movie_detail.dart';
@@ -724,7 +725,7 @@ class ContinueWatchingService {
       // Show rescrape loader for Anime HTTP streams
       final closeLoader = _showResumeLoader(
         context,
-        'Resuming ${item.title} Ep $episodeNum...',
+        context.l10n.continueResuming('${item.title} · $episodeNum'),
       );
 
       final animeSources = <StreamSource>[];
@@ -820,7 +821,7 @@ class ContinueWatchingService {
     // 3. HTTP / Dynamic Stream Rescrape Path
     final closeLoader = _showResumeLoader(
       context,
-      'Resuming ${item.title}...',
+      context.l10n.continueResuming(item.title),
     );
 
     final streamId = item.episodeId ?? (item.type == 'series' && item.season != null && item.episode != null

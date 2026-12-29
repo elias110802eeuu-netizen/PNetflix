@@ -500,14 +500,14 @@ class _MagnetFilesViewState extends State<MagnetFilesView> {
               // Total Files Badge
               _buildBadge(
                 icon: Icons.folder_rounded,
-                label: '${_files.length} ${_files.length == 1 ? "file" : "files"}',
+                label: context.l10n.filesCount(_files.length),
                 color: AppColors.inkMuted,
               ),
               // Video Files Badge
               if (videoCount > 0)
                 _buildBadge(
                   icon: Icons.movie_rounded,
-                  label: '$videoCount ${videoCount == 1 ? "video" : "videos"}',
+                  label: context.l10n.videosCount(videoCount),
                   color: palette.primaryColor,
                 ),
             ],

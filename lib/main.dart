@@ -127,8 +127,6 @@ void main() async {
     SourceFilterSettings.initialize(),
     VideoQualityPreference.initialize(),
     LinkSpeedMemory.initialize(),
-    // Loads which built-in scrapers the user switched off. Must land before
-    // the first scrapeAll, which reads the result synchronously.
     DownloadService.instance.initialize(),
     TorrentStreamService().start(),
     // Publishes the active source to the Android/iOS media session. Awaited

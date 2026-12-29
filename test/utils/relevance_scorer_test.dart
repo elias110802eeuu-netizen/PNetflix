@@ -26,6 +26,30 @@ void main() {
         expect(RelevanceScorer.score(title: 'Breaking Bad', query: 'Break'), greaterThan(0));
       });
     });
+    group('accents and scripts', () {
+      test('an accent does not stop an exact match', () {
+        expect(RelevanceScorer.score(title: 'Amélie', query: 'amelie'), 10000);
+        expect(RelevanceScorer.score(title: 'Metropolis', query: 'Metrópolis'), 10000);
+        expect(RelevanceScorer.score(title: 'Ame\u0301lie', query: 'Amélie'), 10000);
+      });
+      test('a title in another script is not emptied', () {
+        expect(RelevanceScorer.score(title: '千と千尋の神隠し', query: '千と千尋の神隠し'), 10000);
+      });
+    });
+    group('rank', () {
+      List<String> rank(String query, List<String> titles) =>
+          RelevanceScorer.rank(titles, query: query, titleOf: (t) => t);
+
+      test('the addon\'s answer to a translated title stays first', () {
+        expect(
+          rank('El padrino', ['The Godfather', 'The Godfather Part II', 'El padrino']),
+          ['The Godfather', 'El padrino', 'The Godfather Part II'],
+        );
+      });
+      test('an exact title is lifted out of a poorly ordered list', () {
+        expect(rank('Dune', ['Dunes', 'June', 'Moon', 'Dune'])[1], 'Dune');
+      });
+    });
     group('edge cases', () {
       test('empty query returns 0', () {
         expect(RelevanceScorer.score(title: 'Anything', query: ''), 0);

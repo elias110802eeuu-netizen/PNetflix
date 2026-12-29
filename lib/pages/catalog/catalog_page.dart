@@ -328,7 +328,10 @@ class _CatalogPageState extends State<CatalogPage> {
                             if (!_isSearching)
                               Expanded(
                                 child: Text(
-                                  widget.section.title,
+                                  localizedCatalogTitle(
+                                    context,
+                                    widget.section.title,
+                                  ),
                                   style: TextStyle(
                                     fontSize: AppType.lead,
                                     fontWeight: FontWeight.w800,

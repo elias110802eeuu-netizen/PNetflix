@@ -915,7 +915,11 @@ class _DiscoverPageState extends State<DiscoverPage> {
                         child: Row(
                           children: _currentTypeCatalogs.map((entry) {
                             final isSelected = _selectedCatalogEntry == entry;
-                            final name = AddonManager.instance.catalogDisplayName(entry.catalog);
+                            final name = localizedCatalogTitle(
+                              context,
+                              AddonManager.instance
+                                  .catalogDisplayName(entry.catalog),
+                            );
                             final hasReq = entry.catalog.hasRequiredExtra;
 
                             return Padding(

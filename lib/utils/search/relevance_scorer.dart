@@ -68,11 +68,56 @@ class RelevanceScorer {
     return s.replaceAll(RegExp(r'^(?:the|a|an)\s+', caseSensitive: false), '').trim();
   }
 
-  static String _normalize(String input) {
-    return input
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^\w\s]'), '') // Remove punctuation
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
+  /// Lowercased, without accents or punctuation, single-spaced.
+  ///
+  /// Letters of every script stay: `\w` is ASCII only in Dart, so matching on
+  /// it turned "Metrópolis" into "metrpolis" and a Japanese title into nothing.
+  static String _normalize(String input) => String.fromCharCodes(
+        input.toLowerCase().runes.map((r) => _folded[r] ?? r),
+      )
+          .replaceAll(_combiningMarks, '')
+          .replaceAll(_punctuation, '')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+
+  static final _combiningMarks = RegExp(r'[\u0300-\u036f]');
+  static final _punctuation = RegExp(r'[^\p{L}\p{N}\p{M}_\s]', unicode: true);
+
+  static final Map<int, int> _folded = {
+    for (final MapEntry(key: base, value: accented) in const {
+      'a': 'áàâäãåā',
+      'c': 'çćč',
+      'e': 'éèêëēę',
+      'i': 'íìîïī',
+      'n': 'ñń',
+      'o': 'óòôöõøō',
+      's': 'śš',
+      'u': 'úùûüū',
+      'y': 'ýÿ',
+      'z': 'źżž',
+    }.entries)
+      for (final rune in accented.runes) rune: base.codeUnitAt(0),
+  };
+
+  /// [items] as a search should list them, given the order the addon sent.
+  ///
+  /// The addon's first answer stays first. It matches titles in every
+  /// language and we only see one of them: for "El padrino" it answers *The
+  /// Godfather*, which shares no word with the query, so ranking by the
+  /// visible title buried the very film that was asked for. Exact titles
+  /// follow, for addons whose own order is poor, then the rest as sent.
+  static List<T> rank<T>(
+    List<T> items, {
+    required String query,
+    required String Function(T) titleOf,
+  }) {
+    if (items.length < 3) return items;
+    bool isExact(T item) => score(title: titleOf(item), query: query) >= 10000;
+    final rest = items.skip(1);
+    return [
+      items.first,
+      ...rest.where(isExact),
+      ...rest.where((item) => !isExact(item)),
+    ];
   }
 }

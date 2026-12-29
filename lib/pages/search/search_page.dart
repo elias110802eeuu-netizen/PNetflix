@@ -12,9 +12,9 @@ import '../../services/addon/addon_manager.dart';
 import '../../services/anime/anilist_service.dart';
 import '../../services/metadata/metadata_service.dart';
 import '../../utils/fullscreen_navigator.dart';
-import '../../utils/search_scope.dart';
 import '../../widgets/common/first_focus_scope.dart';
 import '../../widgets/common/glass_back_button.dart';
+import '../../utils/search_scope.dart';
 import '../../utils/navigation/route_transitions.dart';
 import '../../utils/search_result_filters.dart';
 import '../../widgets/anime/anime_slider_section.dart';
@@ -48,13 +48,13 @@ class _SearchPageState extends State<SearchPage> {
   /// a chip re-searches the same text with a different filter.
   int _searchSeq = 0;
 
-  /// Which content types to search. Seeded from [SearchScope] so the section
-  /// the user came from is pre-selected — but as a chip they can clear, not
-  /// as a hidden mode. The same button used to mean different things
-  /// depending on where it was pressed, which is the thing this fixes.
-  late SearchFilter _typeFilter = SearchFilter.fromScope(
-    SearchScope.contentType,
-  );
+  /// Which content types to search. Everything, wherever the user came from:
+  /// seeding it with the section they were in answered "no results" to the
+  /// name of a series typed from Movies. The chips narrow it.
+  SearchFilter _typeFilter = SearchFilter.all;
+
+  /// Whether the last search came back empty because a catalog did not answer.
+  bool _failed = false;
 
   /// The narrowing filters and the order, the same on every type (see
   /// [SearchFilterBar]). Applied to the results that came back, so changing
@@ -135,6 +135,7 @@ class _SearchPageState extends State<SearchPage> {
         _results.clear();
         _animeResults.clear();
         _isLoading = false;
+        _failed = false;
         _lastQuery = '';
         _isMagnetMode = false;
         _magnetQuery = '';
@@ -171,7 +172,10 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   void _performSearch(String query) async {
+    // Submitting from the keyboard gets here before the typing timer does.
+    _debounce?.cancel();
     final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
     if (_isStreamLink(trimmed)) {
       _playDirectStream(trimmed);
       return;
@@ -191,36 +195,54 @@ class _SearchPageState extends State<SearchPage> {
     final seq = ++_searchSeq;
     setState(() {
       _isLoading = true;
+      _failed = false;
       _lastQuery = trimmed;
       _isMagnetMode = false;
+      _results = [];
+      _animeResults = [];
     });
 
-    // Both catalogs are asked at once. They are separate APIs, so running
-    // them in sequence would make every "All" search as slow as the slower
-    // of the two; and each swallows its own failure, so AniList being down
-    // does not blank out addon results that arrived fine.
-    final addonFuture = _typeFilter.searchesAddons
-        ? AddonManager.instance
-              .searchAll(trimmed, contentType: _typeFilter.addonContentType)
-              .catchError((Object _) => <MovieSection>[])
-        : Future<List<MovieSection>>.value(const []);
-    final animeFuture = _typeFilter.searchesAnime
-        ? AnilistService.instance
-              .searchAnime(trimmed)
-              .catchError((Object _) => <AnimeMedia>[])
-        : Future<List<AnimeMedia>>.value(const []);
+    // Both catalogs are asked at once and each is shown as it answers: they
+    // are separate APIs, so a slow or failing AniList must not hold back a
+    // film the addons already found.
+    var failed = false;
+    Future<void> show<T>(Future<List<T>> search, void Function(List<T>) put) async {
+      List<T> found;
+      try {
+        found = await search;
+      } catch (e) {
+        debugPrint('[Search] "$trimmed": $e');
+        failed = true;
+        return;
+      }
+      // A newer query (or a chip change) may have started meanwhile -- its
+      // own results are the ones to show.
+      if (!mounted || seq != _searchSeq || found.isEmpty) return;
+      setState(() {
+        put(found);
+        _isLoading = false;
+      });
+    }
 
-    final addonResults = await addonFuture;
-    final animeResults = await animeFuture;
-    if (!mounted) return;
-    // A newer query (or a chip change) started while these were in flight --
-    // its own results are the ones to show.
-    if (seq != _searchSeq) return;
-
+    await Future.wait([
+      if (_typeFilter.searchesAddons)
+        show(
+          AddonManager.instance.searchAll(
+            trimmed,
+            contentType: _typeFilter.addonContentType,
+          ),
+          (found) => _results = found,
+        ),
+      if (_typeFilter.searchesAnime)
+        show(
+          AnilistService.instance.searchAnime(trimmed),
+          (found) => _animeResults = found,
+        ),
+    ]);
+    if (!mounted || seq != _searchSeq) return;
     setState(() {
-      _results = addonResults;
-      _animeResults = animeResults;
       _isLoading = false;
+      _failed = failed;
     });
     if (_genre != null) _loadGenres();
   }
@@ -318,9 +340,29 @@ class _SearchPageState extends State<SearchPage> {
           );
     return [
       if (_typeFilter == SearchFilter.anime && animeSection != null) animeSection,
-      for (final section in sections) MovieSliderSection(section: section),
+      for (final section in sections)
+        MovieSliderSection(section: _titledByType(section)),
       if (_typeFilter != SearchFilter.anime && animeSection != null) animeSection,
     ];
+  }
+
+  /// A result row named for what it holds. The catalog's own name says how it
+  /// is browsed, and most are called "Popular": films and series came back as
+  /// two rows with the same heading.
+  MovieSection _titledByType(MovieSection section) {
+    final title = switch (section.contentType) {
+      'movie' => context.l10n.navMovies,
+      'series' => context.l10n.navSeries,
+      _ => section.title,
+    };
+    return MovieSection(
+      title: title,
+      subtitle: section.subtitle,
+      contentType: section.contentType,
+      addonBaseUrl: section.addonBaseUrl,
+      catalog: section.catalog,
+      movies: section.movies,
+    );
   }
 
   @override
@@ -486,6 +528,26 @@ class _SearchPageState extends State<SearchPage> {
       );
     }
 
+    if (_failed) {
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Flexible(
+            child: _buildPlaceholder(
+              Icons.cloud_off_rounded,
+              64,
+              0.2,
+              context.l10n.searchFailed,
+            ),
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.refresh_rounded),
+            label: Text(context.l10n.commonTryAgain),
+            onPressed: () => _performSearch(_lastQuery),
+          ),
+        ],
+      );
+    }
     if (_lastQuery.isNotEmpty) {
       return _buildPlaceholder(
         Icons.search_off_rounded,

@@ -14,8 +14,21 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the source sheet offers to install one.
 - **A Live TV channel is looked up in your own M3U playlists and Xtream
   accounts.** The app no longer collects portal logins from public posts.
+- More of the interface is translated: catalog rows, source counts, Live TV
+  statuses and player tooltips.
 - The in-app updater is off unless the build names its own repository, so it
   cannot replace this version with the one it was forked from.
+
+### Fixed
+
+- **Search finds a film by its title in your language.** Results were
+  re-sorted by likeness to the English title, so "El padrino" buried *The
+  Godfather*. The addon's own best answer now stays first, and accents count.
+- **Search covers films, series and anime from any section**, shows each
+  catalog as it answers, and says so when one does not instead of claiming
+  there are no results.
+- **Live TV playlists no longer overflow iOS preferences.** Their channels are
+  kept in files, which also keeps megabytes of them out of backups and sync.
 
 ## [1.9.12+60] - 2026-11-10
 

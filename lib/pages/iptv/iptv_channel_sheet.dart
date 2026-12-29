@@ -280,7 +280,7 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                           color: _isSelecting ? const Color(0xFF00D2EF) : AppColors.inkMuted,
                           size: context.rem(AppRem.iconMd),
                         ),
-                        tooltip: _isSelecting ? 'Cancel Selection' : 'Manage / Delete Channels',
+                        tooltip: _isSelecting ? context.l10n.iptvCancelSelection : context.l10n.iptvManageChannels,
                         onPressed: () {
                           setState(() {
                             _isSelecting = !_isSelecting;
@@ -378,7 +378,7 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                           color: const Color(0xFF00D2EF),
                         ),
                         label: Text(
-                          allSelected ? 'Deselect All' : 'Select All',
+                          allSelected ? context.l10n.iptvDeselectAll : context.l10n.iptvSelectAll,
                           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppType.small),
                         ),
                         onPressed: () {

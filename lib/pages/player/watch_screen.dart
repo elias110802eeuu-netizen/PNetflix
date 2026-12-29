@@ -586,8 +586,8 @@ class _WatchScreenState extends State<WatchScreen>
                         ),
                         Text(
                           _isLoadingSources
-                              ? 'Searching sources...'
-                              : '${filtered.length} source${filtered.length == 1 ? '' : 's'} found',
+                              ? context.l10n.watchSearchingSources
+                              : context.l10n.watchSourcesFound(filtered.length),
                           style: const TextStyle(
                             color: _C.textTertiary,
                             fontSize: AppType.caption,
@@ -741,13 +741,15 @@ class _WatchScreenState extends State<WatchScreen>
 
         // Director
         if (meta.director.isNotEmpty) ...[
-          _buildLabelChips('DIRECTOR', meta.director),
+          _buildLabelChips(
+              context.l10n.detailsDirector.toUpperCase(), meta.director),
           const SizedBox(height: _S.md),
         ],
 
         // Cast
         if (meta.cast.isNotEmpty) ...[
-          _buildLabelChips('CAST', meta.cast.take(8).toList()),
+          _buildLabelChips(
+              context.l10n.detailsCast.toUpperCase(), meta.cast.take(8).toList()),
           const SizedBox(height: _S.lg),
         ],
 
@@ -933,7 +935,9 @@ class _WatchScreenState extends State<WatchScreen>
               onTap: () =>
                   setState(() => _synopsisExpanded = !_synopsisExpanded),
               child: Text(
-                _synopsisExpanded ? 'Show less' : 'Read more',
+                _synopsisExpanded
+                    ? context.l10n.detailsShowLess
+                    : context.l10n.detailsReadMore,
                 style: TextStyle(
                   color: _C.accent,
                   fontSize: AppType.small,
@@ -1132,8 +1136,8 @@ class _WatchScreenState extends State<WatchScreen>
         // Source count
         Text(
           _isLoadingSources
-              ? 'Searching sources...'
-              : '${filtered.length} source${filtered.length == 1 ? '' : 's'} found',
+              ? context.l10n.watchSearchingSources
+              : context.l10n.watchSourcesFound(filtered.length),
           style: const TextStyle(color: _C.textTertiary, fontSize: AppType.caption),
         ),
         const SizedBox(height: _S.md),
@@ -2215,7 +2219,9 @@ class _CopyMagnetButtonState extends State<_CopyMagnetButton> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: Tooltip(
-        message: _copied ? 'Copied!' : 'Copy Magnet Link',
+        message: _copied
+            ? context.l10n.watchCopied
+            : context.l10n.watchCopyMagnet,
         child: Material(
           color: Colors.transparent,
           child: FocusFill(

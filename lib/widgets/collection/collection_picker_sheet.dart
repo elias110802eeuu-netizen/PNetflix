@@ -256,7 +256,7 @@ class _CollectionPickerSheetState extends State<CollectionPickerSheet> {
                 ),
                 SizedBox(width: context.rem(AppRem.sm)),
                 Text(
-                  collection.count == 1 ? '1 title' : '${collection.count} titles',
+                  context.l10n.libraryTitleCount(collection.count),
                   style: TextStyle(color: AppColors.inkSubtle, fontSize: AppType.caption),
                 ),
               ],

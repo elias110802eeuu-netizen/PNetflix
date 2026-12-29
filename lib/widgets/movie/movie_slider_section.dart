@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/movie/movie_section.dart';
 import '../../pages/catalog/catalog_page.dart';
 import '../../utils/navigation/route_transitions.dart';
@@ -36,7 +37,7 @@ class _MovieSliderSectionState extends State<MovieSliderSection>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionHeader(
-            title: widget.section.title,
+            title: localizedCatalogTitle(context, widget.section.title),
             subtitle: widget.section.subtitle,
             onSeeAll: () {
               pushPage(context, CatalogPage(section: widget.section));

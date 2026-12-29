@@ -86,7 +86,7 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
                     iconColor: currentPalette.primaryColor,
                     title: context.l10n.liveTvSettingsTitle,
                     subtitle: context.l10n.liveTvSettingsSub,
-                    badgeText: spotlightEnabled ? 'Spotlight ON' : 'Compact',
+                    badgeText: spotlightEnabled ? context.l10n.liveTvBadgeSpotlight : context.l10n.liveTvBadgeCompact,
                     badgeColor: currentPalette.primaryColor,
                     onTap: () async {
                       await pushPage(context, const LiveTvSettingsPage());
