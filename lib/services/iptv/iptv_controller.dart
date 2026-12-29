@@ -264,19 +264,22 @@ class IptvController extends ChangeNotifier {
     if (manual.isEmpty) return;
     statusText = currentL10n.iptvAccountsChecking;
     notifyListeners();
-    final manualKeys = manual.map((v) => v.key).toSet();
-    final scrapedKept = verified.where((v) => !manualKeys.contains(v.key)).toList();
-    final freshManual = <VerifiedPortal>[];
-    for (final v in manual) {
-      final fresh = await IptvClient.verifyOrNull(v.portal);
-      if (fresh != null) freshManual.add(fresh);
-    }
-    verified = _sortFavoritesFirst([...freshManual, ...scrapedKept]);
-    _verifiedKeys
-      ..clear()
-      ..addAll(verified.map((v) => v.credKey));
+    final answers = await Future.wait(
+      manual.map((v) => IptvClient.verifyOrNull(v.portal)),
+    );
+    final fresh = {
+      for (final (i, answer) in answers.indexed)
+        if (answer != null) manual[i].key: answer,
+    };
+    // An account that did not answer is kept as it was. No answer is also what
+    // being offline looks like, and dropping it threw away a login the user
+    // had typed in. Read from [verified] now, not from before the requests, so
+    // one deleted meanwhile stays deleted.
+    verified = _sortFavoritesFirst(
+      [for (final v in verified) fresh[v.key] ?? v],
+    );
     await IptvStore.save(verified);
-    statusText = currentL10n.iptvAccountsAlive(freshManual.length);
+    statusText = currentL10n.iptvAccountsAlive(fresh.length);
     notifyListeners();
   }
 

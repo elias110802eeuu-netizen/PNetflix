@@ -147,6 +147,8 @@ class _AnimeStreamSheetState extends State<AnimeStreamSheet> {
   }
 
   void _playSource(StreamSource source) {
+    // Playing closes the sheet, so nobody is waiting for the other addons.
+    _streamSub?.cancel();
     final detail = AnimeStreamService.toMovieDetail(
       widget.anime,
       customEpisodeCount: widget.totalEpisodes,

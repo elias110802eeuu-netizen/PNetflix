@@ -267,10 +267,11 @@ class _SearchPageState extends State<SearchPage> {
           if (!_genres.containsKey(_genreKey(movie))) movie,
     ];
     if (pending.isEmpty) return;
+    final seq = _searchSeq;
     setState(() => _genresLoading = true);
     try {
       for (var i = 0; i < pending.length; i += _genreBatchSize) {
-        if (!mounted || _genre == null) return;
+        if (!mounted || _genre == null || seq != _searchSeq) return;
         final batch = pending.skip(i).take(_genreBatchSize);
         final found = await Future.wait(batch.map(_fetchGenres));
         if (!mounted) return;

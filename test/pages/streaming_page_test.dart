@@ -21,7 +21,7 @@ void main() {
         Movie.fromJson({'id': 'tt1', 'name': 'x', ...json}, '').genres;
     expect(genres({'genres': ['Documentary']}), ['Documentary']);
     expect(genres({'genre': ['Drama']}), ['Drama']);
-    expect(genres({'genre': 'Drama'}), isEmpty);
+    expect(genres({'genre': 'Drama'}), ['Drama']);
     expect(genres({}), isEmpty);
   });
 }

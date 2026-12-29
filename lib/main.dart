@@ -131,7 +131,6 @@ void main() async {
     VideoQualityPreference.initialize(),
     LinkSpeedMemory.initialize(),
     DownloadService.instance.initialize(),
-    TorrentStreamService().start(),
     // Publishes the active source to the Android/iOS media session. Awaited
     // with the rest so the session exists before anything can start playing,
     // but it never throws -- a missing session costs the notification
@@ -142,6 +141,9 @@ void main() async {
   // first frame. With a Dropbox link it syncs the profile; without one it runs
   // the app-open auto backup, and neither throws out to here.
   unawaited(ProfileSyncService.start());
+  // Not waited for either: browsing needs no engine, and playing a torrent
+  // waits for it by itself.
+  unawaited(TorrentStreamService().start());
   runApp(const PlayTorrioApp());
 }
 

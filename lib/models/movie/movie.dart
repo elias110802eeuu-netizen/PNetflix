@@ -60,6 +60,7 @@ class Movie {
       imdbRating: ratingStr,
       genres: switch (json['genres'] ?? json['genre']) {
         final List<dynamic> list => [for (final g in list) g.toString()],
+        final String single when single.isNotEmpty => [single],
         _ => const [],
       },
     );

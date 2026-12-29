@@ -30,6 +30,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Refreshing Live TV offline no longer deletes your Xtream accounts.** One that
+  does not answer is kept.
+- **The first launch no longer waits on the network** before showing anything.
 - **Films and Series open at the top.** Focus meant for a TV remote scrolled the
   page past its banner on phones and desktops.
 - **Search finds a film by its title in your language.** Results were

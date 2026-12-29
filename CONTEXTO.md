@@ -50,19 +50,19 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
       Paramount+. Los datos salen del addon público «Streaming Catalogs», unos
       100 títulos de cine y 100 de series por servicio. Nombres en texto, no logos.
 - [x] La portada abre arriba del todo (antes se saltaba el banner).
+- [x] Revisión con Gemini: 27 avisos, comprobados uno a uno; corregidos los
+      reales (arranque sin red, cuentas Xtream que se borraban sin conexión,
+      peticiones que seguían tras salir de la pantalla).
 - [x] Probada en el simulador de iPhone (iOS 27.3).
 
 ## Por hacer
 
 Prioridad: **películas y series**. La TV en vivo queda como está por ahora.
 
-### 1. Revisión del código con Gemini
-Cada fallo que señale se comprueba antes de cambiar nada.
-
-### 2. Generar y probar los instalables
+### 1. Generar y probar los instalables
 El `.dmg` para Mac y el `.ipa` para iPhone.
 
-### 3. Pendiente de decidir
+### 2. Pendiente de decidir
 - Icono propio (sigue el de PlayTorrio, con la marca «MOV»).
 - «Netflix» es marca registrada: con este nombre, mejor no publicarla.
 

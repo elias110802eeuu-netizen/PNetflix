@@ -46,12 +46,12 @@ class _TastePickerPageState extends State<TastePickerPage> {
 
   Future<void> _save() async {
     await TasteService.save(_picked);
-    widget.onDone();
+    if (mounted) widget.onDone();
   }
 
   Future<void> _skip() async {
     if (widget.isFirstRun) await TasteService.skip();
-    widget.onDone();
+    if (mounted) widget.onDone();
   }
 
   @override

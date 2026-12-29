@@ -58,6 +58,10 @@ class AddonManager {
   bool _defaultsPending = false;
   DateTime? _lastDefaultsAttempt;
 
+  /// The first-launch install while it runs, so a page asks for its result
+  /// rather than starting a second one.
+  Future<void>? _installing;
+
   Future<void> initialize() async {
     if (_initialized) return;
 
@@ -75,13 +79,13 @@ class AddonManager {
       }
     }
 
-    // First launch → install Cinemeta. One attempt, because `main()` awaits
-    // this before `runApp`: retrying here would hold the app on a blank
-    // screen for as long as the ladder takes, which on a dead network is
-    // three 15-second timeouts.
+    // First launch → install Cinemeta, without waiting for it: `main()` awaits
+    // this before `runApp`, so a dead network held the app on a blank screen
+    // for the whole 15-second timeout. [ensureReady] waits for it instead,
+    // where there is a page to show a spinner on.
     if (stored == null) {
       _defaultsPending = true;
-      await _tryInstallDefaults();
+      _installing = _tryInstallDefaults();
     }
 
     _initialized = true;
@@ -112,6 +116,7 @@ class AddonManager {
     _initialized = false;
     _defaultsPending = false;
     _lastDefaultsAttempt = null;
+    _installing = null;
   }
 
   /// Re-attempt what [initialize] could not finish, before reading catalogs.
@@ -128,6 +133,7 @@ class AddonManager {
   /// but the first few.
   Future<void> ensureReady() async {
     if (!_initialized) await initialize();
+    await _installing;
     if (!_defaultsPending) return;
 
     // Throttled: a genuinely offline user should reach the page's error card
