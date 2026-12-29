@@ -47,3 +47,25 @@ String localizedCatalogTitle(BuildContext context, String title) =>
       'featured' => context.l10n.catalogRowFeatured,
       _ => title,
     };
+
+/// A Live TV row's heading in the viewer's language. [id] is the English name
+/// the row is stored under in the visible-rows setting, so it stays as is.
+String localizedLiveTvRow(BuildContext context, String id) => switch (id) {
+      'Premier Live Broadcasts' => context.l10n.liveTvRowFeatured,
+      'ESPN & College Basketball (NCAA)' => context.l10n.liveTvRowEspn,
+      'US Major Leagues & Sports' => context.l10n.liveTvRowUsSports,
+      'Global Football & Soccer' => context.l10n.liveTvRowSoccer,
+      'Combat & Martial Arts' => context.l10n.liveTvRowCombat,
+      'Motorsport & Racing' => context.l10n.liveTvRowRacing,
+      'Movies & Premium Networks' => context.l10n.liveTvRowMovies,
+      'Music Television' => context.l10n.liveTvRowMusic,
+      '24/7 Global News Networks' => context.l10n.liveTvRowNews,
+      'Arabic & Regional Hub' => context.l10n.liveTvRowArabic,
+      'Discovery & Documentaries' => context.l10n.liveTvRowDiscovery,
+      'Kids & Family' => context.l10n.liveTvRowKids,
+      'Spanish TV' => context.l10n.liveTvRowSpanish,
+      'German TV' => context.l10n.liveTvRowGerman,
+      'Russian TV' => context.l10n.liveTvRowRussian,
+      'Chinese TV' => context.l10n.liveTvRowChinese,
+      _ => id,
+    };

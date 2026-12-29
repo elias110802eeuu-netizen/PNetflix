@@ -323,13 +323,20 @@ class IptvChannelCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(context.rem(AppRem.radiusMd)),
             border: Border.all(color: AppColors.onAccent.withValues(alpha: 0.2)),
           ),
-          child: Text(
-            ch.short,
-            style: const TextStyle(
-              color: AppColors.onAccent,
-              fontSize: AppType.titleMd,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1.2,
+          // Shrunk to one line rather than wrapped: "ESPN+" on a phone-width
+          // card broke into "ES / PN / +" and ran out of the card.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              ch.short,
+              maxLines: 1,
+              softWrap: false,
+              style: const TextStyle(
+                color: AppColors.onAccent,
+                fontSize: AppType.titleMd,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.2,
+              ),
             ),
           ),
         ),

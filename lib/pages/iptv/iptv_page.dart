@@ -166,7 +166,7 @@ class _IptvPageState extends State<IptvPage> {
 
     final Map<String, (String, List<HardcodedChannel>)> categoryMap = {
       'Premier Live Broadcasts': (
-        'Top worldwide sporting events and championship channels',
+        context.l10n.liveTvRowFeaturedSub,
         _featured,
       ),
       'ESPN & College Basketball (NCAA)': (
@@ -270,7 +270,7 @@ class _IptvPageState extends State<IptvPage> {
         if (categoryMap.containsKey(catName) &&
             categoryMap[catName]!.$2.isNotEmpty)
           BrowseRow<HardcodedChannel>(
-            title: catName,
+            title: localizedLiveTvRow(context, catName),
             subtitle: categoryMap[catName]!.$1,
             items: categoryMap[catName]!.$2,
           ),

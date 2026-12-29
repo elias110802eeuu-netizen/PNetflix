@@ -535,7 +535,7 @@ class _LiveTvSettingsPageState extends State<LiveTvSettingsPage> {
                 return CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(
-                    cat,
+                    localizedLiveTvRow(context, cat),
                     style: TextStyle(
                       fontSize: AppType.smallPlus,
                       fontWeight: isVisible ? FontWeight.w700 : FontWeight.w500,
