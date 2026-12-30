@@ -1,0 +1,100 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+
+/// How a receiver is spoken to.
+enum CastKind { airPlay, googleCast, dlna }
+
+/// What is to be played on the other screen.
+class CastMedia {
+  /// An address, or the path of a downloaded file.
+  final String url;
+
+  /// What the source asks for with every request. Receivers cannot send
+  /// these, so a source that has them goes through [CastRelay].
+  final Map<String, String> headers;
+  final String title;
+  final String? posterUrl;
+  final bool isLive;
+  final Duration start;
+
+  /// Which of the file's audio tracks is being listened to, from 1, for where
+  /// only one can be sent.
+  final int? audioTrack;
+
+  const CastMedia({
+    required this.url,
+    this.headers = const {},
+    required this.title,
+    this.posterUrl,
+    this.isLive = false,
+    this.start = Duration.zero,
+    this.audioTrack,
+  });
+
+  /// The downloaded file behind [url], or null for anything on a network.
+  File? get file {
+    if (url.startsWith('file://')) return File.fromUri(Uri.parse(url));
+    return url.contains('://') ? null : File(url);
+  }
+}
+
+/// The receiver cannot play this kind of video.
+class CastUnsupported implements Exception {
+  final String format;
+  const CastUnsupported(this.format);
+
+  @override
+  String toString() => 'CastUnsupported: $format';
+}
+
+/// The viewer closed the system's list without choosing.
+class CastCancelled implements Exception {
+  const CastCancelled();
+}
+
+/// Something that can show a video, found on the network.
+abstract class CastReceiver {
+  String get id;
+  String get name;
+  CastKind get kind;
+
+  /// Starts [media] there and completes once it plays.
+  Future<CastSession> play(CastMedia media);
+}
+
+@immutable
+class CastProgress {
+  final Duration position;
+  final Duration duration;
+  final bool isPlaying;
+
+  const CastProgress({
+    this.position = Duration.zero,
+    this.duration = Duration.zero,
+    this.isPlaying = true,
+  });
+}
+
+/// A video playing on another screen, and its remote control.
+abstract class CastSession {
+  String get receiverName;
+
+  final ValueNotifier<CastProgress> progress =
+      ValueNotifier(const CastProgress());
+
+  /// Turns true when it stops from the other side: the film ended, or someone
+  /// used the television's own remote.
+  final ValueNotifier<bool> isEnded = ValueNotifier(false);
+
+  /// Whether [changeVolume] does anything.
+  bool get hasVolume => true;
+
+  Future<void> play();
+  Future<void> pause();
+  Future<void> seek(Duration position);
+
+  /// Up or down by [step], a fraction of the whole range.
+  Future<void> changeVolume(double step);
+  Future<void> stop();
+}

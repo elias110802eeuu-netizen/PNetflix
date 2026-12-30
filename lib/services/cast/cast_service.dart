@@ -104,13 +104,6 @@ abstract final class CastService {
         .timeout(timeout);
   }
 
-  /// The receiver the current session is with, or null when not connected.
-  /// The picker uses it to say which row is the live one and to offer a way
-  /// out; before, every row looked the same whether or not it was in use.
-  static String? get connectedDeviceId => isConnected
-      ? GoogleCastSessionManager.instance.currentSession?.device?.deviceID
-      : null;
-
   /// Where a cast should start. Live streams have no position; one in the
   /// first seconds is not worth a seek; and one in the last stretch belongs
   /// to a video the viewer has finished, which should not cast as its
@@ -140,27 +133,7 @@ abstract final class CastService {
   /// it -- a downloaded file played from disk, the local Mega proxy, or a
   /// torrent server bound to 127.0.0.1 -- and so is a `file://` path.
   ///
-  /// Deliberately a host test rather than the old "is this a torrent"
-  /// test. A torrent source is not inherently uncastable: plenty resolve
-  /// through a debrid or a torrent server on another machine, and those
-  /// URLs are as fetchable as any other. What makes a stream uncastable is
-  /// where it lives, which is exactly what the host says.
-  ///
-  /// **Whether a torrent on *this* phone could ever be cast is still open, and
-  /// one command answers it.** Reading the code settled half: iOS is dead,
-  /// because the plugin's Go shim hardcodes
-  /// `net.Listen("tcp", "127.0.0.1:"+portStr)`; on Android the plugin is not
-  /// the obstacle, because it exposes `port` and the LAN URL could be built
-  /// from `NetworkInterface.list()`. What the shipped `libtorrserver.so`
-  /// actually binds is unproven. With a torrent playing on the phone, from a
-  /// laptop on the same Wi-Fi:
-  ///
-  /// ```
-  /// curl http://<phone-LAN-IP>:<port>/echo
-  /// ```
-  ///
-  /// An answer means the feature is possible and this test would need a
-  /// companion that accepts a LAN address. A refusal closes it for good.
+  /// Those go through [CastRelay], which serves them at an address it can.
   static bool canCastUrl(String? url) {
     if (url == null || url.isEmpty) return false;
     final uri = Uri.tryParse(url);
@@ -192,7 +165,6 @@ abstract final class CastService {
   /// `.ts` matters now that Live TV can cast: IPTV portals serve MPEG-TS
   /// constantly, and calling one `video/mp4` hands the receiver a demuxer
   /// that cannot read it.
-  @visibleForTesting
   static String contentTypeFor(String url) {
     final uri = Uri.tryParse(url);
     final lower = uri == null
@@ -208,18 +180,9 @@ abstract final class CastService {
     return 'video/mp4';
   }
 
-  /// Loads [url] onto the connected receiver. Note: the Cast SDK has no
-  /// sender-side way to attach custom HTTP headers (Referer/User-Agent) to
-  /// the request the receiver makes for the media -- a scraper source that
-  /// requires them (many do) will fail to play on the TV even though it
-  /// plays fine locally, where this app's own player sends those headers
-  /// itself. Direct/CDN sources are the ones most likely to work.
+  /// Loads [url] onto the connected receiver. It asks for it without any of
+  /// the source's own headers; [CastRelay] is for those that insist.
   ///
-  /// **Confirmed on a device 2026-09-28, for a scraper source:** the
-  /// receiver connects, shows its loading splash, and never starts --
-  /// exactly the shape this header gap predicts. Not yet isolated from a
-  /// direct/CDN source, which this note expects to work; that comparison is
-  /// what would confirm the header gap over some other cast-only failure.
   /// [isLive] picks the receiver's stream type. A live channel announced as
   /// `buffered` gets a seek bar and a duration the receiver cannot honour;
   /// the Cast SDK has a `live` type precisely for this. It was hardcoded to
@@ -227,6 +190,7 @@ abstract final class CastService {
   /// Live TV channel is what made that wrong.
   static Future<void> loadMedia({
     required String url,
+    String? contentType,
     required String title,
     String? posterUrl,
     bool isLive = false,
@@ -238,7 +202,7 @@ abstract final class CastService {
           ? CastMediaStreamType.live
           : CastMediaStreamType.buffered,
       contentUrl: Uri.parse(url),
-      contentType: contentTypeFor(url),
+      contentType: contentType ?? contentTypeFor(url),
       metadata: GoogleCastMovieMediaMetadata(
         title: title,
         images: posterUrl == null

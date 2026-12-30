@@ -32,5 +32,6 @@
   "genreNameThriller": "Suspenso",
   "settingsVideoSubs": "Video y subtítulos",
   "settingsAdvancedNote": "Para debrid, Trakt, el motor de video y cosas así. Todo funciona sin tocar nada de aquí.",
-  "settingsVideoEngine": "Motor de video"
+  "settingsVideoEngine": "Motor de video",
+  "castUnsupported": "Esa pantalla no puede reproducir este video. Prueba con otra fuente o con otra pantalla."
 }

@@ -10,7 +10,7 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>PlayTorrio streams video and audio from local network services and torrent streaming engines, and discovers Cast-enabled devices on your WiFi network.</string>
+	<string>Para encontrar tu tele y enviarle la película, y para reproducir torrents. / To find your TV and send films to it, and to play torrents.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_CC1AD845._googlecast._tcp</string>

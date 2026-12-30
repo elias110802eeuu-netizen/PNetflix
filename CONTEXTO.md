@@ -93,6 +93,18 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
 - [x] Colchón de precarga a la vista, de 5 a 60 segundos; 30 de fábrica.
 - [x] Reanudar: la posición se da al abrir el archivo. Un `seek` justo después de
       `open` se pierde, porque el archivo aún no está cargado.
+- [x] Ver en otra pantalla (`lib/services/cast/`):
+      - **DLNA** (Smart TV sin Google). iOS no deja preguntar a toda la red sin un
+        permiso especial de Apple, así que se pregunta a cada dirección por separado.
+      - **AirPlay**, con el reproductor de Apple (`apple/AirPlay.swift`), porque el de
+        la app solo podría enviar el sonido. Los `.mkv` se convierten al vuelo a HLS
+        (`mkv_hls.dart`), sin recomprimir; el audio debe ser AAC, AC3 o E-AC3.
+      - **Chromecast**, que ya estaba. Si una tele tiene los dos, sale una vez y se
+        prueba el otro si el primero falla.
+      - **Puente** (`cast_relay.dart`): sirve por la wifi los torrents, las descargas y
+        las fuentes con cabeceras. Con él, la app tiene que seguir abierta.
+      - Los subtítulos externos no se envían.
+- [x] Instalador para iPhone (`instalar/`): firma con el Apple ID del usuario.
 - [x] Probada en el simulador de iPhone (iOS 27.3).
 
 ## En obras (no lo des por fallo)
@@ -108,6 +120,8 @@ Prioridad: **películas y series**. La TV en vivo queda como está por ahora.
 - `.dmg`: generado; la firma es válida, abre y el motor de torrents responde.
   Falta revisar sus pantallas a mano.
 - `.ipa`: generado, sin instalar todavía en un iPhone de verdad.
+- Enviar a la tele: probado contra una tele DLNA simulada. Falta con una de verdad y
+  con AirPlay, que el simulador no tiene.
 - Falta comprobar el sonido en un iPhone de verdad.
 
 ### 2. Pendiente de decidir
@@ -133,7 +147,9 @@ flutter test test/search_films_network_test.dart
   torrents; los archivos y sus huellas están en
   `.github/actions/torrserver-binaries/action.yml`. La ruta del proyecto no
   debe tener espacios.
-- El `.ipa` sale sin firmar: se instala con AltStore o Sideloadly. El `.dmg` no está
+- El `.ipa` sale sin firmar: lo firma `instalar/Instalar en iPhone.command`. Las
+  versiones se publican con etiquetas sin «v» (`2.0.0`): las que la llevan ponen en
+  marcha la compilación para todas las plataformas. El `.dmg` no está
   notarizado: macOS avisa al abrirlo.
 
 ## Dónde está cada cosa
@@ -156,5 +172,6 @@ flutter test test/search_films_network_test.dart
 | Pantalla de gustos | `lib/pages/taste/taste_picker_page.dart` |
 | Catálogos por servicio | `lib/services/streaming/streaming_catalogs.dart` |
 | TV en vivo | `lib/services/iptv/iptv_controller.dart` |
+| Enviar a otra pantalla | `lib/services/cast/`, `lib/widgets/player/player_cast_sheet.dart` |
 | Ajustes a la vista y avanzados | `lib/pages/settings/settings_page.dart`, `advanced_settings_page.dart` |
 | Normas de código | `AGENTS.md`, `docs/CONVENTIONS.md` |

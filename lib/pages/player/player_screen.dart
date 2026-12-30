@@ -62,6 +62,7 @@ import '../../widgets/player/text_sync_overlay.dart';
 import '../../widgets/player/player_cast_sheet.dart';
 import '../../widgets/player/player_loading_title.dart';
 import '../../widgets/player/player_stats_menu.dart';
+import '../../services/cast/cast_models.dart';
 import '../../services/cast/cast_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n.dart';
@@ -237,15 +238,12 @@ class _PlayerScreenState extends State<PlayerScreen>
   late String _currentTitle;
   bool _showEpisodesPanel = false;
 
-  // The URL actually opened by the local player, and whether it's a genuine
-  // remote HTTP(S) URL a Cast receiver could fetch too. Torrent sources
-  // resolve to this device's own local server (127.0.0.1), which a
-  // Chromecast on the network cannot reach -- there is no fix for that
-  // short of rearchitecting the torrent server to bind LAN-wide, so those
-  // are excluded from casting rather than offering a button that always
-  // fails for them.
+  // The URL actually opened by the local player.
   String? _resolvedStreamUrl;
-  bool _isCastableSource = false;
+
+  /// What another screen would need to play the same: the address or the
+  /// downloaded file, and the headers its server wants.
+  ({String url, Map<String, String> headers, bool isLive})? _castSource;
 
   // What the stats popover reports about the stream being played. Set once
   // per stream in [_initStream] and read when the popover opens: the magnet
@@ -569,6 +567,7 @@ class _PlayerScreenState extends State<PlayerScreen>
         _statsDebridService = null;
         _statsKind = 'File';
         _statsIsLive = false;
+        _castSource = (url: rawUrl, headers: const {}, isLive: false);
         await _player.open(Media(rawUrl), play: true);
         await PlayerSettings.applyPostOpenProperties(_player);
         _setSubtitleScale(_subtitleScale);
@@ -742,12 +741,11 @@ class _PlayerScreenState extends State<PlayerScreen>
       _applyVolume(_isMuted ? 0.0 : _volume);
 
       _resolvedStreamUrl = cleanUri.toString();
-      // Where the stream lives, not what produced it. The old test was
-      // `!isTorrentStream`, which hid the Cast button on most of this app's
-      // sources -- including the many torrent ones that resolve through a
-      // debrid or a torrent server on another machine and are perfectly
-      // fetchable by a receiver.
-      _isCastableSource = CastService.canCastUrl(_resolvedStreamUrl);
+      _castSource = (
+        url: cleanUri.toString(),
+        headers: isTorrentStream ? const {} : playerHeaders,
+        isLive: isLive,
+      );
 
       final start = widget.initialPosition ??
           ContinueWatchingService.resumePositionOf(
@@ -3052,13 +3050,6 @@ class _PlayerScreenState extends State<PlayerScreen>
     );
   }
 
-  /// Whether there is another source to switch to, so the Cast snackbar only
-  /// offers the picker when opening it would show something.
-  bool get _hasOtherSources =>
-      (_cachedSourcesByEpisode[_sourcesEpisode?.id ?? ''] ?? const [])
-          .length >
-      1;
-
   /// The stats popover's source line: who serves this stream. Falls back to
   /// the title when the source carries neither name.
   String get _statsSourceLabel {
@@ -3094,46 +3085,39 @@ class _PlayerScreenState extends State<PlayerScreen>
     return RegExp(r'btih:([a-zA-Z0-9]+)').firstMatch(raw)?.group(1);
   }
 
-  void _handleCast() {
-    final url = _resolvedStreamUrl;
-    // A null url is the offline path: a downloaded file played straight off
-    // this device's disk, which has no URL at all for a receiver to fetch.
-    // Same answer as an unreachable one, so the button never just does
-    // nothing.
-    if (url == null || !_isCastableSource) {
-      // The message names the actual reason, not the source's category. The
-      // old copy said "torrent ones do not", which is wrong and contradicted
-      // the rule that decides this: `canCastUrl` tests the *host*, because a
-      // torrent that resolves through a debrid or a torrent server on
-      // another machine is perfectly fetchable by a receiver. What a
-      // receiver cannot reach is this device's own loopback -- which is
-      // where TorrServer serves from, and where a downloaded file lives.
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(context.l10n.playerCastUnreachable),
-          duration: const Duration(seconds: 5),
-          action: _hasOtherSources
-              ? SnackBarAction(
-                  label: context.l10n.playerSources,
-                  onPressed: () => setState(() => _showSourcesPanel = true),
-                )
-              : null,
-        ),
-      );
-      return;
-    }
-    PlayerCastSheet.show(
+  Future<void> _handleCast() async {
+    final source = _castSource;
+    if (source == null) return;
+    var lastSaved = DateTime.now();
+    final left = await castVideo(
       context,
-      title: _shownName ?? _currentTitle,
-      streamUrl: url,
-      posterUrl: widget.detail?.poster,
-      startPosition: CastService.startPositionFor(
-        position: _position,
-        duration: _duration,
+      CastMedia(
+        url: source.url,
+        headers: source.headers,
+        title: _shownName ?? _currentTitle,
+        posterUrl: widget.detail?.poster,
+        isLive: source.isLive,
+        audioTrack: int.tryParse(_player.state.track.audio.id),
+        start: CastService.startPositionFor(
+          position: _position,
+          duration: _duration,
+          isLive: source.isLive,
+        ),
       ),
       // The phone stops so the TV is the only thing playing.
-      onCastStarted: () => _player.pause(),
+      onStarted: _player.pause,
+      onProgress: (position) {
+        if (!mounted || source.isLive) return;
+        _position = position;
+        _positionNotifier.value = position;
+        final now = DateTime.now();
+        if (now.difference(lastSaved) < const Duration(seconds: 20)) return;
+        lastSaved = now;
+        _savePlaybackProgress();
+      },
     );
+    if (left == null || !mounted || source.isLive) return;
+    await _player.seek(left);
   }
 
   void _handleCopyStreamUrl() {
@@ -3236,14 +3220,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                   title: _shownName ?? _currentTitle,
                   subtitle: episodeSubtitle,
                   quality: _currentSource.name,
-                  // Shown whenever the platform has a Cast SDK at all --
-                  // there is none on desktop. It used to be hidden for any
-                  // source this device serves itself, which on a phone meant
-                  // it was absent from the movie player almost always, with
-                  // nothing to say why. Now it is there, and tapping it on
-                  // an unreachable stream explains the problem instead of
-                  // the button silently not existing.
-                  onCast: (_isLoading || !CastService.isSupported)
+                  onCast: _isLoading
                       ? null
                       : _handleCast,
                   onLock: (_isLoading ||

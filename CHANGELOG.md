@@ -5,6 +5,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.0+61] - 2026-12-29
+
 ### Changed
 
 - **A cleaner look.** No bottom bar: All, Films, Series and Streaming are tabs at
@@ -37,6 +39,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   watch and like.
 - **Settings → Privacy and alerts**: turn P2P off, choose what the bell watches,
   clear the watch history, free up space.
+- **Watch on any screen**: AirPlay on iPhone and Mac, and smart TVs without
+  Google (DLNA) everywhere, next to Chromecast. Torrents, downloads and sources
+  that need headers can be sent too, from where the film was, with a remote
+  control for pause, seeking and volume. MKV is repackaged for AirPlay as it
+  plays, without recompressing.
+- **An installer for the iPhone**: `instalar/Instalar en iPhone.command`.
 - **A bell** that lists releases and watchlist titles once your addons have
   them, and what is coming. It checks when the app opens.
 - **Search understands sagas**: any part in either language brings the others,

@@ -17,7 +17,7 @@ import '../../services/iptv/hardcoded_channels.dart';
 import '../../services/playback_coordinator.dart';
 import '../../services/player/player_settings.dart';
 import '../../services/window/window_service.dart';
-import '../../services/cast/cast_service.dart';
+import '../../services/cast/cast_models.dart';
 import '../../widgets/player/back_press_decision.dart';
 import '../../services/tv_mode_service.dart';
 import '../../widgets/player/player_cast_sheet.dart';
@@ -577,22 +577,23 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
     return url.isEmpty ? null : url;
   }
 
-  bool get _canCast =>
-      CastService.isSupported &&
-      !_isLoading &&
-      CastService.canCastUrl(_castableUrl);
+  bool get _canCast => !_isLoading && _castableUrl != null;
 
-  void _handleCast() {
+  Future<void> _handleCast() async {
     final url = _castableUrl;
     if (url == null) return;
-    PlayerCastSheet.show(
+    final left = await castVideo(
       context,
-      title: widget.channel.name,
-      streamUrl: url,
-      posterUrl: widget.channel.iconUrl,
-      isLive: _isLiveStream,
-      onCastStarted: () => _player.pause(),
+      CastMedia(
+        url: url,
+        title: widget.channel.name,
+        posterUrl: widget.channel.iconUrl,
+        isLive: _isLiveStream,
+      ),
+      onStarted: _player.pause,
     );
+    // A live channel goes on from now.
+    if (left != null && mounted) await _player.play();
   }
 
   /// True when this page was opened from a portal stream rather than from a

@@ -10,6 +10,9 @@ import 'package:playtorriomov/models/movie/video.dart';
 import 'package:playtorriomov/models/stream/stream_model.dart';
 import 'package:playtorriomov/pages/anime/anime_details_page.dart';
 import 'package:playtorriomov/pages/settings/about_settings_page.dart';
+import 'package:playtorriomov/services/cast/cast_discovery.dart';
+import 'package:playtorriomov/services/cast/cast_models.dart';
+import 'package:playtorriomov/services/cast/dlna.dart';
 import 'package:playtorriomov/pages/settings/advanced_settings_page.dart';
 import 'package:playtorriomov/pages/settings/language_settings_page.dart';
 import 'package:playtorriomov/pages/settings/privacy_settings_page.dart';
@@ -792,11 +795,8 @@ void main() {
   testWidgets(
     'the cast sheet does not overflow at 3x text scale',
     (tester) async {
-      // Shown through showModalBottomSheet in production, which caps the
-      // sheet at a fraction of the screen -- pumping it loose would give it
-      // unbounded height and prove nothing. CastService.startDiscovery is a
-      // no-op off-device (it returns early unless isSupported && _initialized),
-      // so initState is safe here.
+      // Shown through a modal in production, which caps the sheet at a fraction
+      // of the screen -- pumping it loose would prove nothing.
       await pumpAtScale(
         tester,
         settle: false,
@@ -804,10 +804,15 @@ void main() {
           builder: (context) => Scaffold(
             body: Center(
               child: ElevatedButton(
-                onPressed: () => PlayerCastSheet.show(
-                  context,
-                  title: 'A Film With A Fairly Long Title',
-                  streamUrl: 'https://example.invalid/a.mp4',
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  builder: (_) => PlayerCastSheet(
+                    media: const CastMedia(
+                      url: 'https://example.invalid/a.mp4',
+                      title: 'A Film With A Fairly Long Title',
+                    ),
+                    discovery: _FixedDiscovery(),
+                  ),
                 ),
                 child: const Text('cast'),
               ),
@@ -1243,4 +1248,19 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+}
+
+/// One television with a long name, and no searching.
+class _FixedDiscovery extends CastDiscovery {
+  @override
+  void start() => receivers.value = [
+        DlnaReceiver(
+          id: 'tv',
+          name: 'The television in the living room upstairs',
+          transport: Uri.parse('http://192.0.2.1/control'),
+        ),
+      ];
+
+  @override
+  void stop() {}
 }

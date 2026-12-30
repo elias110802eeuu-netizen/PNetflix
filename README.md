@@ -1,24 +1,70 @@
 # PNetflix
 
-App para ver películas, series, anime y TV en vivo en Mac, iPhone, Android,
-Windows y Linux. **No trae ninguna fuente de streaming:** las fuentes son los addons
-compatibles con Stremio que instales y, en TV, tus listas M3U o tu cuenta
-Xtream (incluye de inicio listas públicas de iptv-org).
+Películas, series, anime y TV en vivo en iPhone y Mac. El catálogo viene puesto;
+lo que se reproduce sale de los **addons** que instales en Ajustes → Complementos
+(son los mismos de Stremio). De fábrica trae uno de cine de dominio público.
 
-## Compilar para Mac y iPhone
+## Instalar
 
-En GitHub: **Actions → Mac and iPhone → Run workflow**. Al terminar, el `.dmg` y
-el `.ipa` quedan en *Artifacts*. No hace falta Xcode.
+Los archivos están en **[Descargas](../../releases/latest)**.
 
-- **Mac:** la app no está notarizada; macOS avisará la primera vez que la abras.
-- **iPhone (iOS 15+):** instala el `.ipa` con AltStore o Sideloadly y tu Apple ID.
+### iPhone
 
-## Desarrollo
+Necesitas un Mac con Xcode (gratis) y el cable.
 
-Flutter 3.44 o posterior: `flutter pub get`, `flutter test --exclude-tags network`.
+**Solo la primera vez**
+
+1. En el Mac: **Xcode → Ajustes → Cuentas → +** y entra con tu Apple ID.
+2. Conecta el iPhone, desbloquéalo y pulsa **Confiar**.
+
+**Instalar y renovar**
+
+3. Descarga y descomprime `PNetflix-iPhone.zip`, y abre **Instalar en iPhone**.
+
+**Al terminar, solo la primera vez**
+
+4. En el iPhone, si lo pide: **Ajustes → Privacidad y seguridad → Modo de
+   desarrollador**. Se reinicia; vuelve a abrir el instalador.
+5. **Ajustes → General → VPN y gestión de dispositivos → tu Apple ID → Confiar**.
+
+Si el Mac no te deja abrir el instalador: **Ajustes del Sistema → Privacidad y
+seguridad → Abrir igualmente**.
+
+| | Coste | Cada cuánto hay que renovar |
+|---|---|---|
+| Apple ID normal | Gratis | 7 días: conectar el cable y repetir el paso 3 |
+| Cuenta de desarrollador de Apple | 99 USD al año | 1 año |
+| La misma, con TestFlight | Incluido | 90 días; se instala tocando un enlace, sin cable |
+
+El límite de 7 días lo pone Apple. Renovar no borra nada.
+
+### Mac (Apple Silicon)
+
+Abre `PNetflix-macOS.dmg` y arrastra PNetflix a Aplicaciones. La primera vez, macOS
+avisa: **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
+
+## Ver en la tele
+
+En el reproductor, el icono de enviar busca las pantallas de tu wifi: **AirPlay**,
+**Chromecast** y **Smart TV sin Google** (DLNA). Si la tuya no sale, activa DLNA o
+«compartir contenido» en los ajustes de la tele.
+
+## Qué hay en cada carpeta
+
+| | |
+|---|---|
+| `lib/` | La app |
+| `apple/`, `ios/`, `macos/` | Lo propio de iPhone y Mac |
+| `android/`, `windows/`, `linux/`, `flatpak/`, `installer/` | Heredado de PlayTorrioMov; sin probar aquí |
+| `instalar/` | El instalador para iPhone |
+| `test/` | Pruebas |
+| `docs/` | Documentación técnica del proyecto original |
+| [CONTEXTO.md](CONTEXTO.md) | Qué es, qué se decidió y qué falta. **Empieza por aquí** |
+| [PROMPT_GEMINI.md](PROMPT_GEMINI.md) | Instrucciones para que Gemini revise el código |
+| [CHANGELOG.md](CHANGELOG.md) | Cambios de cada versión |
 
 ## Créditos y licencia
 
 Fork de [PlayTorrioMov](https://github.com/MediaHub-Org/PlayTorrioMov), que
-desciende de PlayTorrioV3, de Ayman. Licencia [GPL-3.0](LICENSE); los cambios
-están en [CHANGELOG.md](CHANGELOG.md). No está afiliado a Netflix.
+desciende de PlayTorrioV3, de Ayman. Licencia [GPL-3.0](LICENSE). No está afiliado a
+Netflix.

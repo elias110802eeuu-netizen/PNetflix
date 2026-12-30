@@ -2,6 +2,8 @@ import Cocoa
 import FlutterMacOS
 
 class MainFlutterWindow: NSWindow {
+  private var airPlay: AirPlay?
+
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     let windowFrame = self.frame
@@ -13,6 +15,7 @@ class MainFlutterWindow: NSWindow {
     self.contentMinSize = NSSize(width: 360, height: 480)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    airPlay = AirPlay(messenger: flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
   }

@@ -1,0 +1,71 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:playtorriomov/services/cast/cast_models.dart';
+import 'package:playtorriomov/services/cast/mkv_hls.dart';
+
+/// `two_dubs.mkv`: 20 seconds at 12 pictures each, English in Opus, which
+/// Apple does not take from here, and Spanish in AAC.
+void main() {
+  final bytes = File('test/fixtures/two_dubs.mkv').readAsBytesSync();
+  Future<Uint8List> read(int start, int end) async => bytes.sublist(
+      start.clamp(0, bytes.length), end.clamp(0, bytes.length));
+
+  /// The boxes called [name] anywhere under [data].
+  List<ByteData> boxes(Uint8List data, String name) {
+    const holders = {'moof', 'traf', 'moov', 'trak', 'mdia', 'minf', 'stbl'};
+    final found = <ByteData>[];
+    var at = 0;
+    while (at + 8 <= data.length) {
+      final size = ByteData.sublistView(data).getUint32(at);
+      final type = String.fromCharCodes(data, at + 4, at + 8);
+      final body = Uint8List.sublistView(data, at + 8, at + size);
+      if (type == name) found.add(ByteData.sublistView(body));
+      if (holders.contains(type)) found.addAll(boxes(body, name));
+      at += size;
+    }
+    expect(at, data.length, reason: 'sizes add up');
+    return found;
+  }
+
+  test('no picture is lost or repeated between segments', () async {
+    final film = await MkvHls.open(read, audioTrack: 1);
+    final count = RegExp('EXTINF').allMatches(film.playlist).length;
+    expect(count, greaterThan(1));
+    var pictures = 0;
+    var clock = 0;
+    for (var i = 0; i < count; i++) {
+      final segment = await film.segment(i);
+      final times = boxes(segment, 'tfdt');
+      final runs = boxes(segment, 'trun');
+      expect(runs, hasLength(2), reason: 'the picture and the Spanish dub');
+      final starts = times.first.getUint64(4);
+      if (i > 0) expect(starts, closeTo(clock, 2));
+      final n = runs.first.getUint32(4);
+      pictures += n;
+      clock = starts;
+      for (var p = 0; p < n; p++) {
+        clock += runs.first.getUint32(12 + p * 16);
+      }
+    }
+    expect(pictures, 240);
+    expect(clock, closeTo(20000, 200));
+    expect(boxes(film.initSegment, 'hdlr'), hasLength(2));
+  });
+
+  test('segments can be asked for in any order', () async {
+    final film = await MkvHls.open(read);
+    final last = await film.segment(1);
+    await film.segment(0);
+    expect(await film.segment(1), last);
+  });
+
+  test('something else is refused, not mangled', () async {
+    await expectLater(
+      MkvHls.open((start, end) async =>
+          Uint8List.fromList(List.filled(end - start, 0x81))),
+      throwsA(isA<CastUnsupported>()),
+    );
+  });
+}
