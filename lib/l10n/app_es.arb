@@ -1217,5 +1217,11 @@
   "castCodeDone": "Conectar",
   "castCodeWrong": "Ese código no es correcto. Pulsa otra vez la tele para que salga uno nuevo.",
   "streamingSearchIn": "Buscar en {service}",
-  "streamingNotFound": "No está entre los {count} títulos que se listan de {service}. Prueba en el buscador general."
+  "streamingNotFound": "No está entre los {count} títulos que se listan de {service}. Prueba en el buscador general.",
+  "playerTabAudio": "Audio",
+  "playerTabSubtitles": "Subs",
+  "playerAudioAndSubtitles": "Audio y subtítulos",
+  "playerUpscale": "Reescalador de imagen",
+  "playerUpscaleOff": "Apagado",
+  "playerUpscaleHint": "Suaviza el grano y el pixelado, y da nitidez. Si la película va a tirones, elige una opción más baja o apágalo."
 }

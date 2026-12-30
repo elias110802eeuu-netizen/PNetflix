@@ -1561,5 +1561,11 @@
   "streamingSearchIn": "Search in {service}",
   "@streamingSearchIn": {"placeholders": {"service": {"type": "String"}}},
   "streamingNotFound": "It is not among the {count} titles listed for {service}. Try the main search.",
-  "@streamingNotFound": {"placeholders": {"service": {"type": "String"}, "count": {"type": "int"}}}
+  "@streamingNotFound": {"placeholders": {"service": {"type": "String"}, "count": {"type": "int"}}},
+  "playerTabAudio": "Audio",
+  "playerTabSubtitles": "Subs",
+  "playerAudioAndSubtitles": "Audio and subtitles",
+  "playerUpscale": "Picture upscaler",
+  "playerUpscaleOff": "Off",
+  "playerUpscaleHint": "Smooths grain and blocks, and sharpens the picture. If the film stutters, choose a lower option or turn it off."
 }

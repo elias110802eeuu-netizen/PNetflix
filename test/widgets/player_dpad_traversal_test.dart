@@ -65,12 +65,12 @@ Widget _player(_Nodes n) => MaterialApp(
             onVolumeChanged: (_) {},
             onToggleMute: () {},
             onPlayPause: () {},
-            onOpenSubtitleMenu: () {},
+            onOpenTracksMenu: () {},
             onOpenSpeedMenu: () {},
-            onOpenAudioMenu: () {},
             onOpenAspectMenu: () {},
             onOpenSleepTimerMenu: () {},
             onOpenStatsMenu: () {},
+            onOpenUpscaleMenu: () {},
             seekFocusNode: n.seek,
             volumeFocusNode: n.volume,
             playPauseFocusNode: n.playPause,
@@ -160,7 +160,7 @@ void main() {
     expect(
       stops.length,
       6,
-      reason: 'stats, speed, audio, subtitles, sleep timer and aspect',
+      reason: 'stats, speed, tracks, upscaler, sleep timer and aspect',
     );
 
     // From each one Up must reach the bar, not a seek button above its own
@@ -183,7 +183,7 @@ void main() {
     expect(
       stops.length,
       6,
-      reason: 'stats, speed, audio, subtitles, sleep timer and aspect',
+      reason: 'stats, speed, tracks, upscaler, sleep timer and aspect',
     );
 
     // Exact counts, never past an edge: pressing past one escapes the row

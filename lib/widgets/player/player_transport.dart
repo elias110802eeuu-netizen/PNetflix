@@ -7,19 +7,20 @@ import '../../services/player/sleep_timer_service.dart';
 import '../../services/tv_mode_service.dart';
 import 'player_glass.dart';
 import 'player_seek_bar.dart';
+import 'player_upscale_menu.dart';
 import 'player_volume_control.dart';
 import '../../services/app_units.dart';
 
 /// Bottom transport bar: timeline scrubber, play/pause, volume, and one
-/// button per control -- stats, speed, audio, subtitles, sleep timer, aspect
-/// ratio. Play/pause is also centered in its own overlay (see
+/// button per control -- stats, speed, audio and subtitles, sleep timer, aspect
+/// ratio, and the upscaler on a TV. Play/pause is also centered in its own overlay (see
 /// PlayerCenterControls) for a remote's D-pad to land on; episode switching
 /// lives in PlayerTopBar's own "Episodes" badge rather than here.
 ///
-/// Six buttons share the row on a narrow phone, and the volume button takes
+/// Five buttons share the row on a narrow phone, and the volume button takes
 /// the other end only on desktop: phones own hardware buttons and TV
 /// remotes their speaker, so volume is a desktop tool and mobile/TV fit
-/// the six at the compact step without crowding.
+/// the five at the compact step without crowding.
 class PlayerTransport extends StatelessWidget {
   final Duration position;
   final Duration duration;
@@ -39,12 +40,9 @@ class PlayerTransport extends StatelessWidget {
   final VoidCallback onToggleMute;
   final VoidCallback onPlayPause;
 
-  /// Opens the full subtitle panel -- track list, appearance, sync. Its
-  /// first pill is Off, so turning subtitles off is still two taps rather
-  /// than the one this button used to cost as a plain toggle.
-  final VoidCallback onOpenSubtitleMenu;
+  /// Opens the audio and subtitle lists, two tabs of one panel.
+  final VoidCallback onOpenTracksMenu;
   final VoidCallback onOpenSpeedMenu;
-  final VoidCallback onOpenAudioMenu;
   final VoidCallback onOpenAspectMenu;
   final VoidCallback onOpenSleepTimerMenu;
 
@@ -52,6 +50,11 @@ class PlayerTransport extends StatelessWidget {
   /// that have no stream figures to report.
   final VoidCallback? onOpenStatsMenu;
   final ValueChanged<bool>? onScrubbingChanged;
+
+  /// Opens the television upscaler. Null hides the button: phones and
+  /// computers do not have it.
+  final VoidCallback? onOpenUpscaleMenu;
+  final bool isUpscaling;
 
   /// Named stops, so a remote's Up and Down go where they should rather than
   /// to whatever is geometrically nearest (#80): from the seek bar Up is
@@ -79,13 +82,14 @@ class PlayerTransport extends StatelessWidget {
     required this.onVolumeChanged,
     required this.onToggleMute,
     required this.onPlayPause,
-    required this.onOpenSubtitleMenu,
+    required this.onOpenTracksMenu,
     required this.onOpenSpeedMenu,
-    required this.onOpenAudioMenu,
     required this.onOpenAspectMenu,
     required this.onOpenSleepTimerMenu,
     this.onOpenStatsMenu,
     this.onScrubbingChanged,
+    this.onOpenUpscaleMenu,
+    this.isUpscaling = false,
     this.seekFocusNode,
     this.volumeFocusNode,
     this.playPauseFocusNode,
@@ -95,8 +99,6 @@ class PlayerTransport extends StatelessWidget {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isCompact = screenWidth < 680;
-    // Three buttons share the row on a narrow phone (audio, subtitles,
-    // the gear), and the volume button takes the other end.
     final btnSize = context.rem(isCompact ? 2.0 : 2.625);
     final btnIconSize = context.rem(isCompact ? AppRem.icon : AppRem.iconMd);
     final gap = context.rem(isCompact ? AppRem.xxs : AppRem.xs);
@@ -219,7 +221,7 @@ class PlayerTransport extends StatelessWidget {
                   ],
                 ),
 
-                // Right group: stats, speed, audio, subtitles, sleep timer,
+                // Right group: stats, speed, tracks, upscaler (TV), sleep timer,
                 // aspect -- one button each, in that order. Each of these is
                 // reached for mid-stream, so each gets its own button rather
                 // than a menu of menus two taps away.
@@ -253,32 +255,31 @@ class PlayerTransport extends StatelessWidget {
 
                     SizedBox(width: gap),
 
-                    // Audio Track
-                    PlayerIconButton(
-                      size: btnSize,
-                      iconSize: btnIconSize,
-                      icon: const Icon(Icons.audiotrack_rounded),
-                      tooltip: context.l10n.detailsAudioTrack,
-                      onPressed: onOpenAudioMenu,
-                    ),
-
-                    SizedBox(width: gap),
-
-                    // Subtitles: opens the full panel. Its first pill is Off,
-                    // so the toggle this button used to be is still there --
-                    // one tap further, in exchange for track and appearance
-                    // being one tap closer.
+                    // Audio and subtitles, one button for the two.
                     PlayerIconButton(
                       size: btnSize,
                       iconSize: btnIconSize,
                       icon: const Icon(Icons.subtitles_rounded),
-                      tooltip: context.l10n.detailsSubtitles,
+                      tooltip: context.l10n.playerAudioAndSubtitles,
                       showActiveBadge: isSubtitlesActive,
                       badgeColor: const Color(0xFF10B981), // Emerald
-                      onPressed: onOpenSubtitleMenu,
+                      onPressed: onOpenTracksMenu,
                     ),
 
                     SizedBox(width: gap),
+
+                    if (onOpenUpscaleMenu != null) ...[
+                      PlayerIconButton(
+                        size: btnSize,
+                        iconSize: btnIconSize,
+                        icon: const UpscaleIcon(),
+                        tooltip: context.l10n.playerUpscale,
+                        showActiveBadge: isUpscaling,
+                        onPressed: onOpenUpscaleMenu,
+                      ),
+
+                      SizedBox(width: gap),
+                    ],
 
                     // Sleep Timer. The badge counts down while it runs.
                     ValueListenableBuilder<int?>(

@@ -1217,5 +1217,11 @@
   "castCodeDone": "اتصال",
   "castCodeWrong": "هذا الرمز غير صحيح. اضغط على التلفاز مرة أخرى لإظهار رمز جديد.",
   "streamingSearchIn": "ابحث في {service}",
-  "streamingNotFound": "ليس ضمن العناوين الـ {count} المدرجة في {service}. جرّب البحث العام."
+  "streamingNotFound": "ليس ضمن العناوين الـ {count} المدرجة في {service}. جرّب البحث العام.",
+  "playerTabAudio": "الصوت",
+  "playerTabSubtitles": "الترجمة",
+  "playerAudioAndSubtitles": "الصوت والترجمة",
+  "playerUpscale": "تحسين دقة الصورة",
+  "playerUpscaleOff": "إيقاف",
+  "playerUpscaleHint": "ينعّم الحبيبات والمربعات ويزيد وضوح الصورة. إذا تقطّع الفيلم فاختر مستوى أقل أو أوقفه."
 }

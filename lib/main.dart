@@ -39,6 +39,7 @@ import './services/subtitles/wyzie_settings.dart';
 import './services/backup/dropbox_backup_service.dart';
 import './services/my_list/my_list_service.dart';
 import './services/player/player_settings.dart';
+import './services/player/tv_upscaler.dart';
 import 'services/simkl/simkl_settings.dart';
 import './services/tmdb/tmdb_settings.dart';
 import './services/trakt/trakt_settings.dart';
@@ -128,6 +129,7 @@ void main() async {
     SimklSettings.initialize(),
     P2pSettingsService.initialize(),
     TvModeService.initialize(),
+    TvUpscaler.load(),
     // The remembered source filters. Must land before the first WatchScreen
     // builds, which reads them synchronously to seed its dropdowns.
     SourceFilterSettings.initialize(),

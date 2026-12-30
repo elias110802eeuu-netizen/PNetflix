@@ -5,8 +5,17 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Picture upscaler on Android televisions**, from its own button in the
+  player: off, 2K or 4K, whichever the television can show. It smooths grain
+  and compression blocks, scales with a sharper filter and brings edges back.
+  Against the originals, 720p went from 75 to 84 out of 100 (VMAF). Off until
+  turned on.
+
 ### Changed
 
+- **Audio and subtitles share one button** in the player, with a tab for each.
 - **Video engine on phones is four options**, in plain words. The decoder,
   filter, thread and clock ones made no difference there with the phone's own
   decoder, and stay on computers and televisions.

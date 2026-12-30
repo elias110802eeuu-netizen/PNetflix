@@ -1217,5 +1217,11 @@
   "castCodeDone": "Ligar",
   "castCodeWrong": "Esse código não está certo. Toque outra vez na TV para aparecer um novo.",
   "streamingSearchIn": "Procurar em {service}",
-  "streamingNotFound": "Não está entre os {count} títulos listados de {service}. Experimente a pesquisa geral."
+  "streamingNotFound": "Não está entre os {count} títulos listados de {service}. Experimente a pesquisa geral.",
+  "playerTabAudio": "Áudio",
+  "playerTabSubtitles": "Legs",
+  "playerAudioAndSubtitles": "Áudio e legendas",
+  "playerUpscale": "Melhorar imagem",
+  "playerUpscaleOff": "Desligado",
+  "playerUpscaleHint": "Suaviza o grão e os blocos e dá nitidez. Se o filme andar aos soluços, escolha uma opção mais baixa ou desligue."
 }

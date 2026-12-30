@@ -16,6 +16,7 @@ import '../../services/iptv/custom_channels_service.dart';
 import '../../services/iptv/hardcoded_channels.dart';
 import '../../services/playback_coordinator.dart';
 import '../../services/player/player_settings.dart';
+import '../../services/player/tv_upscaler.dart';
 import '../../services/window/window_service.dart';
 import '../../services/cast/cast_models.dart';
 import '../../widgets/player/back_press_decision.dart';
@@ -160,6 +161,7 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
   @override
   void initState() {
     super.initState();
+    unawaited(TvUpscaler.apply(_player, _videoController));
     HardwareKeyboard.instance.addHandler(_keepControlsUpOnKey);
     WakelockPlus.enable();
     _activeHitIndex = widget.initialHitIndex.clamp(0, widget.hits.length - 1);

@@ -25,6 +25,9 @@ import '../../services/debrid/debrid_service.dart';
 import '../../services/trakt/trakt_service.dart';
 import '../../services/simkl/simkl_service.dart';
 import '../../services/player/player_settings.dart';
+import '../../services/player/tv_upscaler.dart';
+import '../../widgets/player/player_tracks_tabs.dart';
+import '../../widgets/player/player_upscale_menu.dart';
 import '../../services/locale/system_language.dart';
 import '../../services/player/playback_health.dart';
 import '../../services/player/seek_coalescer.dart';
@@ -297,6 +300,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   @override
   void initState() {
     super.initState();
+    unawaited(TvUpscaler.apply(_player, _videoController));
     // Re-focus after suspend/lock-screen. When the session comes back the
     // window's focus is gone and Flutter does not restore it, so every
     // keyboard shortcut (J/L/C/A/S/R/F/space) silently dies until the user
@@ -1574,6 +1578,35 @@ class _PlayerScreenState extends State<PlayerScreen>
       _menuParent = null;
     });
     _startHideControlsTimer();
+  }
+
+  /// Which of the two lists the tracks button opens: the last one used.
+  String _tracksTab = 'audio';
+
+  /// Keeps a remote's focus on the tabs while the list under them changes.
+  final GlobalKey _tracksTabsKey = GlobalKey();
+
+  void _toggleTracksMenu() {
+    final isOpen = _activeMenu == 'audio' || _activeMenu == 'subtitle';
+    _toggleMenu(isOpen ? _activeMenu! : _tracksTab);
+  }
+
+  Widget _buildTracksTabs() => PlayerTracksTabs(
+    key: _tracksTabsKey,
+    showsSubtitles: _activeMenu == 'subtitle',
+    onChanged: (subtitles) => setState(() {
+      _activeMenu = _tracksTab = subtitles ? 'subtitle' : 'audio';
+    }),
+  );
+
+  Future<void> _setUpscale(TvUpscale level) async {
+    await TvUpscaler.set(level);
+    if (!mounted) return;
+    setState(() {});
+    _showAudioHudToast(
+      '${context.l10n.playerUpscale}: ${upscaleLabel(context.l10n, level)}',
+    );
+    await TvUpscaler.apply(_player, _videoController);
   }
 
   void _toggleMenu(String menuName) {
@@ -3348,12 +3381,15 @@ class _PlayerScreenState extends State<PlayerScreen>
                     onVolumeChanged: (vol) => _applyVolume(vol),
                     onToggleMute: () => _toggleMute(),
                     onPlayPause: _togglePlayPause,
-                    onOpenSubtitleMenu: () => _toggleMenu('subtitle'),
+                    onOpenTracksMenu: _toggleTracksMenu,
                     onOpenSpeedMenu: () => _toggleMenu('speed'),
-                    onOpenAudioMenu: () => _toggleMenu('audio'),
                     onOpenAspectMenu: () => _toggleMenu('aspect'),
                     onOpenSleepTimerMenu: () => _toggleMenu('sleep'),
                     onOpenStatsMenu: () => _toggleMenu('stats'),
+                    onOpenUpscaleMenu: TvUpscaler.isAvailable
+                        ? () => _toggleMenu('upscale')
+                        : null,
+                    isUpscaling: TvUpscaler.level.value != TvUpscale.off,
                     seekFocusNode: _seekFocus,
                     volumeFocusNode: _volumeFocus,
                     playPauseFocusNode: _playPauseFocus,
@@ -3364,85 +3400,92 @@ class _PlayerScreenState extends State<PlayerScreen>
             ),
           ),
 
-        // Floating Subtitle Menu Popover
-        if (_activeMenu == 'subtitle' && !_isLoading)
-          // Floating Subtitle Menu Popover
-        if (_activeMenu == 'subtitle' && !_isLoading)
+        // Audio and subtitles: one panel, a tab for each.
+        if ((_activeMenu == 'audio' || _activeMenu == 'subtitle') &&
+            !_isLoading)
           PlayerMenuAnchor(
             onClose: _closeActiveMenu,
-            child: PlayerSubtitleMenu(
-              onBack: _backToSettings,
-              onAppearanceOpenChanged: (open) {
-                if (mounted && _showSubtitleSample != open) {
-                  setState(() => _showSubtitleSample = open);
-                }
-              },
-              groups: _subtitleGroups,
-              embeddedSubtitles: _embeddedSubtitles,
-              audioLanguage: _selectedAudioLanguage,
-              selectedEmbeddedIndex: _selectedEmbeddedSubtitleIndex,
-              selectedVariant: _currentSubtitleVariant,
-              isSubtitleEnabled: _isSubtitleEnabled,
-              delaySec: _subtitleDelayMs / 1000.0,
-              onSelectVariant: _loadSubtitle,
-              onSelectEmbedded: _selectEmbeddedSubtitle,
-              // One button, and it does whichever of these is not already
-              // done: on picks the track for the language being heard, off
-              // clears it.
-              onEnable: _pickBestSubtitle,
-              onDisable: _disableSubtitles,
-              onRefresh: _refreshOnlineSubtitles,
-              onOpenSyncBar: () {
-                if (_selectedEmbeddedSubtitleIndex != null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        context.l10n.playerSubSyncEmbeddedUnsupported,
-                      ),
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
-                  return;
-                }
-                setState(() {
-                  _activeMenu = null;
-                  _menuParent = null;
-                  _showSubSyncBar = true;
-                });
-              },
-              player: _player,
-            ),
+            child: _activeMenu == 'subtitle'
+                ? PlayerSubtitleMenu(
+                    tabs: _buildTracksTabs(),
+                    onBack: _backToSettings,
+                    onAppearanceOpenChanged: (open) {
+                      if (mounted && _showSubtitleSample != open) {
+                        setState(() => _showSubtitleSample = open);
+                      }
+                    },
+                    groups: _subtitleGroups,
+                    embeddedSubtitles: _embeddedSubtitles,
+                    audioLanguage: _selectedAudioLanguage,
+                    selectedEmbeddedIndex: _selectedEmbeddedSubtitleIndex,
+                    selectedVariant: _currentSubtitleVariant,
+                    isSubtitleEnabled: _isSubtitleEnabled,
+                    delaySec: _subtitleDelayMs / 1000.0,
+                    onSelectVariant: _loadSubtitle,
+                    onSelectEmbedded: _selectEmbeddedSubtitle,
+                    // One button, and it does whichever of these is not already
+                    // done: on picks the track for the language being heard, off
+                    // clears it.
+                    onEnable: _pickBestSubtitle,
+                    onDisable: _disableSubtitles,
+                    onRefresh: _refreshOnlineSubtitles,
+                    onOpenSyncBar: () {
+                      if (_selectedEmbeddedSubtitleIndex != null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              context.l10n.playerSubSyncEmbeddedUnsupported,
+                            ),
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                        return;
+                      }
+                      setState(() {
+                        _activeMenu = null;
+                        _menuParent = null;
+                        _showSubSyncBar = true;
+                      });
+                    },
+                    player: _player,
+                  )
+                : PlayerAudioMenu(
+                    tabs: _buildTracksTabs(),
+                    onBack: _backToSettings,
+                    audioTracks: _audioTracks,
+                    selectedIndex: _selectedAudioTrackIndex,
+                    onTrackSelected: (idx) {
+                      _audioChosenManually = true;
+                      setState(() => _selectedAudioTrackIndex = idx);
+                      try {
+                        final matching = _player.state.tracks.audio.firstWhere(
+                          (t) => t.id == idx.toString(),
+                          orElse: () => AudioTrack(idx.toString(), null, null),
+                        );
+                        _player.setAudioTrack(matching);
+                        final np = _player.platform as dynamic;
+                        np.setProperty('aid', idx.toString());
+                      } catch (_) {
+                        // Setting 'aid' through the platform handle repeats
+                        // setAudioTrack above for builds that ignore the Dart-side
+                        // call. Older ones reject the property instead.
+                      }
+                      final match = _audioTracks
+                          .where((t) => t.index == idx)
+                          .firstOrNull;
+                      _showAudioHudToast(match?.title ?? 'Track $idx');
+                    },
+                  ),
           ),
 
-        // Floating Audio Menu Popover
-        if (_activeMenu == 'audio' && !_isLoading)
+        // The television upscaler
+        if (_activeMenu == 'upscale' && !_isLoading)
           PlayerMenuAnchor(
             onClose: _closeActiveMenu,
-            child: PlayerAudioMenu(
-              onBack: _backToSettings,
-              audioTracks: _audioTracks,
-              selectedIndex: _selectedAudioTrackIndex,
-              onTrackSelected: (idx) {
-                _audioChosenManually = true;
-                setState(() => _selectedAudioTrackIndex = idx);
-                try {
-                  final matching = _player.state.tracks.audio.firstWhere(
-                    (t) => t.id == idx.toString(),
-                    orElse: () => AudioTrack(idx.toString(), null, null),
-                  );
-                  _player.setAudioTrack(matching);
-                  final np = _player.platform as dynamic;
-                  np.setProperty('aid', idx.toString());
-                } catch (_) {
-                  // Setting 'aid' through the platform handle repeats
-                  // setAudioTrack above for builds that ignore the Dart-side
-                  // call. Older ones reject the property instead.
-                }
-                final match = _audioTracks
-                    .where((t) => t.index == idx)
-                    .firstOrNull;
-                _showAudioHudToast(match?.title ?? 'Track $idx');
-              },
+            child: PlayerUpscaleMenu(
+              levels: TvUpscaler.levels,
+              selected: TvUpscaler.level.value,
+              onSelected: _setUpscale,
             ),
           ),
 

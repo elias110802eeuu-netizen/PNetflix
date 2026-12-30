@@ -99,12 +99,16 @@ class PlayerAudioMenu extends StatelessWidget {
   /// Back to the settings root, when this menu was stepped into from there.
   final VoidCallback? onBack;
 
+  /// The Audio / Subs tabs, in place of the title.
+  final Widget? tabs;
+
   const PlayerAudioMenu({
     super.key,
     required this.audioTracks,
     required this.selectedIndex,
     required this.onTrackSelected,
     this.onBack,
+    this.tabs,
   });
 
   @override
@@ -129,9 +133,11 @@ class PlayerAudioMenu extends StatelessWidget {
                 SizedBox(width: context.rem(AppRem.xs)),
               ],
               Expanded(
-                child: PlayerMenuHeader(
-                  title: context.l10n.playerAudioTracks.toUpperCase(),
-                ),
+                child:
+                    tabs ??
+                    PlayerMenuHeader(
+                      title: context.l10n.playerAudioTracks.toUpperCase(),
+                    ),
               ),
             ],
           ),

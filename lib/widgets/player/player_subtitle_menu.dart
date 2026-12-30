@@ -54,6 +54,9 @@ class PlayerSubtitleMenu extends StatefulWidget {
 
   final VoidCallback? onBack;
 
+  /// The Audio / Subs tabs, above everything else in the list.
+  final Widget? tabs;
+
   const PlayerSubtitleMenu({
     super.key,
     this.groups = const [],
@@ -72,6 +75,7 @@ class PlayerSubtitleMenu extends StatefulWidget {
     this.onAppearanceOpenChanged,
     this.player,
     this.onBack,
+    this.tabs,
   });
 
   @override
@@ -185,6 +189,10 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (widget.tabs case final tabs?) ...[
+          tabs,
+          SizedBox(height: context.rem(AppRem.sm)),
+        ],
         Row(
           children: [
             if (widget.onBack != null) ...[

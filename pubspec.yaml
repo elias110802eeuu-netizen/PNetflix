@@ -49,10 +49,7 @@ dependencies:
       ref: 11d02cb804b8faf944137834a1b0ac80880a4079
       path: ./media_kit
   media_kit_video:
-    git:
-      url: https://github.com/Predidit/media-kit.git
-      ref: 11d02cb804b8faf944137834a1b0ac80880a4079
-      path: ./media_kit_video
+    path: packages/media_kit_video
   media_kit_libs_video:
     git:
       url: https://github.com/Predidit/media-kit.git
@@ -105,9 +102,7 @@ dependency_overrides:
       url: https://github.com/Predidit/media-kit.git
       path: ./media_kit
   media_kit_video:
-    git:
-      url: https://github.com/Predidit/media-kit.git
-      path: ./media_kit_video
+    path: packages/media_kit_video
   media_kit_libs_video:
     git:
       url: https://github.com/Predidit/media-kit.git
