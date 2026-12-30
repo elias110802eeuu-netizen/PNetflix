@@ -66,6 +66,46 @@ const _sagas = {
   'rapidos y furiosos 5': ['tt1596343'],
 };
 
+/// Numbers in either language, and the one film each has to open with.
+const _numbered = {
+  'solo en casa 2': 'tt0104431',
+  'home alone 2': 'tt0104431',
+  'mi pobre angelito 2': 'tt0104431',
+  'solo en casa 3': 'tt0119303',
+  'rocky 4': 'tt0089927',
+  'terminator 2': 'tt0103064',
+  'jurassic park 3': 'tt0163025',
+  'piratas del caribe 2': 'tt0383574',
+  'mision imposible 3': 'tt0317919',
+  'rapido y furioso 7': 'tt2820852',
+  'saw 3': 'tt0489270',
+  'indiana jones 3': 'tt0097576',
+  'gladiator 2': 'tt9218128',
+  'frozen 2': 'tt4520988',
+  'spiderman 2': 'tt0316654',
+  'iron man 3': 'tt1300854',
+  'matrix 2': 'tt0234215',
+  'john wick 3': 'tt6146586',
+  'mi villano favorito 2': 'tt1690953',
+  'la era del hielo 3': 'tt1080016',
+  'dune 2': 'tt15239678',
+  'avatar 2': 'tt1630029',
+  'deadpool 3': 'tt6263850',
+  'cars 3': 'tt3606752',
+  'el conjuro 2': 'tt3065204',
+};
+
+/// Searches that mean a film, and searches that mean a series.
+const _filmFirst = [
+  'solo en casa 2', 'solo en casa', 'el padrino', 'mision imposible 3', //
+  'indiana jones 3', 'origen', 'dune', 'batman', 'scream 4', 'titanic',
+];
+const _seriesFirst = [
+  'la casa de papel', 'breaking bad', 'juego de tronos', 'los simpson', //
+  'stranger things 4', 'el juego del calamar 2', 'peaky blinders',
+  'the last of us', 'chernobyl', 'black mirror',
+];
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   HttpOverrides.global = _AllowAllHttpOverrides();
@@ -96,5 +136,26 @@ void main() {
         reason: films.take(8).map((m) => '${m.name} ${m.year}').join(' | '),
       );
     });
+  }
+
+  for (final MapEntry(key: query, value: id) in _numbered.entries) {
+    test('"$query" finds that part', () async {
+      final sections = await AddonManager.instance.searchAll(query);
+      final films = sections.firstWhere((s) => s.contentType == 'movie').movies;
+      expect(films.first.id, id,
+          reason: films.take(6).map((m) => '${m.name} ${m.year}').join(' | '));
+    });
+  }
+
+  for (final (type, queries) in [
+    ('movie', _filmFirst),
+    ('series', _seriesFirst),
+  ]) {
+    for (final query in queries) {
+      test('"$query" puts the $type row first', () async {
+        final sections = await AddonManager.instance.searchAll(query);
+        expect(sections.first.contentType, type);
+      });
+    }
   }
 }

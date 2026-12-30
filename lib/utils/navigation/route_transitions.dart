@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../main.dart';
@@ -54,6 +56,13 @@ class CinematicSlideRoute<T> extends PageRouteBuilder<T> {
         );
 }
 
+/// The iPhone gets the system's own transition, because going back by dragging
+/// from the left edge comes with it and people expect it there.
+PageRoute<T> _routeTo<T>(Widget page) =>
+    defaultTargetPlatform == TargetPlatform.iOS
+        ? CupertinoPageRoute<T>(builder: (_) => page)
+        : CinematicSlideRoute<T>(page: page);
+
 /// Pushes [page] onto the **root** navigator with the app's one page
 /// transition, so it renders fullscreen -- covering the hub's top bar and
 /// section chips, not just the content box below them.
@@ -74,7 +83,7 @@ class CinematicSlideRoute<T> extends PageRouteBuilder<T> {
 /// `pushFullscreenPage` in utils/fullscreen_navigator.dart. [context] is
 /// kept in the signature only so call sites don't need to change.
 Future<T?> pushPage<T>(BuildContext context, Widget page) {
-  return navigatorKey.currentState!.push<T>(CinematicSlideRoute<T>(page: page));
+  return navigatorKey.currentState!.push<T>(_routeTo<T>(page));
 }
 
 /// Replaces the current route with [page], same transition as [pushPage].
@@ -84,5 +93,5 @@ Future<T?> pushPage<T>(BuildContext context, Widget page) {
 /// should return to where the first was opened from, not to the first.
 Future<T?> pushReplacementPage<T>(BuildContext context, Widget page) {
   return navigatorKey.currentState!
-      .pushReplacement<T, dynamic>(CinematicSlideRoute<T>(page: page));
+      .pushReplacement<T, dynamic>(_routeTo<T>(page));
 }

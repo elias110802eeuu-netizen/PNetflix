@@ -17,7 +17,8 @@ import '../streaming/streaming_page.dart';
 class MediaHub extends StatelessWidget {
   const MediaHub({super.key});
 
-  static Widget _buildSection(String activeSection) {
+  /// The content of a section, without any bar around it.
+  static Widget buildSection(String activeSection) {
     switch (activeSection) {
       case 'home':
         SearchScope.set(null);
@@ -50,7 +51,7 @@ class MediaHub extends StatelessWidget {
   Widget build(BuildContext context) {
     return SectionedHubScaffold(
       activeSectionOf: () => HubController.instance.mediaSection,
-      buildSection: _buildSection,
+      buildSection: buildSection,
     );
   }
 }

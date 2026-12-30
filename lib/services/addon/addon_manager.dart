@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/addon/addon.dart';
 import '../../models/movie/movie.dart';
+import '../../models/movie/movie_detail.dart';
 import '../../models/movie/movie_section.dart';
 import '../../utils/search/relevance_scorer.dart';
 import '../../utils/search/smart_search.dart';
@@ -544,8 +545,11 @@ class AddonManager {
     final sections = results.nonNulls.toList();
     if (sections.isEmpty && lastError != null) throw lastError!;
 
-    // The catalog whose best answer is closest to the query leads. Ties keep
-    // the addons' order, which `List.sort` alone does not promise.
+    // Films or series lead by which of the two was more likely meant, and
+    // within each, the catalog whose best answer is closest to the query. Ties
+    // keep the addons' order, which `List.sort` alone does not promise.
+    final leadType = await _likelierType(sections, query);
+    int rowOf(MovieSection s) => s.contentType == leadType ? 0 : 1;
     final scored = [
       for (final (index, section) in sections.indexed)
         (
@@ -557,11 +561,41 @@ class AddonManager {
           ),
         ),
     ]..sort((a, b) {
+        final byType = rowOf(a.section).compareTo(rowOf(b.section));
+        if (byType != 0) return byType;
         final byScore = b.score.compareTo(a.score);
         return byScore != 0 ? byScore : a.index.compareTo(b.index);
       });
     return [for (final entry in scored) entry.section];
   }
+
+  /// Whether a search meant a film or a series, judged by the best answer of
+  /// each. Their titles cannot tell: "solo en casa 2" looks nothing like *Home
+  /// Alone 2*, and the row that shared a word with it used to go first.
+  static Future<String> _likelierType(
+    List<MovieSection> sections,
+    String query,
+  ) async {
+    Future<MovieDetail?> leadOf(String type) async {
+      final lead =
+          sections.where((s) => s.contentType == type).firstOrNull?.movies.first;
+      if (lead == null) return null;
+      return MetadataService.fetchMeta(
+        baseUrl: lead.addonBaseUrl,
+        type: type,
+        imdbId: lead.id,
+      ).timeout(_leadWait).catchError((Object _) => null);
+    }
+
+    final [film, series] =
+        await Future.wait([leadOf('movie'), leadOf('series')]);
+    return SmartSearch.meansSeries(query, film: film, series: series)
+        ? 'series'
+        : 'movie';
+  }
+
+  /// The order of two rows is not worth holding the results for longer.
+  static const _leadWait = Duration(seconds: 2);
 
   /// Fetch catalogs filtered by a specific genre across all active addons.
   Future<List<MovieSection>> fetchByGenre(String genre) async {

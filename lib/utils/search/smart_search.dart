@@ -1,4 +1,5 @@
 import '../../models/movie/movie.dart';
+import '../../models/movie/movie_detail.dart';
 import '../../models/movie/movie_year.dart';
 import 'relevance_scorer.dart';
 
@@ -14,6 +15,10 @@ abstract final class SmartSearch {
   /// How many years may separate two parts of one saga. Past it, a title of
   /// the same name is a remake or something unrelated.
   static const _sagaGap = 12;
+
+  /// How far down its answer the catalog is trusted to list real parts, for
+  /// the ones whose names alone do not show it: "The Matrix Reloaded".
+  static const _bestCount = 4;
 
   static Future<List<Movie>> run(
     String query,
@@ -41,6 +46,7 @@ abstract final class SmartSearch {
     return arrange(
       found: _distinct([...direct, ...whole, ...byName]),
       lead: known.first,
+      best: {for (final m in known.take(_bestCount)) m.id},
       name: name,
       query: query,
       base: base,
@@ -58,6 +64,23 @@ abstract final class SmartSearch {
       for (final m in movies)
         if (seen.add(m.id)) m,
     ];
+  }
+
+  /// Whether [query] is after a series, given the best answer of each kind.
+  ///
+  /// A film is the first guess, and only a series watched several times as
+  /// much overturns it. More so after a number: it is usually a part of a film
+  /// saga, though "stranger things 4" is a season.
+  static bool meansSeries(
+    String query, {
+    required MovieDetail? film,
+    required MovieDetail? series,
+  }) {
+    if (series == null) return false;
+    // What answers a series' name among the films is often a program about it.
+    if (film == null || film.genres.any(_notParts.contains)) return true;
+    final margin = splitPart(query).part == null ? 4 : 6;
+    return series.popularity > film.popularity * margin;
   }
 
   // ── Reading the query ─────────────────────────────────────────────────
@@ -166,7 +189,7 @@ abstract final class SmartSearch {
   /// Programs about a saga that are named like a part of it. A title that
   /// opens with a quoted name is always one: "'Harry Potter': Behind the Magic".
   static final _aboutSaga = RegExp(
-    r"""^['"“‘]|behind[ -]the[ -]|making of|special presentation|appendices""",
+    r"""^['"“‘]|behind[ -]the[ -]|making of|special presentation|appendices|\bspecial$""",
     caseSensitive: false,
   );
 
@@ -175,8 +198,9 @@ abstract final class SmartSearch {
   /// Whether [m] is a part of the saga called [name], rather than something
   /// about it. Judged by how sagas name their parts, since a search answer says
   /// little else: the bare name, or the name and then a subtitle, a number or
-  /// "and the". "The Hunger Games Premiere" is none of those.
-  static bool _belongs(Movie m, String name) {
+  /// "and the". "The Hunger Games Premiere" is none of those. A name that
+  /// merely goes on counts for the [best] of the catalog's own answer.
+  static bool _belongs(Movie m, String name, Set<String> best) {
     if (name.isEmpty ||
         m.genres.any(_notParts.contains) ||
         _aboutSaga.hasMatch(m.name)) {
@@ -185,6 +209,7 @@ abstract final class SmartSearch {
     final key = _key(m.name);
     if (key == name) return true;
     if (!key.startsWith('$name ')) return false;
+    if (best.contains(m.id)) return true;
     final rest = key.substring(name.length + 1);
     if (_isNumbering(rest.split(' ').first) || rest.startsWith('and the ')) {
       return true;
@@ -209,13 +234,14 @@ abstract final class SmartSearch {
   static List<Movie> arrange({
     required List<Movie> found,
     required Movie lead,
+    required Set<String> best,
     required String name,
     required String query,
     required String base,
     required int? part,
     required bool saysPart,
   }) {
-    final saga = _sagaOf(found, lead, name);
+    final saga = _sagaOf(found, lead, name, best);
     // "The hunger games" means the first film even when the catalog leads with
     // the newest. More words than the saga's name has ask for one film of it,
     // and the catalog already put that one first.
@@ -232,7 +258,12 @@ abstract final class SmartSearch {
       first.addAll(found.where((m) => _key(m.name) == _key(query)).take(1));
       final numbered = saga.where((m) => _ownNumber(m, name) == part);
       final titled = saga.where((m) => _isNumbered(m.name, part));
-      final inOrder = _nth(saga, head, name, part);
+      var inOrder = _nth(saga, head, name, part);
+      // Fan films can upset the count. The catalog's own best are few but real.
+      if (inOrder.isEmpty) {
+        final real = saga.where((m) => best.contains(m.id)).toList();
+        inOrder = _nth(real, head, name, part);
+      }
       if (numbered.isNotEmpty) {
         first.addAll(numbered);
       } else {
@@ -247,7 +278,7 @@ abstract final class SmartSearch {
       ...first,
       if (saga.contains(head)) head,
       ...saga,
-      ...found.where((m) => _belongs(m, name)),
+      ...found.where((m) => _belongs(m, name, best)),
       ...found,
     ]);
   }
@@ -269,13 +300,18 @@ abstract final class SmartSearch {
 
   /// The parts of [lead]'s saga by release, without the older or newer titles
   /// that only share its name.
-  static List<Movie> _sagaOf(List<Movie> found, Movie lead, String name) {
+  static List<Movie> _sagaOf(
+    List<Movie> found,
+    Movie lead,
+    String name,
+    Set<String> best,
+  ) {
     // One of each name: the first is the one the catalog ranks higher, and the
     // rest are fan films and games that borrowed it.
     final names = {_key(lead.name)};
     final parts = [
       for (final m in found)
-        if (m.id == lead.id || (_belongs(m, name) && names.add(_key(m.name)))) m,
+        if (m.id == lead.id || (_belongs(m, name, best) && names.add(_key(m.name)))) m,
     ]..sort((a, b) => _yearOf(a).compareTo(_yearOf(b)));
     var start = parts.indexWhere((m) => m.id == lead.id);
     if (start < 0) return const [];

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'cast_member.dart';
 import 'link.dart';
 import 'video.dart';
@@ -22,6 +24,9 @@ class MovieDetail {
   final List<Video> videos;
   final String? tmdbId;
 
+  /// How much it is being watched, on TMDB's scale. Zero when unknown.
+  final double popularity;
+
   MovieDetail({
     required this.id,
     required this.type,
@@ -41,6 +46,7 @@ class MovieDetail {
     this.links = const [],
     this.videos = const [],
     this.tmdbId,
+    this.popularity = 0,
   });
 
   /// Whether this detail represents a collection or franchise item.
@@ -83,8 +89,20 @@ class MovieDetail {
               .toList() ??
           [],
       tmdbId: json['moviedb_id']?.toString(),
+      popularity: _parsePopularity(json['popularities']),
     );
   }
+}
+
+/// TMDB's figure, or Trakt's current viewers brought to its scale when that
+/// says more: some running series carry a stale TMDB figure near zero.
+double _parsePopularity(dynamic value) {
+  if (value is! Map) return 0;
+  double read(String key) => switch (value[key]) {
+        final num n => n.toDouble(),
+        _ => 0,
+      };
+  return math.max(read('moviedb'), read('trakt') / 10);
 }
 
 List<CastMember> _parseCastMembers(dynamic value) {

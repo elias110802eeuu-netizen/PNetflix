@@ -13,9 +13,8 @@ import 'tv_focus_bridge.dart';
 /// On a phone it is a row of its own under [TopBar]; on wider screens it sits
 /// inside that bar. It scrolls sideways when the width cannot hold it.
 ///
-/// Only the main sections have a tab. A secondary one, opened from the menu,
-/// appears at the end while it is the current one, so the row always says
-/// where the viewer is.
+/// Only the main sections have a tab. The secondary ones open from the menu, on
+/// a page of their own.
 class SectionTabs extends StatelessWidget {
   const SectionTabs({super.key});
 
@@ -34,7 +33,7 @@ class SectionTabs extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final section in HubController.instance.currentSections)
-                if (!section.isSecondary || section.id == activeId)
+                if (!section.isSecondary)
                   _Tab(
                     label: section.localizedLabel(context),
                     isSelected: section.id == activeId,

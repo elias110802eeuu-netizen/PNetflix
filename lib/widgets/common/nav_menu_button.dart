@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
 import '../../services/app_units.dart';
 import '../../services/theme/app_colors.dart';
+import '../../pages/hub/section_page.dart';
 import '../../utils/hub_controller.dart';
+import '../../utils/navigation/route_transitions.dart';
 import 'focus_highlight.dart';
 
-/// The menu at the end of [TopBar]: the secondary sections, and Settings.
+/// The menu at the end of [TopBar]: the secondary sections, each opening on a
+/// page of its own, and Settings.
 class NavMenuButton extends StatelessWidget {
   final VoidCallback onSettingsTap;
 
@@ -35,7 +38,7 @@ class NavMenuButton extends StatelessWidget {
                 context,
                 section.icon,
                 section.localizedLabel(context),
-                () => HubController.instance.setCurrentSection(section.id),
+                () => pushPage(context, SectionPage(section: section)),
               ),
           Divider(height: context.rem(AppRem.sm), color: AppColors.edge),
           _item(

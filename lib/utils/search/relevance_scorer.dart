@@ -112,7 +112,11 @@ class RelevanceScorer {
     required String Function(T) titleOf,
   }) {
     if (items.length < 3) return items;
-    bool isExact(T item) => score(title: titleOf(item), query: query) >= 10000;
+    // Compared, not scored: a longer title that starts with the query scores
+    // above an exact one.
+    final wanted = _stripArticles(normalize(query));
+    bool isExact(T item) =>
+        _stripArticles(normalize(titleOf(item))) == wanted;
     final rest = items.skip(1);
     return [
       items.first,

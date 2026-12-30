@@ -46,6 +46,10 @@ void main() {
           ['The Godfather', 'El padrino', 'The Godfather Part II'],
         );
       });
+      test('a title that only starts with the query is not exact', () {
+        final sent = ['Deadpool', 'Once Upon a Deadpool', 'Deadpool in Lego'];
+        expect(rank('deadpool', sent), sent);
+      });
       test('an exact title is lifted out of a poorly ordered list', () {
         expect(rank('Dune', ['Dunes', 'June', 'Moon', 'Dune'])[1], 'Dune');
       });
