@@ -28,8 +28,8 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
    instala una vez; si el usuario lo quita, no vuelve. Reproduce por P2P.
 2. **Sin cuentas IPTV ajenas.** Se quitó la función que recogía accesos
    publicados en Reddit y en una base externa.
-3. **Actualizador desactivado**, porque instalaría encima la app original. Se
-   activa compilando con `--dart-define=UPDATE_REPO=dueño/repositorio`.
+3. **El actualizador mira solo este repositorio**, nunca el de la app original:
+   lo dice `--dart-define=UPDATE_REPO=dueño/repositorio` (`android.yml`).
 4. **Idioma principal: español.** Todo texto visible va en los cuatro archivos
    de `lib/l10n/` (en, es, pt, ar).
 5. **Buscador inteligente** (`smart_search.dart`): el catálogo ya entiende
@@ -39,6 +39,10 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
 6. **Estrenos por fecha de salida real**, nunca por cuándo los añadió un addon.
 7. **Flujo TV no es modelo ni fuente.** No se copian sus enlaces, su código ni
    su diseño.
+8. **iPhone y Android van a la par**: cada versión sale para los dos, con el
+   mismo número y los mismos cambios. Excepciones: el reescalador (solo teles
+   Android) y el botón de actualizar (en iPhone, Apple no deja que una app se
+   instale sola; se hace desde el Mac con `instalar/`).
 
 ## Hecho
 
@@ -114,8 +118,12 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
       no se pueden publicar actualizaciones. El motor de torrents se toma de la versión
       oficial de TorrServer (el plugin lo descarga de un repositorio que ya no existe).
 - [x] Actualizar desde la app (Android): el código ya estaba. Mira las versiones de
-      `UPDATE_REPO`, que `android.yml` pone en `PNetflix-descargas`. Tiene que ser
-      público, porque la app no lleva ninguna clave de GitHub. Falta crearlo.
+      `UPDATE_REPO`, que es este repositorio, privado. La app no lleva ninguna clave:
+      el dueño pega la suya, de solo lectura, en Ajustes → Acerca de.
+- [x] Reescalador para teles Android (`tv_upscaler.dart`): 2K o 4K según deje la
+      tele. Necesita `packages/media_kit_video`, copia con un cambio (`PNETFLIX.md`).
+      Medido en el Mac con el mismo motor; falta verlo en una tele real.
+- [x] Audio y subtítulos en un solo botón, con dos pestañas.
 - [x] Instalador para iPhone (`instalar/`): firma con el Apple ID del usuario.
 - [x] Probada en el simulador de iPhone (iOS 27.3).
 

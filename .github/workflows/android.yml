@@ -76,7 +76,7 @@ jobs:
 
       - run: >
           flutter build apk --release --dart-define-from-file=.env
-          --dart-define=UPDATE_REPO=${{ github.repository }}-descargas
+          --dart-define=UPDATE_REPO=${{ github.repository }}
           --target-platform ${{ matrix.platforms }}
 
       # The plugin only warns when it finds no torrent engine, and the app

@@ -1567,5 +1567,8 @@
   "playerAudioAndSubtitles": "Audio and subtitles",
   "playerUpscale": "Picture upscaler",
   "playerUpscaleOff": "Off",
-  "playerUpscaleHint": "Smooths grain and blocks, and sharpens the picture. If the film stutters, choose a lower option or turn it off."
+  "playerUpscaleHint": "Smooths grain and blocks, and sharpens the picture. If the film stutters, choose a lower option or turn it off.",
+  "updateKeyTitle": "Update key",
+  "updateKeyBody": "Paste your read-only GitHub key. It stays on this device. Save it empty to delete it.",
+  "updateKeyFailed": "The updates could not be read. Paste a read-only GitHub key that can see the repository."
 }

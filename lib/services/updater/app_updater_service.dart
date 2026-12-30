@@ -8,6 +8,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../storage/secure_value_store.dart';
+
 class AppUpdaterService {
   /// The repository whose releases this build may update to, `owner/name`.
   ///
@@ -22,6 +24,26 @@ class AppUpdaterService {
 
   static const String githubApiUrl =
       'https://api.github.com/repos/$githubRepo/releases/latest';
+  static const String _keyAccess = 'update_repo_access_key';
+
+  /// The viewer's own read-only GitHub key, for a private repository. Typed
+  /// into the app and kept in the device's keystore; never part of a build.
+  static Future<String?> accessKey() => SecureValueStore.read(_keyAccess);
+
+  static Future<void> setAccessKey(String value) => value.trim().isEmpty
+      ? SecureValueStore.delete(_keyAccess)
+      : SecureValueStore.write(_keyAccess, value.trim());
+
+  /// Release files with the address [key] can fetch them from: a private
+  /// repository serves them through the API only.
+  @visibleForTesting
+  static List<Map<String, dynamic>> reachableAssets(List assets, String? key) => [
+    for (final asset in assets.cast<Map<String, dynamic>>())
+      key == null || asset['url'] == null
+          ? asset
+          : {...asset, 'browser_download_url': asset['url']},
+  ];
+
   static const String _keyDismissedVersion = 'dismissed_update_version';
   static const String _keyAutoCheckEnabled = 'auto_check_updates_enabled';
 
@@ -101,9 +123,13 @@ class AppUpdaterService {
       final packageInfo = await PackageInfo.fromPlatform();
       final currentVersion = packageInfo.version;
 
+      final key = await accessKey();
       final response = await http.get(
         Uri.parse(githubApiUrl),
-        headers: {'Accept': 'application/vnd.github.v3+json'},
+        headers: {
+          'Accept': 'application/vnd.github.v3+json',
+          if (key != null) 'Authorization': 'Bearer $key',
+        },
       ).timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
@@ -122,7 +148,7 @@ class AppUpdaterService {
             return null;
           }
 
-          final assets = data['assets'] as List;
+          final assets = reachableAssets(data['assets'] as List, key);
           final downloadUrl = _findAssetForPlatform(assets);
 
           return UpdateInfo(
@@ -134,10 +160,22 @@ class AppUpdaterService {
             isMacOS: kIsWeb ? false : Platform.isMacOS,
             isIOS: kIsWeb ? false : Platform.isIOS,
             isFlatpak: isFlatpak,
+            downloadHeaders: {
+              if (key != null && downloadUrl != null) ...{
+                'Authorization': 'Bearer $key',
+                'Accept': 'application/octet-stream',
+              },
+            },
           );
         }
+      } else if (ignoreDismissed) {
+        // Asked for by hand: "up to date" would be a lie. GitHub answers 404
+        // for a private repository it was not given a key to.
+        throw const UpdateAccessException();
       }
       return null;
+    } on UpdateAccessException {
+      rethrow;
     } catch (e) {
       debugPrint('Error checking for updates: $e');
       return null;
@@ -418,6 +456,11 @@ class AppUpdaterService {
   }
 }
 
+/// The releases could not be read: no key, or one that no longer works.
+class UpdateAccessException implements Exception {
+  const UpdateAccessException();
+}
+
 class UpdateInfo {
   final String currentVersion;
   final String latestVersion;
@@ -428,6 +471,9 @@ class UpdateInfo {
   final bool isIOS;
   final bool isFlatpak;
 
+  /// What to send when downloading. Holds the viewer's key: never log it.
+  final Map<String, String> downloadHeaders;
+
   UpdateInfo({
     required this.currentVersion,
     required this.latestVersion,
@@ -437,5 +483,6 @@ class UpdateInfo {
     required this.isMacOS,
     this.isIOS = false,
     this.isFlatpak = false,
+    this.downloadHeaders = const {},
   });
 }

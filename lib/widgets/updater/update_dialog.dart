@@ -454,6 +454,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
       OtaUpdate()
           .execute(
             widget.updateInfo.downloadUrl,
+            headers: widget.updateInfo.downloadHeaders,
             destinationFilename:
                 '${AppInfo.name}_${widget.updateInfo.latestVersion}.apk',
           )
@@ -565,6 +566,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
         'GET',
         Uri.parse(widget.updateInfo.downloadUrl),
       );
+      request.headers.addAll(widget.updateInfo.downloadHeaders);
       final response = await request.send();
 
       final contentLength = response.contentLength ?? 0;

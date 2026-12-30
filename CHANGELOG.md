@@ -5,8 +5,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-30
+
 ### Added
 
+- **Updating from inside the app with a private repository**, on Android: About
+  takes a read-only GitHub key, kept in the device's keystore.
 - **Picture upscaler on Android televisions**, from its own button in the
   player: off, 2K or 4K, whichever the television can show. It smooths grain
   and compression blocks, scales with a sharper filter and brings edges back.

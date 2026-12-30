@@ -70,6 +70,8 @@ class _AboutSettingsPageState extends State<AboutSettingsPage> {
           ),
         );
       }
+    } on UpdateAccessException {
+      if (mounted) await _editAccessKey(failed: true);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -83,6 +85,16 @@ class _AboutSettingsPageState extends State<AboutSettingsPage> {
     } finally {
       if (mounted) setState(() => _isCheckingForUpdates = false);
     }
+  }
+
+  Future<void> _editAccessKey({bool failed = false}) async {
+    final value = await showDialog<String>(
+      context: context,
+      builder: (_) => _AccessKeyDialog(failed: failed),
+    );
+    if (value == null) return;
+    await AppUpdaterService.setAccessKey(value);
+    if (mounted && value.trim().isNotEmpty) await _checkForUpdates();
   }
 
   @override
@@ -110,7 +122,7 @@ class _AboutSettingsPageState extends State<AboutSettingsPage> {
         children: [
           const _BrandHeader(),
           SizedBox(height: context.rem(AppRem.md)),
-          if (AppUpdaterService.canUpdate)
+          if (AppUpdaterService.canUpdate) ...[
             _UpdatesRow(
               isChecking: _isCheckingForUpdates,
               autoCheckEnabled: _autoCheckEnabled,
@@ -120,6 +132,15 @@ class _AboutSettingsPageState extends State<AboutSettingsPage> {
                 AppUpdaterService.setAutoCheckEnabled(value);
               },
             ),
+            TextButton.icon(
+              onPressed: _editAccessKey,
+              icon: Icon(
+                Icons.key_rounded,
+                size: context.rem(AppRem.iconSm),
+              ),
+              label: Text(l10n.updateKeyTitle),
+            ),
+          ],
           SizedBox(height: context.rem(AppRem.lg)),
           if (AppInfo.isPrerelease) ...[
             const _TestingNotice(),
@@ -158,6 +179,65 @@ class _AboutSettingsPageState extends State<AboutSettingsPage> {
           SizedBox(height: context.rem(AppRem.lg)),
         ],
       ),
+    );
+  }
+}
+
+/// Asks for the key that reads a private repository. Starts empty even when
+/// one is saved: it is never shown back.
+class _AccessKeyDialog extends StatefulWidget {
+  final bool failed;
+
+  const _AccessKeyDialog({required this.failed});
+
+  @override
+  State<_AccessKeyDialog> createState() => _AccessKeyDialogState();
+}
+
+class _AccessKeyDialogState extends State<_AccessKeyDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      backgroundColor: _kSurface,
+      title: Text(l10n.updateKeyTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.failed ? l10n.updateKeyFailed : l10n.updateKeyBody),
+            SizedBox(height: context.rem(AppRem.md)),
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              onSubmitted: (value) => Navigator.pop(context, value),
+              decoration: const InputDecoration(hintText: 'github_pat_…'),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.syncCancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: Text(l10n.syncSave),
+        ),
+      ],
     );
   }
 }
