@@ -107,8 +107,6 @@ class AppUpdaterService {
         'v',
         '',
       );
-      final releaseNotes =
-          data['body'] as String? ?? 'No release notes available';
       final publishedAt = DateTime.parse(data['published_at']);
 
       if (_isNewerVersion(currentVersion, latestVersion)) {
@@ -119,7 +117,6 @@ class AppUpdaterService {
           currentVersion: currentVersion,
           latestVersion: latestVersion,
           downloadUrl: downloadUrl ?? data['html_url'],
-          releaseNotes: releaseNotes,
           publishedAt: publishedAt,
           isMacOS: kIsWeb ? false : Platform.isMacOS,
           isIOS: kIsWeb ? false : Platform.isIOS,
@@ -424,7 +421,6 @@ class UpdateInfo {
   final String currentVersion;
   final String latestVersion;
   final String downloadUrl;
-  final String releaseNotes;
   final DateTime publishedAt;
   final bool isMacOS;
   final bool isIOS;
@@ -437,7 +433,6 @@ class UpdateInfo {
     required this.currentVersion,
     required this.latestVersion,
     required this.downloadUrl,
-    required this.releaseNotes,
     required this.publishedAt,
     required this.isMacOS,
     this.isIOS = false,

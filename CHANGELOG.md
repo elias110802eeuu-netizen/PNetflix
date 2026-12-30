@@ -5,6 +5,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.5] - 2026-12-30
+
+### Changed
+
+- **The update notice is down to the essentials**: from which version to which,
+  update or later, and a bar while it downloads.
+
 ## [2.0.4] - 2026-12-30
 
 ### Added

@@ -6,7 +6,6 @@ final _update = UpdateInfo(
   currentVersion: '1.0.0',
   latestVersion: '1.0.1',
   downloadUrl: '',
-  releaseNotes: '',
   publishedAt: DateTime(2026),
   isMacOS: false,
 );

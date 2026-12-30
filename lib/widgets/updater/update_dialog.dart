@@ -42,376 +42,104 @@ class _UpdateDialogState extends State<UpdateDialog> {
     super.dispose();
   }
 
+  /// The two versions and what to do about it, nothing else: what changed is
+  /// on the release page for whoever wants it.
   @override
   Widget build(BuildContext context) {
     AppColors.dependOn(context);
+    final l10n = context.l10n;
+    final info = widget.updateInfo;
+    final gap = SizedBox(height: context.rem(AppRem.lg));
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(context.rem(AppRem.radiusMd)),
+    );
+    final padding = EdgeInsets.symmetric(vertical: context.rem(AppRem.ms));
     return PopScope(
       canPop: !_isDownloading,
       child: Dialog(
-        backgroundColor: Colors.transparent,
-        child: Container(
-          constraints: BoxConstraints(maxWidth: context.rem(31.25)),
-          decoration: BoxDecoration(
-            color: _surfaceColor,
-            borderRadius: BorderRadius.circular(context.rem(1.25)),
-            border: Border.all(
-              color: _accentColor.withValues(alpha: 0.3),
-              width: 1.5, // px: a hairline, not a layout size
-            ),
-          boxShadow: [
-            BoxShadow(
-              color: _accentColor.withValues(alpha: 0.2),
-              blurRadius: context.rem(2.5),
-              spreadRadius: context.rem(0.3125),
-            ),
-          ],
+        backgroundColor: _surfaceColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(context.rem(1.25)),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Header with gradient
-            Container(
-              padding: EdgeInsets.all(context.rem(AppRem.lg)),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    _accentColor.withValues(alpha: 0.2),
-                    _accentColor.withValues(alpha: 0.05),
-                  ],
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: context.rem(22)),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.all(context.rem(AppRem.lg)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  l10n.updateAvailable,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: AppType.headline,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
                 ),
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(context.rem(1.25)),
-                  topRight: Radius.circular(context.rem(1.25)),
+                SizedBox(height: context.rem(AppRem.sm)),
+                Text(
+                  '${info.currentVersion}  →  ${info.latestVersion}',
+                  // A version reads the same way in every language.
+                  textDirection: TextDirection.ltr,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: AppType.body,
+                    color: AppColors.inkMuted,
+                  ),
                 ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(context.rem(AppRem.ms)),
-                    decoration: BoxDecoration(
-                      color: _accentColor.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(context.rem(AppRem.radiusMd)),
+                gap,
+                if (_isDownloading) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(
+                      context.rem(AppRem.radiusSm),
                     ),
-                    child: Icon(
-                      Icons.system_update_rounded,
+                    child: LinearProgressIndicator(
+                      // Moving on its own until the first figure arrives.
+                      value: _downloadProgress > 0 ? _downloadProgress : null,
+                      minHeight: context.rem(AppRem.sm),
+                      backgroundColor: AppColors.inkAlpha(0.1),
                       color: _accentColor,
-                      size: context.rem(2),
                     ),
                   ),
-                  SizedBox(width: context.rem(AppRem.md)),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          context.l10n.updateAvailable.toUpperCase(),
-                          style: TextStyle(
-                            fontSize: AppType.tiny,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 2,
-                            color: _accentColor,
-                          ),
-                        ),
-                        SizedBox(height: context.rem(AppRem.xs)),
-                        Text(
-                          context.l10n.updateVersion(widget.updateInfo.latestVersion),
-                          style: TextStyle(
-                            fontSize: AppType.titleMd,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Content
-            Padding(
-              padding: EdgeInsets.all(context.rem(AppRem.lg)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Version details container
-                  Container(
-                    padding: EdgeInsets.all(context.rem(AppRem.md)),
-                    decoration: BoxDecoration(
-                      color: AppColors.inkAlpha(0.05),
-                      borderRadius: BorderRadius.circular(context.rem(AppRem.radiusMd)),
-                      border: Border.all(
-                        color: AppColors.inkAlpha(0.08),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.l10n.updateCurrent,
-                              style: TextStyle(
-                                fontSize: AppType.tiny,
-                                color: AppColors.inkDisabled,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            SizedBox(height: context.rem(AppRem.xs)),
-                            Text(
-                              widget.updateInfo.currentVersion,
-                              style: TextStyle(
-                                fontSize: AppType.bodyLg,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.inkMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Icon(
-                          Icons.arrow_forward_rounded,
-                          color: _accentColor,
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              context.l10n.updateLatest,
-                              style: TextStyle(
-                                fontSize: AppType.tiny,
-                                color: AppColors.inkDisabled,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            SizedBox(height: context.rem(AppRem.xs)),
-                            Text(
-                              widget.updateInfo.latestVersion,
-                              style: TextStyle(
-                                fontSize: AppType.bodyLg,
-                                fontWeight: FontWeight.bold,
-                                color: _accentColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  SizedBox(height: context.rem(1.25)),
-
-                  // Release notes header & box
+                  SizedBox(height: context.rem(AppRem.sm)),
                   Text(
-                    context.l10n.updateWhatsNew.toUpperCase(),
+                    '${l10n.updateDownloading} ${(_downloadProgress * 100).round()}%',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: AppType.tiny,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.5,
-                      color: AppColors.inkDisabled,
+                      fontSize: AppType.small,
+                      color: AppColors.inkMuted,
                     ),
                   ),
-                  SizedBox(height: context.rem(0.625)),
-                  Container(
-                    constraints: BoxConstraints(maxHeight: context.rem(11.25)),
-                    padding: EdgeInsets.all(context.rem(AppRem.md)),
-                    decoration: BoxDecoration(
-                      color: _backgroundColor.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(context.rem(AppRem.radiusMd)),
-                      border: Border.all(
-                        color: AppColors.inkAlpha(0.08),
-                      ),
+                ] else ...[
+                  FilledButton(
+                    autofocus: true,
+                    onPressed: _handleUpdate,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _accentColor,
+                      foregroundColor: AppColors.onAccent,
+                      padding: padding,
+                      shape: shape,
                     ),
-                    child: SingleChildScrollView(
-                      child: Text(
-                        widget.updateInfo.releaseNotes,
-                        style: TextStyle(
-                          fontSize: AppType.small,
-                          color: AppColors.inkMuted,
-                          height: 1.5, // ratio: a line height, not a size
-                        ),
-                      ),
-                    ),
+                    child: Text(l10n.updateNow),
                   ),
-
-                  if (widget.updateInfo.isFlatpak) ...[
-                    SizedBox(height: context.rem(AppRem.md)),
-                    Container(
-                      padding: EdgeInsets.all(context.rem(AppRem.ms)),
-                      decoration: BoxDecoration(
-                        color: Colors.orange.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(context.rem(AppRem.radiusSm)),
-                        border: Border.all(
-                          color: Colors.orange.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.info_outline,
-                            color: Colors.orange.shade300,
-                            size: context.rem(AppRem.icon),
-                          ),
-                          SizedBox(width: context.rem(AppRem.ms)),
-                          Expanded(
-                            child: Text(
-                              context.l10n.updateFlatpakNote,
-                              style: TextStyle(
-                                fontSize: AppType.caption,
-                                color: Colors.orange.shade200,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                  SizedBox(height: context.rem(AppRem.sm)),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.inkMuted,
+                      padding: padding,
+                      shape: shape,
                     ),
-                  ] else if (widget.updateInfo.isMacOS ||
-                      widget.updateInfo.isIOS) ...[
-                    SizedBox(height: context.rem(AppRem.md)),
-                    Container(
-                      padding: EdgeInsets.all(context.rem(AppRem.ms)),
-                      decoration: BoxDecoration(
-                        color: Colors.orange.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(context.rem(AppRem.radiusSm)),
-                        border: Border.all(
-                          color: Colors.orange.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.info_outline,
-                            color: Colors.orange.shade300,
-                            size: context.rem(AppRem.icon),
-                          ),
-                          SizedBox(width: context.rem(AppRem.ms)),
-                          Expanded(
-                            child: Text(
-                              widget.updateInfo.isIOS
-                                  ? context.l10n.updateIosNote(AppInfo.name)
-                                  : "macOS: You'll be redirected to GitHub to download",
-                              style: TextStyle(
-                                fontSize: AppType.caption,
-                                color: Colors.orange.shade200,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-
-                  if (_isDownloading) ...[
-                    SizedBox(height: context.rem(1.25)),
-                    Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              context.l10n.updateDownloading,
-                              style: TextStyle(
-                                fontSize: AppType.small,
-                                fontWeight: FontWeight.bold,
-                                color: _accentColor,
-                              ),
-                            ),
-                            Text(
-                              '${(_downloadProgress * 100).toStringAsFixed(0)}%',
-                              style: TextStyle(
-                                fontSize: AppType.small,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.inkMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: context.rem(AppRem.sm)),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(context.rem(AppRem.radiusSm)),
-                          child: LinearProgressIndicator(
-                            value: _downloadProgress,
-                            backgroundColor: AppColors.ink.withValues(
-                              alpha: 0.1,
-                            ),
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              _accentColor,
-                            ),
-                            minHeight: context.rem(AppRem.sm),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                    child: Text(l10n.updateLater),
+                  ),
                 ],
-              ),
+              ],
             ),
-
-            // Buttons
-            if (!_isDownloading)
-              Padding(
-                padding: EdgeInsets.fromLTRB(context.rem(AppRem.lg), 0, context.rem(AppRem.lg), context.rem(AppRem.lg)),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        style: TextButton.styleFrom(
-                          padding: EdgeInsets.symmetric(vertical: context.rem(AppRem.md)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(context.rem(AppRem.radiusMd)),
-                            side: BorderSide(
-                              color: AppColors.inkAlpha(0.15),
-                            ),
-                          ),
-                        ),
-                        child: Text(
-                          context.l10n.updateLater,
-                          style: TextStyle(
-                            fontSize: AppType.body,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.inkMuted,
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: context.rem(AppRem.ms)),
-                    Expanded(
-                      flex: 2,
-                      child: ElevatedButton(
-                        onPressed: _handleUpdate,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _accentColor,
-                          foregroundColor: AppColors.onAccent,
-                          padding: EdgeInsets.symmetric(vertical: context.rem(AppRem.md)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(context.rem(AppRem.radiusMd)),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              context.l10n.updateNow,
-                              style: const TextStyle(
-                                fontSize: AppType.body,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            SizedBox(width: context.rem(AppRem.sm)),
-                            Icon(Icons.download_rounded, size: context.rem(AppRem.icon)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
+          ),
         ),
       ),
-    ),
     );
   }
 
