@@ -416,6 +416,16 @@ class _DetailsPageState extends State<DetailsPage>
       imdbId: effectiveId,
     );
 
+    // An addon can list titles without having pages for them. The default
+    // catalog has one for every IMDb id.
+    if (meta == null && effectiveId.startsWith('tt')) {
+      meta = await MetadataService.fetchMeta(
+        baseUrl: '',
+        type: effectiveType,
+        imdbId: effectiveId,
+      );
+    }
+
     // If fetchMeta failed, try fallback search to resolve
     if (meta == null && !effectiveId.startsWith('tt')) {
       final yearNum = widget.movie.year != null

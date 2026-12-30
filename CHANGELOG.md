@@ -16,6 +16,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **The app asks what you like the first time it opens.** Pick from 64 famous
   films and series, or skip. Settings → My tastes changes the answer.
+- **A starter addon of public-domain films**, so there is something to play from
+  the first launch. Remove it and it stays removed.
 - **A Streaming section** with Netflix, Prime Video, Disney+, HBO Max, Apple TV+
   and Paramount+, each opening only its own films, series and documentaries.
 - **Films and Series lead with real releases**, by the day they came out, and

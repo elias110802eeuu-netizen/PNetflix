@@ -76,9 +76,9 @@ abstract final class SmartSearch {
     required MovieDetail? film,
     required MovieDetail? series,
   }) {
-    if (series == null) return false;
+    if (film == null || series == null) return false;
     // What answers a series' name among the films is often a program about it.
-    if (film == null || film.genres.any(_notParts.contains)) return true;
+    if (film.genres.any(_notParts.contains)) return true;
     final margin = splitPart(query).part == null ? 4 : 6;
     return series.popularity > film.popularity * margin;
   }

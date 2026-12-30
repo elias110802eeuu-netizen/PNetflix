@@ -22,8 +22,10 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
 
 ## Decisiones tomadas (no deshacer)
 
-1. **Sin fuentes incluidas.** Se quitaron los extractores de webs. No se
-   vuelven a añadir ni se convierten en addons.
+1. **Sin extractores de webs.** Se quitaron y no se vuelven a añadir ni se
+   convierten en addons. De fábrica solo viene un addon de fuentes: «Public
+   Domain Movies», cine de dominio público de Stremio, para poder probar. Se
+   instala una vez; si el usuario lo quita, no vuelve. Reproduce por P2P.
 2. **Sin cuentas IPTV ajenas.** Se quitó la función que recogía accesos
    publicados en Reddit y en una base externa.
 3. **Actualizador desactivado**, porque instalaría encima la app original. Se
@@ -81,7 +83,8 @@ Prioridad: **películas y series**. La TV en vivo queda como está por ahora.
 - `.dmg`: generado; la firma es válida, abre y el motor de torrents responde.
   Falta revisar sus pantallas a mano.
 - `.ipa`: generado, sin instalar todavía en un iPhone de verdad.
-- Falta probar la reproducción con un addon de fuentes instalado.
+- Falta ver una película entera dentro de la app. El motor sí se probó aparte con
+  *La noche de los muertos vivientes* y entregó vídeo válido.
 
 ### 2. Pendiente de decidir
 - Icono propio (sigue el de PlayTorrio, con la marca «MOV»).

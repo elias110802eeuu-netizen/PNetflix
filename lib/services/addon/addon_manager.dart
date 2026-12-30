@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -29,6 +30,16 @@ class AddonManager {
   /// *failure* path cannot get one by asking for the real URL.
   @visibleForTesting
   static String defaultAddonUrl = 'https://v3-cinemeta.strem.io';
+
+  /// Films whose copyright has run out, so there is something to press play on
+  /// before the user has chosen any addon of their own.
+  @visibleForTesting
+  static String starterAddonUrl =
+      'https://caching.stremio.net/publicdomainmovies.now.sh';
+
+  /// Set once the starter was installed. It is offered once: removing it is an
+  /// answer, and it must not come back.
+  static const _starterKey = 'starter_addon_v1';
 
   List<InstalledAddon> _addons = [];
   bool _initialized = false;
@@ -91,6 +102,28 @@ class AddonManager {
     }
 
     _initialized = true;
+    // Not for someone who removed everything: an empty set is a choice too.
+    if (!(prefs.getBool(_starterKey) ?? false) &&
+        (stored == null || _addons.isNotEmpty)) {
+      // After the catalog, so that one keeps the first place, and without
+      // holding up the pages that wait for it.
+      unawaited((_installing ?? Future.value()).then((_) => _installStarter()));
+    }
+  }
+
+  Future<void> _installStarter() async {
+    try {
+      // The catalog comes first or not at all this time.
+      if (_defaultsPending) return;
+      if (!_addons.any((a) => a.baseUrl == starterAddonUrl)) {
+        await addAddon(starterAddonUrl);
+      }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_starterKey, true);
+    } catch (e) {
+      // Tried again on the next launch.
+      debugPrint('[AddonManager] starter addon not installed: $e');
+    }
   }
 
   Future<void> _tryInstallDefaults() async {
@@ -581,7 +614,9 @@ class AddonManager {
           sections.where((s) => s.contentType == type).firstOrNull?.movies.first;
       if (lead == null) return null;
       return MetadataService.fetchMeta(
-        baseUrl: lead.addonBaseUrl,
+        // The default catalog knows every IMDb id, and an addon may list titles
+        // without having pages for them.
+        baseUrl: lead.id.startsWith('tt') ? defaultAddonUrl : lead.addonBaseUrl,
         type: type,
         imdbId: lead.id,
       ).timeout(_leadWait).catchError((Object _) => null);
@@ -589,6 +624,7 @@ class AddonManager {
 
     final [film, series] =
         await Future.wait([leadOf('movie'), leadOf('series')]);
+    if (!sections.any((s) => s.contentType == 'movie')) return 'series';
     return SmartSearch.meansSeries(query, film: film, series: series)
         ? 'series'
         : 'movie';

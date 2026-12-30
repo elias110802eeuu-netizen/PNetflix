@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playtorriomov/services/addon/addon_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,10 +23,13 @@ void main() {
     // Refuses instantly, so the failure path is deterministic. CI has a
     // working network, so asking for the real URL would exercise success.
     AddonManager.defaultAddonUrl = 'http://127.0.0.1:1';
+    AddonManager.starterAddonUrl = 'http://127.0.0.1:1/starter';
   });
 
   tearDown(() {
     AddonManager.defaultAddonUrl = 'https://v3-cinemeta.strem.io';
+    AddonManager.starterAddonUrl =
+        'https://caching.stremio.net/publicdomainmovies.now.sh';
     AddonManager.instance.resetForTest();
   });
 
@@ -69,5 +74,34 @@ void main() {
     // than sit through a fresh timeout per read.
     await AddonManager.instance.ensureReady();
     expect(AddonManager.instance.lastDefaultsAttemptForTest, firstAttempt);
+  });
+
+  test('the starter addon is installed once and stays removed', () async {
+    HttpOverrides.global = null;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      request.response.write(
+        '{"id":"${request.uri.path.contains('starter') ? 'starter' : 'main'}",'
+        '"version":"1.0.0","name":"x","resources":["stream"],"types":["movie"]}',
+      );
+      await request.response.close();
+    });
+    AddonManager.defaultAddonUrl = 'http://127.0.0.1:${server.port}';
+    AddonManager.starterAddonUrl = 'http://127.0.0.1:${server.port}/starter';
+    SharedPreferences.setMockInitialValues({});
+    final manager = AddonManager.instance;
+    List<String> ids() => [for (final a in manager.addons) a.manifest.id];
+    Future<void> settle() => Future.delayed(const Duration(milliseconds: 300));
+
+    await manager.initialize();
+    await settle();
+    expect(ids(), ['main', 'starter']);
+
+    await manager.removeAddon('starter');
+    manager.resetForTest();
+    await manager.initialize();
+    await settle();
+    expect(ids(), ['main']);
   });
 }
