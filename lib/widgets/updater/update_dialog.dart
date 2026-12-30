@@ -47,11 +47,6 @@ class _UpdateDialogState extends State<UpdateDialog> {
     AppColors.dependOn(context);
     return PopScope(
       canPop: !_isDownloading,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop && !_isDownloading) {
-          AppUpdaterService.dismissVersion(widget.updateInfo.latestVersion);
-        }
-      },
       child: Dialog(
         backgroundColor: Colors.transparent,
         child: Container(
@@ -293,7 +288,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                           Expanded(
                             child: Text(
                               widget.updateInfo.isIOS
-                                  ? "iOS: You'll be redirected to GitHub to download the IPA"
+                                  ? context.l10n.updateIosNote(AppInfo.name)
                                   : "macOS: You'll be redirected to GitHub to download",
                               style: TextStyle(
                                 fontSize: AppType.caption,
@@ -360,10 +355,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   children: [
                     Expanded(
                       child: TextButton(
-                        onPressed: () {
-                          AppUpdaterService.dismissVersion(widget.updateInfo.latestVersion);
-                          Navigator.of(context).pop();
-                        },
+                        onPressed: () => Navigator.of(context).pop(),
                         style: TextButton.styleFrom(
                           padding: EdgeInsets.symmetric(vertical: context.rem(AppRem.md)),
                           shape: RoundedRectangleBorder(

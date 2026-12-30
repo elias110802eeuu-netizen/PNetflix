@@ -44,7 +44,6 @@ class AppUpdaterService {
           : {...asset, 'browser_download_url': asset['url']},
   ];
 
-  static const String _keyDismissedVersion = 'dismissed_update_version';
   static const String _keyAutoCheckEnabled = 'auto_check_updates_enabled';
 
   /// Whether this process is running inside a Flatpak sandbox -- FLATPAK_ID
@@ -86,100 +85,60 @@ class AppUpdaterService {
     }
   }
 
-  static Future<void> dismissVersion(String version) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_keyDismissedVersion, version);
-      debugPrint('[AppUpdaterService] Dismissed update version: $version');
-    } catch (e) {
-      debugPrint('[AppUpdaterService] Error dismissing update version: $e');
-    }
-  }
-
-  static Future<bool> isVersionDismissed(String version) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final dismissed = prefs.getString(_keyDismissedVersion);
-      return dismissed == version;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  static Future<void> clearDismissedVersion() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_keyDismissedVersion);
-    } catch (e) {
-      // Leaves the version still dismissed, so the update prompt stays
-      // hidden when the user has asked to see it again.
-      debugPrint('[Updater] Could not clear the dismissed version: $e');
-    }
-  }
-
-  Future<UpdateInfo?> checkForUpdates({bool ignoreDismissed = false}) async {
+  /// The newer release, or null when this is the latest. Throws when it could
+  /// not find out: "up to date" would be a lie.
+  Future<UpdateInfo?> checkForUpdates() async {
     if (!canUpdate) return null;
-    try {
-      final packageInfo = await PackageInfo.fromPlatform();
-      final currentVersion = packageInfo.version;
+    final packageInfo = await PackageInfo.fromPlatform();
+    final currentVersion = packageInfo.version;
 
-      final key = await accessKey();
-      final response = await http.get(
-        Uri.parse(githubApiUrl),
-        headers: {
-          'Accept': 'application/vnd.github.v3+json',
-          if (key != null) 'Authorization': 'Bearer $key',
-        },
-      ).timeout(const Duration(seconds: 15));
+    final key = await accessKey();
+    final response = await http.get(
+      Uri.parse(githubApiUrl),
+      headers: {
+        'Accept': 'application/vnd.github.v3+json',
+        if (key != null) 'Authorization': 'Bearer $key',
+      },
+    ).timeout(const Duration(seconds: 15));
 
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final latestVersion = (data['tag_name'] as String).replaceFirst(
-          'v',
-          '',
-        );
-        final releaseNotes =
-            data['body'] as String? ?? 'No release notes available';
-        final publishedAt = DateTime.parse(data['published_at']);
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      final latestVersion = (data['tag_name'] as String).replaceFirst(
+        'v',
+        '',
+      );
+      final releaseNotes =
+          data['body'] as String? ?? 'No release notes available';
+      final publishedAt = DateTime.parse(data['published_at']);
 
-        if (_isNewerVersion(currentVersion, latestVersion)) {
-          if (!ignoreDismissed && await isVersionDismissed(latestVersion)) {
-            debugPrint('[AppUpdaterService] Update $latestVersion is newer but was dismissed by user.');
-            return null;
-          }
+      if (_isNewerVersion(currentVersion, latestVersion)) {
+        final assets = reachableAssets(data['assets'] as List, key);
+        final downloadUrl = _findAssetForPlatform(assets);
 
-          final assets = reachableAssets(data['assets'] as List, key);
-          final downloadUrl = _findAssetForPlatform(assets);
-
-          return UpdateInfo(
-            currentVersion: currentVersion,
-            latestVersion: latestVersion,
-            downloadUrl: downloadUrl ?? data['html_url'],
-            releaseNotes: releaseNotes,
-            publishedAt: publishedAt,
-            isMacOS: kIsWeb ? false : Platform.isMacOS,
-            isIOS: kIsWeb ? false : Platform.isIOS,
-            isFlatpak: isFlatpak,
-            downloadHeaders: {
-              if (key != null && downloadUrl != null) ...{
-                'Authorization': 'Bearer $key',
-                'Accept': 'application/octet-stream',
-              },
+        return UpdateInfo(
+          currentVersion: currentVersion,
+          latestVersion: latestVersion,
+          downloadUrl: downloadUrl ?? data['html_url'],
+          releaseNotes: releaseNotes,
+          publishedAt: publishedAt,
+          isMacOS: kIsWeb ? false : Platform.isMacOS,
+          isIOS: kIsWeb ? false : Platform.isIOS,
+          isFlatpak: isFlatpak,
+          downloadHeaders: {
+            if (key != null && downloadUrl != null) ...{
+              'Authorization': 'Bearer $key',
+              'Accept': 'application/octet-stream',
             },
-          );
-        }
-      } else if (ignoreDismissed) {
-        // Asked for by hand: "up to date" would be a lie. GitHub answers 404
-        // for a private repository it was not given a key to.
-        throw const UpdateAccessException();
+          },
+        );
       }
-      return null;
-    } on UpdateAccessException {
-      rethrow;
-    } catch (e) {
-      debugPrint('Error checking for updates: $e');
-      return null;
+    } else if (response.statusCode == 401 || response.statusCode == 404) {
+      // GitHub answers 404 for a private repository it has no key to.
+      throw const UpdateAccessException();
+    } else {
+      throw HttpException('GitHub: ${response.statusCode}');
     }
+    return null;
   }
 
   /// Detects the current CPU architecture and finds the matching release asset.

@@ -23,6 +23,7 @@ import './services/addon/addon_manager.dart';
 import './services/cast/cast_service.dart';
 import './services/theme/app_theme_service.dart';
 import './services/updater/app_updater_service.dart';
+import './services/updater/update_reminder.dart';
 import './services/backup/cloud_backup_settings.dart';
 import './services/backup/auto_backup_service.dart';
 import './services/backup/profile_sync_service.dart';
@@ -161,7 +162,6 @@ class PlayTorrioApp extends StatefulWidget {
 
 class _PlayTorrioAppState extends State<PlayTorrioApp>
     with WidgetsBindingObserver {
-  static bool _hasCheckedInitialUpdate = false;
   static bool _isShowingUpdateDialog = false;
 
   @override
@@ -169,13 +169,24 @@ class _PlayTorrioAppState extends State<PlayTorrioApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_hasCheckedInitialUpdate) {
-        _hasCheckedInitialUpdate = true;
-        Future.delayed(const Duration(milliseconds: 1500), () {
-          if (mounted) _checkForUpdates();
-        });
-      }
+      Future.delayed(const Duration(milliseconds: 1500), () {
+        if (mounted) _checkForUpdates();
+      });
     });
+  }
+
+  final _updates = UpdateReminder(check: AppUpdaterService().checkForUpdates);
+  bool _wasInBackground = false;
+
+  /// A phone keeps the app alive for days, so "opening" it is mostly this.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) _wasInBackground = true;
+    if (state != AppLifecycleState.resumed || !_wasInBackground) return;
+    _wasInBackground = false;
+    // Not over a film, or whatever else is open: only on the main screen.
+    if (navigatorKey.currentState?.canPop() ?? true) return;
+    _checkForUpdates();
   }
 
   @override
@@ -188,8 +199,7 @@ class _PlayTorrioAppState extends State<PlayTorrioApp>
     if (_isShowingUpdateDialog) return;
     if (!await AppUpdaterService.isAutoCheckEnabled()) return;
     try {
-      final updater = AppUpdaterService();
-      final updateInfo = await updater.checkForUpdates();
+      final updateInfo = await _updates.next();
       if (updateInfo == null) return;
 
       BuildContext? context = navigatorKey.currentContext;

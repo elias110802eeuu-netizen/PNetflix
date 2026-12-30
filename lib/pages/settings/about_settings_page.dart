@@ -52,9 +52,7 @@ class _AboutSettingsPageState extends State<AboutSettingsPage> {
   Future<void> _checkForUpdates() async {
     setState(() => _isCheckingForUpdates = true);
     try {
-      final updateInfo = await AppUpdaterService().checkForUpdates(
-        ignoreDismissed: true,
-      );
+      final updateInfo = await AppUpdaterService().checkForUpdates();
       if (!mounted) return;
       if (updateInfo != null) {
         showDialog(
@@ -71,7 +69,7 @@ class _AboutSettingsPageState extends State<AboutSettingsPage> {
         );
       }
     } on UpdateAccessException {
-      if (mounted) await _editAccessKey(failed: true);
+      if (mounted) await _askAccessKey();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -87,10 +85,10 @@ class _AboutSettingsPageState extends State<AboutSettingsPage> {
     }
   }
 
-  Future<void> _editAccessKey({bool failed = false}) async {
+  Future<void> _askAccessKey() async {
     final value = await showDialog<String>(
       context: context,
-      builder: (_) => _AccessKeyDialog(failed: failed),
+      builder: (_) => const _AccessKeyDialog(),
     );
     if (value == null) return;
     await AppUpdaterService.setAccessKey(value);
@@ -122,7 +120,7 @@ class _AboutSettingsPageState extends State<AboutSettingsPage> {
         children: [
           const _BrandHeader(),
           SizedBox(height: context.rem(AppRem.md)),
-          if (AppUpdaterService.canUpdate) ...[
+          if (AppUpdaterService.canUpdate)
             _UpdatesRow(
               isChecking: _isCheckingForUpdates,
               autoCheckEnabled: _autoCheckEnabled,
@@ -132,15 +130,6 @@ class _AboutSettingsPageState extends State<AboutSettingsPage> {
                 AppUpdaterService.setAutoCheckEnabled(value);
               },
             ),
-            TextButton.icon(
-              onPressed: _editAccessKey,
-              icon: Icon(
-                Icons.key_rounded,
-                size: context.rem(AppRem.iconSm),
-              ),
-              label: Text(l10n.updateKeyTitle),
-            ),
-          ],
           SizedBox(height: context.rem(AppRem.lg)),
           if (AppInfo.isPrerelease) ...[
             const _TestingNotice(),
@@ -186,9 +175,7 @@ class _AboutSettingsPageState extends State<AboutSettingsPage> {
 /// Asks for the key that reads a private repository. Starts empty even when
 /// one is saved: it is never shown back.
 class _AccessKeyDialog extends StatefulWidget {
-  final bool failed;
-
-  const _AccessKeyDialog({required this.failed});
+  const _AccessKeyDialog();
 
   @override
   State<_AccessKeyDialog> createState() => _AccessKeyDialogState();
@@ -214,7 +201,7 @@ class _AccessKeyDialogState extends State<_AccessKeyDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(widget.failed ? l10n.updateKeyFailed : l10n.updateKeyBody),
+            Text(l10n.updateKeyFailed),
             SizedBox(height: context.rem(AppRem.md)),
             TextField(
               controller: _controller,

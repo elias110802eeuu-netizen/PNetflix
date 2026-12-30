@@ -5,6 +5,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-30
+
+### Fixed
+
+- **The update notice shows every time the app is opened** while there is a
+  newer version, on iPhone too. It only looked on a cold start, and closing it
+  once hid that version for good.
+
 ## [2.0.2] - 2026-12-30
 
 ### Added

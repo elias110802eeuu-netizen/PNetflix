@@ -1225,6 +1225,6 @@
   "playerUpscaleOff": "Desligado",
   "playerUpscaleHint": "Suaviza o grão e os blocos e dá nitidez. Se o filme andar aos soluços, escolha uma opção mais baixa ou desligue.",
   "updateKeyTitle": "Chave de atualizações",
-  "updateKeyBody": "Cole a sua chave do GitHub só de leitura. Fica neste dispositivo. Guarde vazia para a apagar.",
-  "updateKeyFailed": "Não foi possível ler as atualizações. Cole uma chave do GitHub só de leitura que possa ver o repositório."
+  "updateKeyFailed": "Não foi possível ler as atualizações. Cole uma chave do GitHub só de leitura que possa ver o repositório.",
+  "updateIosNote": "No iPhone, {app} atualiza-se a partir do computador. Isto abre a página de transferência."
 }

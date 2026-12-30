@@ -1225,6 +1225,6 @@
   "playerUpscaleOff": "Apagado",
   "playerUpscaleHint": "Suaviza el grano y el pixelado, y da nitidez. Si la película va a tirones, elige una opción más baja o apágalo.",
   "updateKeyTitle": "Clave de actualizaciones",
-  "updateKeyBody": "Pega tu clave de GitHub de solo lectura. Se queda en este dispositivo. Guárdala vacía para borrarla.",
-  "updateKeyFailed": "No se pudieron leer las actualizaciones. Pega una clave de GitHub de solo lectura que pueda ver el repositorio."
+  "updateKeyFailed": "No se pudieron leer las actualizaciones. Pega una clave de GitHub de solo lectura que pueda ver el repositorio.",
+  "updateIosNote": "En el iPhone, {app} se actualiza desde el ordenador. Esto abre la página de descarga."
 }
