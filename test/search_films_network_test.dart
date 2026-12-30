@@ -38,6 +38,15 @@ const _films = {
   'spiderman no way home': 'tt10872600',
   'Dune': 'tt1160419',
   'Oppenheimer': 'tt15398776',
+  // Letters and numbers that are part of the name
+  'Malcolm X': 'tt0104797',
+  'Project X': 'tt1636826',
+  'American History X': 'tt0120586',
+  'V for Vendetta': 'tt0434409',
+  'Blade Runner 2049': 'tt1856101',
+  'Apollo 13': 'tt0112384',
+  'Dune 2024': 'tt15239678',
+  'spider man': 'tt0145487',
 };
 
 const _series = {
@@ -99,6 +108,7 @@ const _numbered = {
 const _filmFirst = [
   'solo en casa 2', 'solo en casa', 'el padrino', 'mision imposible 3', //
   'indiana jones 3', 'origen', 'dune', 'batman', 'scream 4', 'titanic',
+  'free solo', 'malcolm x', 'shrek',
 ];
 const _seriesFirst = [
   'la casa de papel', 'breaking bad', 'juego de tronos', 'los simpson', //

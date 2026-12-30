@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../../services/metadata/bestsimilar_scraper.dart' show BSItem;
 import '../../services/theme/app_colors.dart';
 import '../common/hover_button.dart';
@@ -22,6 +23,9 @@ const _accent = Color(0xFFE50914);
 class SimilarCard extends StatelessWidget {
   final BSItem item;
 
+  /// The title in the viewer's language, where it is known.
+  final String? title;
+
   /// The card's width. The rail picks it from the layout (160 on desktop, 130
   /// on a phone) and the height follows from it, so the two cannot drift.
   final double width;
@@ -31,6 +35,7 @@ class SimilarCard extends StatelessWidget {
   const SimilarCard({
     super.key,
     required this.item,
+    this.title,
     required this.width,
     required this.onTap,
   });
@@ -50,7 +55,7 @@ class SimilarCard extends StatelessWidget {
     AppColors.dependOn(context);
     final subtitle = [
       if (item.year != null) '${item.year}',
-      if (item.genre != null) item.genre!.split(',').first.trim(),
+      if (item.genre != null) localizedGenre(context, item.genre!.split(',').first.trim()),
     ].join(' · ');
 
     return SizedBox(
@@ -131,7 +136,7 @@ class SimilarCard extends StatelessWidget {
             // card's title block is, and for the same reason: the box is sized
             // by the rail and cannot grow (#69).
             Text(
-              item.title,
+              title ?? item.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textScaler:

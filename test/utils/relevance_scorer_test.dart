@@ -5,20 +5,21 @@ void main() {
   group('RelevanceScorer', () {
     group('exact matches', () {
       test('exact match scores 10000', () {
-        expect(RelevanceScorer.score(title: 'Inception', query: 'Inception'), 10000);
+        expect(RelevanceScorer.score(title: 'Inception', query: 'Inception'), 20000);
       });
       test('exact match case insensitive', () {
-        expect(RelevanceScorer.score(title: 'INCEPTION', query: 'inception'), 10000);
+        expect(RelevanceScorer.score(title: 'INCEPTION', query: 'inception'), 20000);
       });
       test('exact match ignores leading articles', () {
-        expect(RelevanceScorer.score(title: 'The Matrix', query: 'Matrix'), 10000);
-        expect(RelevanceScorer.score(title: 'A Beautiful Mind', query: 'Beautiful Mind'), 10000);
-        expect(RelevanceScorer.score(title: 'An American Tail', query: 'American Tail'), 10000);
+        expect(RelevanceScorer.score(title: 'The Matrix', query: 'Matrix'), 20000);
+        expect(RelevanceScorer.score(title: 'A Beautiful Mind', query: 'Beautiful Mind'), 20000);
+        expect(RelevanceScorer.score(title: 'An American Tail', query: 'American Tail'), 20000);
       });
     });
     group('substring matches', () {
       test('substring match scores 5000', () {
-        expect(RelevanceScorer.score(title: 'Inception 2', query: 'Inception'), greaterThan(0));
+        expect(RelevanceScorer.score(title: 'Inception 2', query: 'Inception'),
+            inExclusiveRange(0, 20000));
       });
     });
     group('prefix matches', () {
@@ -28,12 +29,12 @@ void main() {
     });
     group('accents and scripts', () {
       test('an accent does not stop an exact match', () {
-        expect(RelevanceScorer.score(title: 'Amélie', query: 'amelie'), 10000);
-        expect(RelevanceScorer.score(title: 'Metropolis', query: 'Metrópolis'), 10000);
-        expect(RelevanceScorer.score(title: 'Ame\u0301lie', query: 'Amélie'), 10000);
+        expect(RelevanceScorer.score(title: 'Amélie', query: 'amelie'), 20000);
+        expect(RelevanceScorer.score(title: 'Metropolis', query: 'Metrópolis'), 20000);
+        expect(RelevanceScorer.score(title: 'Ame\u0301lie', query: 'Amélie'), 20000);
       });
       test('a title in another script is not emptied', () {
-        expect(RelevanceScorer.score(title: '千と千尋の神隠し', query: '千と千尋の神隠し'), 10000);
+        expect(RelevanceScorer.score(title: '千と千尋の神隠し', query: '千と千尋の神隠し'), 20000);
       });
     });
     group('rank', () {

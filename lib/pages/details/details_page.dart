@@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
 import '../../widgets/common/arrow_affordance.dart';
 import '../../models/details/credit.dart';
 import '../../widgets/common/hover_button.dart';
+import '../../widgets/common/translated_title.dart';
 import '../../widgets/details/credit_card.dart';
 import '../../widgets/details/similar_card.dart';
 
@@ -646,13 +647,23 @@ class _DetailsPageState extends State<DetailsPage>
     });
   }
 
+  /// The catalog's entry for each suggestion, which arrives as a bare English
+  /// title. Looked up once: its card needs the id for the translation, and
+  /// opening it needs the rest.
+  final Map<BSItem, Future<Movie?>> _similarMovies = {};
+
+  Future<Movie?> _resolveSimilar(BSItem item) => _similarMovies.putIfAbsent(
+        item,
+        () => MetadataService.findMovieByTitle(
+          title: item.title,
+          type: item.isTv ? 'series' : (_resolvedType ?? widget.movie.type),
+          year: item.year,
+          preferredBaseUrl: _resolvedBaseUrl ?? widget.movie.addonBaseUrl,
+        ),
+      );
+
   Future<void> _openSimilarItem(BSItem item) async {
-    final resolved = await MetadataService.findMovieByTitle(
-      title: item.title,
-      type: item.isTv ? 'series' : (_resolvedType ?? widget.movie.type),
-      year: item.year,
-      preferredBaseUrl: _resolvedBaseUrl ?? widget.movie.addonBaseUrl,
-    );
+    final resolved = await _resolveSimilar(item);
 
     if (resolved != null && mounted) {
       pushReplacementPage(context, DetailsPage(movie: resolved));
@@ -2117,10 +2128,31 @@ class _DetailsPageState extends State<DetailsPage>
                         SizedBox(width: context.rem(DetailsSpace.md)),
                     itemBuilder: (context, index) {
                       final item = _similarItems[index];
-                      return SimilarCard(
-                        item: item,
-                        width: cardWidth,
-                        onTap: () => _openSimilarItem(item),
+                      SimilarCard card(String? title) => SimilarCard(
+                            item: item,
+                            title: title,
+                            width: cardWidth,
+                            onTap: () => _openSimilarItem(item),
+                          );
+                      if (!TitleTranslations.isNeeded) return card(null);
+                      return FutureBuilder(
+                        future: _resolveSimilar(item),
+                        builder: (context, snapshot) {
+                          final movie = snapshot.data;
+                          // The search answers with its best guess; another
+                          // film's title would be worse than English.
+                          if (movie == null ||
+                              movie.name.toLowerCase() !=
+                                  item.title.toLowerCase()) {
+                            return card(null);
+                          }
+                          return TranslatedTitle(
+                            type: movie.type,
+                            id: movie.id,
+                            builder: (_, translation) =>
+                                card(translation?.name),
+                          );
+                        },
                       );
                     },
                   ),

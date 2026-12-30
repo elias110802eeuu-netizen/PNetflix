@@ -15,7 +15,11 @@ import '../../services/tv_type.dart';
 import '../../services/app_units.dart';
 
 class VideoPlayerSettingsPage extends StatefulWidget {
-  const VideoPlayerSettingsPage({super.key});
+  /// The decoders, the buffer and the rest of the machinery, instead of what
+  /// a viewer chooses: quality and subtitles.
+  final bool isEngine;
+
+  const VideoPlayerSettingsPage({super.key, this.isEngine = false});
 
   @override
   State<VideoPlayerSettingsPage> createState() =>
@@ -63,15 +67,18 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
               onPressed: () => Navigator.pop(context),
             ),
             title: Text(
-              l10n.videoPlayerSettingsTitle,
+              widget.isEngine
+                  ? l10n.settingsVideoEngine
+                  : l10n.settingsVideoSubs,
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.headline),
             ),
             actions: [
-              IconButton(
-                tooltip: l10n.videoResetTooltip,
-                icon: Icon(Icons.restart_alt_rounded, size: context.rem(AppRem.iconMd)),
-                onPressed: () => _confirmResetToDefaults(palette),
-              ),
+              if (widget.isEngine)
+                IconButton(
+                  tooltip: l10n.videoResetTooltip,
+                  icon: Icon(Icons.restart_alt_rounded, size: context.rem(AppRem.iconMd)),
+                  onPressed: () => _confirmResetToDefaults(palette),
+                ),
               SizedBox(width: context.rem(AppRem.sm)),
             ],
           ),
@@ -80,71 +87,42 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
               maxContentWidth: 820,
               bottomPadding: 32 + bottomInset,
               children: [
-                // ── Device & Platform Status Card ──
-                _buildDeviceStatusCard(palette),
-
-                SizedBox(height: context.rem(AppRem.lg)),
-
-                // ── Section 1: Video Quality (data-usage tier) ──
-                _buildSectionHeader(l10n.videoSectionQuality),
-                SizedBox(height: context.rem(AppRem.ms)),
-                _buildVideoQualityCard(palette),
-
-                SizedBox(height: context.rem(AppRem.lg)),
-
-                // ── Section 2: Video Decoders & Hardware Acceleration ──
-                _buildSectionHeader(l10n.videoSectionDecoders),
-                SizedBox(height: context.rem(AppRem.ms)),
-                _buildDecodersCard(palette),
-
-                SizedBox(height: context.rem(AppRem.lg)),
-
-                // ── Section 3: Engine Performance & Fast Decode (AnymeX) ──
-                _buildSectionHeader(l10n.videoSectionOptimizations),
-                SizedBox(height: context.rem(AppRem.ms)),
-                _buildPerformanceOptimizationCard(palette),
-
-                SizedBox(height: context.rem(AppRem.lg)),
-
-                // ── Section 4: Buffer Cushion & Anti-Desync Engine ──
-                _buildSectionHeader(l10n.videoSectionBuffer),
-                SizedBox(height: context.rem(AppRem.ms)),
-                _buildBufferCushionCard(palette),
-
-                SizedBox(height: context.rem(AppRem.lg)),
-
-                // ── Section 5: Network Continuity & Auto-Reconnect ──
-                _buildSectionHeader(l10n.videoSectionNetwork),
-                SizedBox(height: context.rem(AppRem.ms)),
-                _buildNetworkReconnectCard(palette),
-
-                SizedBox(height: context.rem(AppRem.lg)),
-
-                // ── Section 6: A/V Master Clock & Sync Calibration ──
-                _buildSectionHeader(l10n.videoSectionClock),
-                SizedBox(height: context.rem(AppRem.ms)),
-                _buildAudioSyncCard(palette),
-
-                SizedBox(height: context.rem(AppRem.lg)),
-
-                // ── Section 7: Language (audio and subtitles follow the device) ──
-                _buildSectionHeader(l10n.videoSectionLanguage),
-                SizedBox(height: context.rem(AppRem.ms)),
-                _buildLanguageCard(palette),
-
-                SizedBox(height: context.rem(AppRem.lg)),
-
-                // ── Section 8: Subtitle Appearance & libass Styling ──
-                _buildSectionHeader(l10n.videoSectionSubtitles),
-                SizedBox(height: context.rem(AppRem.ms)),
-                _buildSubtitleAppearanceCard(palette),
-
-                SizedBox(height: context.rem(AppRem.xl)),
-
-                // ── Reset to Defaults ──
-                _buildResetButton(palette),
-
-                SizedBox(height: context.rem(AppRem.md)),
+                if (!widget.isEngine) ...[
+                  _buildSectionHeader(l10n.videoSectionQuality),
+                  SizedBox(height: context.rem(AppRem.ms)),
+                  _buildVideoQualityCard(palette),
+                  SizedBox(height: context.rem(AppRem.lg)),
+                  _buildSectionHeader(l10n.videoSectionBuffer),
+                  SizedBox(height: context.rem(AppRem.ms)),
+                  _buildBufferCushionCard(palette),
+                  SizedBox(height: context.rem(AppRem.lg)),
+                  _buildSectionHeader(l10n.videoSectionSubtitles),
+                  SizedBox(height: context.rem(AppRem.ms)),
+                  _buildAutoSubtitlesCard(palette),
+                  SizedBox(height: context.rem(AppRem.ms)),
+                  _buildSubtitleAppearanceCard(palette),
+                  SizedBox(height: context.rem(AppRem.lg)),
+                ] else ...[
+                  _buildDeviceStatusCard(palette),
+                  SizedBox(height: context.rem(AppRem.lg)),
+                  _buildSectionHeader(l10n.videoSectionDecoders),
+                  SizedBox(height: context.rem(AppRem.ms)),
+                  _buildDecodersCard(palette),
+                  SizedBox(height: context.rem(AppRem.lg)),
+                  _buildSectionHeader(l10n.videoSectionOptimizations),
+                  SizedBox(height: context.rem(AppRem.ms)),
+                  _buildPerformanceOptimizationCard(palette),
+                  SizedBox(height: context.rem(AppRem.lg)),
+                  _buildSectionHeader(l10n.videoSectionNetwork),
+                  SizedBox(height: context.rem(AppRem.ms)),
+                  _buildNetworkReconnectCard(palette),
+                  SizedBox(height: context.rem(AppRem.lg)),
+                  _buildSectionHeader(l10n.videoSectionClock),
+                  SizedBox(height: context.rem(AppRem.ms)),
+                  _buildAudioSyncCard(palette),
+                  SizedBox(height: context.rem(AppRem.lg)),
+                  _buildResetButton(palette),
+                ],
               ],
             ),
           ),
@@ -509,43 +487,46 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Quick Toggle: Force Software Decoding (Anti-Desync)
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            secondary: Container(
-              padding: EdgeInsets.all(context.rem(AppRem.sm)),
-              decoration: BoxDecoration(
-                color: isForceSoftware
-                    ? const Color(0xFFF59E0B).withValues(alpha: 0.15)
-                    : AppColors.inkAlpha(0.05),
-                borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              secondary: Container(
+                padding: EdgeInsets.all(context.rem(AppRem.sm)),
+                decoration: BoxDecoration(
+                  color: isForceSoftware
+                      ? const Color(0xFFF59E0B).withValues(alpha: 0.15)
+                      : AppColors.inkAlpha(0.05),
+                  borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
+                ),
+                child: Icon(
+                  Icons.memory_rounded,
+                  color: isForceSoftware
+                      ? const Color(0xFFF59E0B)
+                      : AppColors.inkSubtle,
+                  size: context.rem(AppRem.icon),
+                ),
               ),
-              child: Icon(
-                Icons.memory_rounded,
-                color: isForceSoftware
-                    ? const Color(0xFFF59E0B)
-                    : AppColors.inkSubtle,
-                size: context.rem(AppRem.icon),
+              title: Text(
+                l10n.videoSoftwareSafeTitle,
+                style: TextStyle(
+                  fontSize: AppType.bodyPlus,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
               ),
+              subtitle: Text(
+                l10n.videoSoftwareSafeBody,
+                style: TextStyle(
+                  fontSize: AppType.caption,
+                  color: AppColors.inkAlpha(0.5),
+                  height: 1.3, // ratio: a line height, not a size
+                ),
+              ),
+              value: isForceSoftware,
+              activeThumbColor: const Color(0xFFF59E0B),
+              onChanged: (val) => PlayerSettings.setForceSoftwareDecoding(val),
             ),
-            title: Text(
-              l10n.videoSoftwareSafeTitle,
-              style: TextStyle(
-                fontSize: AppType.bodyPlus,
-                fontWeight: FontWeight.w700,
-                color: AppColors.ink,
-              ),
-            ),
-            subtitle: Text(
-              l10n.videoSoftwareSafeBody,
-              style: TextStyle(
-                fontSize: AppType.caption,
-                color: AppColors.inkAlpha(0.5),
-                height: 1.3, // ratio: a line height, not a size
-              ),
-            ),
-            value: isForceSoftware,
-            activeThumbColor: const Color(0xFFF59E0B),
-            onChanged: (val) => PlayerSettings.setForceSoftwareDecoding(val),
           ),
 
           SizedBox(height: context.rem(0.875)),
@@ -676,39 +657,42 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // 1. Fast Video Decoding
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            secondary: Container(
-              padding: EdgeInsets.all(context.rem(AppRem.sm)),
-              decoration: BoxDecoration(
-                color: palette.primaryColor.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              secondary: Container(
+                padding: EdgeInsets.all(context.rem(AppRem.sm)),
+                decoration: BoxDecoration(
+                  color: palette.primaryColor.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
+                ),
+                child: Icon(
+                  Icons.flash_on_rounded,
+                  color: palette.primaryColor,
+                  size: context.rem(AppRem.icon),
+                ),
               ),
-              child: Icon(
-                Icons.flash_on_rounded,
-                color: palette.primaryColor,
-                size: context.rem(AppRem.icon),
+              title: Text(
+                l10n.videoFastDecodeTitle,
+                style: TextStyle(
+                  fontSize: AppType.bodyPlus,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
               ),
+              subtitle: Text(
+                l10n.videoFastDecodeBody,
+                style: TextStyle(
+                  fontSize: AppType.caption,
+                  color: AppColors.inkAlpha(0.5),
+                  height: 1.3, // ratio: a line height, not a size
+                ),
+              ),
+              value: PlayerSettings.enableFastDecode.value,
+              activeThumbColor: palette.primaryColor,
+              onChanged: (val) => PlayerSettings.setEnableFastDecode(val),
             ),
-            title: Text(
-              l10n.videoFastDecodeTitle,
-              style: TextStyle(
-                fontSize: AppType.bodyPlus,
-                fontWeight: FontWeight.w700,
-                color: AppColors.ink,
-              ),
-            ),
-            subtitle: Text(
-              l10n.videoFastDecodeBody,
-              style: TextStyle(
-                fontSize: AppType.caption,
-                color: AppColors.inkAlpha(0.5),
-                height: 1.3, // ratio: a line height, not a size
-              ),
-            ),
-            value: PlayerSettings.enableFastDecode.value,
-            activeThumbColor: palette.primaryColor,
-            onChanged: (val) => PlayerSettings.setEnableFastDecode(val),
           ),
 
           SizedBox(height: context.rem(AppRem.ms)),
@@ -882,39 +866,42 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
           SizedBox(height: context.rem(AppRem.ms)),
 
           // 4. Disk Stream Cache
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            secondary: Container(
-              padding: EdgeInsets.all(context.rem(AppRem.sm)),
-              decoration: BoxDecoration(
-                color: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              secondary: Container(
+                padding: EdgeInsets.all(context.rem(AppRem.sm)),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
+                ),
+                child: Icon(
+                  Icons.disc_full_rounded,
+                  color: const Color(0xFF8B5CF6),
+                  size: context.rem(AppRem.icon),
+                ),
               ),
-              child: Icon(
-                Icons.disc_full_rounded,
-                color: const Color(0xFF8B5CF6),
-                size: context.rem(AppRem.icon),
+              title: Text(
+                l10n.videoDiskCacheTitle,
+                style: TextStyle(
+                  fontSize: AppType.bodyPlus,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
               ),
+              subtitle: Text(
+                l10n.videoDiskCacheBody,
+                style: TextStyle(
+                  fontSize: AppType.caption,
+                  color: AppColors.inkAlpha(0.5),
+                  height: 1.3, // ratio: a line height, not a size
+                ),
+              ),
+              value: PlayerSettings.enableDiskCache.value,
+              activeThumbColor: const Color(0xFF8B5CF6),
+              onChanged: (val) => PlayerSettings.setEnableDiskCache(val),
             ),
-            title: Text(
-              l10n.videoDiskCacheTitle,
-              style: TextStyle(
-                fontSize: AppType.bodyPlus,
-                fontWeight: FontWeight.w700,
-                color: AppColors.ink,
-              ),
-            ),
-            subtitle: Text(
-              l10n.videoDiskCacheBody,
-              style: TextStyle(
-                fontSize: AppType.caption,
-                color: AppColors.inkAlpha(0.5),
-                height: 1.3, // ratio: a line height, not a size
-              ),
-            ),
-            value: PlayerSettings.enableDiskCache.value,
-            activeThumbColor: const Color(0xFF8B5CF6),
-            onChanged: (val) => PlayerSettings.setEnableDiskCache(val),
           ),
         ],
       ),
@@ -977,7 +964,13 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
           SizedBox(height: context.rem(AppRem.md)),
 
           // Buffer Presets
-          ...BufferResiliencePreset.values.map((preset) {
+          // Milliseconds and packets are nobody's choice to make; whoever
+          // already made it keeps it.
+          ...BufferResiliencePreset.values
+              .where((preset) =>
+                  preset != BufferResiliencePreset.custom ||
+                  preset == currentBuffer)
+              .map((preset) {
             final isSelected = currentBuffer == preset;
 
             return Padding(
@@ -1040,9 +1033,7 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
                                       ),
                                     ),
                                     if (preset ==
-                                            BufferResiliencePreset
-                                                .highResilience &&
-                                        Platform.isAndroid)
+                                        BufferResiliencePreset.highResilience)
                                       Container(
                                         padding: EdgeInsets.symmetric(
                                           horizontal: context.rem(AppRem.snug),
@@ -1188,39 +1179,42 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            secondary: Container(
-              padding: EdgeInsets.all(context.rem(AppRem.sm)),
-              decoration: BoxDecoration(
-                color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              secondary: Container(
+                padding: EdgeInsets.all(context.rem(AppRem.sm)),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
+                ),
+                child: Icon(
+                  Icons.sync_problem_rounded,
+                  color: const Color(0xFF10B981),
+                  size: context.rem(AppRem.icon),
+                ),
               ),
-              child: Icon(
-                Icons.sync_problem_rounded,
-                color: const Color(0xFF10B981),
-                size: context.rem(AppRem.icon),
+              title: Text(
+                l10n.videoReconnectTitle,
+                style: TextStyle(
+                  fontSize: AppType.bodyPlus,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
               ),
+              subtitle: Text(
+                l10n.videoReconnectBody,
+                style: TextStyle(
+                  fontSize: AppType.caption,
+                  color: AppColors.inkAlpha(0.5),
+                  height: 1.3, // ratio: a line height, not a size
+                ),
+              ),
+              value: PlayerSettings.enableNetworkReconnect.value,
+              activeThumbColor: const Color(0xFF10B981),
+              onChanged: (val) => PlayerSettings.setEnableNetworkReconnect(val),
             ),
-            title: Text(
-              l10n.videoReconnectTitle,
-              style: TextStyle(
-                fontSize: AppType.bodyPlus,
-                fontWeight: FontWeight.w700,
-                color: AppColors.ink,
-              ),
-            ),
-            subtitle: Text(
-              l10n.videoReconnectBody,
-              style: TextStyle(
-                fontSize: AppType.caption,
-                color: AppColors.inkAlpha(0.5),
-                height: 1.3, // ratio: a line height, not a size
-              ),
-            ),
-            value: PlayerSettings.enableNetworkReconnect.value,
-            activeThumbColor: const Color(0xFF10B981),
-            onChanged: (val) => PlayerSettings.setEnableNetworkReconnect(val),
           ),
           if (PlayerSettings.enableNetworkReconnect.value) ...[
             SizedBox(height: context.rem(AppRem.ms)),
@@ -1274,7 +1268,7 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
 
   /// Audio and subtitles in the viewer's own language: the card says what the
   /// app does by default and offers the one switch that has an opposite.
-  Widget _buildLanguageCard(AppThemePalette palette) {
+  Widget _buildAutoSubtitlesCard(AppThemePalette palette) {
     final l10n = context.l10n;
     return Container(
       padding: EdgeInsets.all(context.rem(AppRem.md)),
@@ -1286,50 +1280,42 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.videoLanguageIntro,
-            style: TextStyle(
-              fontSize: AppType.caption,
-              color: AppColors.inkAlpha(0.5),
-              height: 1.3, // ratio: a line height, not a size
-            ),
-          ),
-          SizedBox(height: context.rem(AppRem.sm)),
-          Divider(color: AppColors.inkAlpha(0.06), height: 1), // px: a hairline, not a layout size
-          SizedBox(height: context.rem(AppRem.sm)),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            secondary: Container(
-              padding: EdgeInsets.all(context.rem(AppRem.sm)),
-              decoration: BoxDecoration(
-                color: palette.primaryColor.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              secondary: Container(
+                padding: EdgeInsets.all(context.rem(AppRem.sm)),
+                decoration: BoxDecoration(
+                  color: palette.primaryColor.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
+                ),
+                child: Icon(
+                  Icons.closed_caption_rounded,
+                  color: palette.primaryColor,
+                  size: context.rem(AppRem.icon),
+                ),
               ),
-              child: Icon(
-                Icons.closed_caption_rounded,
-                color: palette.primaryColor,
-                size: context.rem(AppRem.icon),
+              title: Text(
+                l10n.videoAutoSubtitlesTitle,
+                style: TextStyle(
+                  fontSize: AppType.bodyPlus,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
               ),
-            ),
-            title: Text(
-              l10n.videoAutoSubtitlesTitle,
-              style: TextStyle(
-                fontSize: AppType.bodyPlus,
-                fontWeight: FontWeight.w700,
-                color: AppColors.ink,
+              subtitle: Text(
+                l10n.videoAutoSubtitlesBody,
+                style: TextStyle(
+                  fontSize: AppType.caption,
+                  color: AppColors.inkAlpha(0.5),
+                  height: 1.3, // ratio: a line height, not a size
+                ),
               ),
+              value: PlayerSettings.autoSubtitles.value,
+              activeThumbColor: palette.primaryColor,
+              onChanged: (val) => PlayerSettings.setAutoSubtitles(val),
             ),
-            subtitle: Text(
-              l10n.videoAutoSubtitlesBody,
-              style: TextStyle(
-                fontSize: AppType.caption,
-                color: AppColors.inkAlpha(0.5),
-                height: 1.3, // ratio: a line height, not a size
-              ),
-            ),
-            value: PlayerSettings.autoSubtitles.value,
-            activeThumbColor: palette.primaryColor,
-            onChanged: (val) => PlayerSettings.setAutoSubtitles(val),
           ),
         ],
       ),
@@ -1348,125 +1334,9 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            secondary: Container(
-              padding: EdgeInsets.all(context.rem(AppRem.sm)),
-              decoration: BoxDecoration(
-                color: palette.primaryColor.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
-              ),
-              child: Icon(
-                Icons.lock_clock_rounded,
-                color: palette.primaryColor,
-                size: context.rem(AppRem.icon),
-              ),
-            ),
-            title: Text(
-              l10n.videoResyncTitle,
-              style: TextStyle(
-                fontSize: AppType.bodyPlus,
-                fontWeight: FontWeight.w700,
-                color: AppColors.ink,
-              ),
-            ),
-            subtitle: Text(
-              l10n.videoResyncBody,
-              style: TextStyle(
-                fontSize: AppType.caption,
-                color: AppColors.inkAlpha(0.5),
-                height: 1.3, // ratio: a line height, not a size
-              ),
-            ),
-            value: PlayerSettings.autoResyncOnStall.value,
-            activeThumbColor: palette.primaryColor,
-            onChanged: (val) => PlayerSettings.setAutoResyncOnStall(val),
-          ),
-
-          SizedBox(height: context.rem(AppRem.sm)),
-          Divider(color: AppColors.inkAlpha(0.06), height: 1), // px: a hairline, not a layout size
-          SizedBox(height: context.rem(AppRem.sm)),
-
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            secondary: Container(
-              padding: EdgeInsets.all(context.rem(AppRem.sm)),
-              decoration: BoxDecoration(
-                color: AppColors.accent.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
-              ),
-              child: Icon(
-                Icons.graphic_eq_rounded,
-                color: AppColors.accent,
-                size: context.rem(AppRem.icon),
-              ),
-            ),
-            title: Text(
-              l10n.videoAudioClockTitle,
-              style: TextStyle(
-                fontSize: AppType.bodyPlus,
-                fontWeight: FontWeight.w700,
-                color: AppColors.ink,
-              ),
-            ),
-            subtitle: Text(
-              l10n.videoAudioClockBody,
-              style: TextStyle(
-                fontSize: AppType.caption,
-                color: AppColors.inkAlpha(0.5),
-                height: 1.3, // ratio: a line height, not a size
-              ),
-            ),
-            value: PlayerSettings.hardwareAudioClock.value,
-            activeThumbColor: AppColors.accent,
-            onChanged: (val) => PlayerSettings.setHardwareAudioClock(val),
-          ),
-
-          SizedBox(height: context.rem(AppRem.sm)),
-          Divider(color: AppColors.inkAlpha(0.06), height: 1), // px: a hairline, not a layout size
-          SizedBox(height: context.rem(AppRem.sm)),
-
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            secondary: Container(
-              padding: EdgeInsets.all(context.rem(AppRem.sm)),
-              decoration: BoxDecoration(
-                color: AppColors.inkAlpha(0.06),
-                borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
-              ),
-              child: Icon(
-                Icons.bolt_rounded,
-                color: AppColors.inkMuted,
-                size: context.rem(AppRem.icon),
-              ),
-            ),
-            title: Text(
-              l10n.videoLowLatencyTitle,
-              style: TextStyle(
-                fontSize: AppType.bodyPlus,
-                fontWeight: FontWeight.w700,
-                color: AppColors.ink,
-              ),
-            ),
-            subtitle: Text(
-              l10n.videoLowLatencyBody,
-              style: TextStyle(
-                fontSize: AppType.caption,
-                color: AppColors.inkAlpha(0.5),
-                height: 1.3, // ratio: a line height, not a size
-              ),
-            ),
-            value: PlayerSettings.lowLatency.value,
-            activeThumbColor: palette.primaryColor,
-            onChanged: (val) => PlayerSettings.setLowLatency(val),
-          ),
-
-          if (Platform.isAndroid) ...[
-            SizedBox(height: context.rem(AppRem.sm)),
-            Divider(color: AppColors.inkAlpha(0.06), height: 1), // px: a hairline, not a layout size
-            SizedBox(height: context.rem(AppRem.sm)),
-
-            SwitchListTile.adaptive(
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
               secondary: Container(
                 padding: EdgeInsets.all(context.rem(AppRem.sm)),
@@ -1475,13 +1345,13 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
                   borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
                 ),
                 child: Icon(
-                  Icons.layers_rounded,
+                  Icons.lock_clock_rounded,
                   color: palette.primaryColor,
                   size: context.rem(AppRem.icon),
                 ),
               ),
               title: Text(
-                l10n.videoSurfaceTitle,
+                l10n.videoResyncTitle,
                 style: TextStyle(
                   fontSize: AppType.bodyPlus,
                   fontWeight: FontWeight.w700,
@@ -1489,16 +1359,144 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
                 ),
               ),
               subtitle: Text(
-                l10n.videoSurfaceBody,
+                l10n.videoResyncBody,
                 style: TextStyle(
                   fontSize: AppType.caption,
                   color: AppColors.inkAlpha(0.5),
                   height: 1.3, // ratio: a line height, not a size
                 ),
               ),
-              value: PlayerSettings.enableSurfaceProducer.value,
+              value: PlayerSettings.autoResyncOnStall.value,
               activeThumbColor: palette.primaryColor,
-              onChanged: (val) => PlayerSettings.setEnableSurfaceProducer(val),
+              onChanged: (val) => PlayerSettings.setAutoResyncOnStall(val),
+            ),
+          ),
+
+          SizedBox(height: context.rem(AppRem.sm)),
+          Divider(color: AppColors.inkAlpha(0.06), height: 1), // px: a hairline, not a layout size
+          SizedBox(height: context.rem(AppRem.sm)),
+
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              secondary: Container(
+                padding: EdgeInsets.all(context.rem(AppRem.sm)),
+                decoration: BoxDecoration(
+                  color: AppColors.accent.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
+                ),
+                child: Icon(
+                  Icons.graphic_eq_rounded,
+                  color: AppColors.accent,
+                  size: context.rem(AppRem.icon),
+                ),
+              ),
+              title: Text(
+                l10n.videoAudioClockTitle,
+                style: TextStyle(
+                  fontSize: AppType.bodyPlus,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
+              ),
+              subtitle: Text(
+                l10n.videoAudioClockBody,
+                style: TextStyle(
+                  fontSize: AppType.caption,
+                  color: AppColors.inkAlpha(0.5),
+                  height: 1.3, // ratio: a line height, not a size
+                ),
+              ),
+              value: PlayerSettings.hardwareAudioClock.value,
+              activeThumbColor: AppColors.accent,
+              onChanged: (val) => PlayerSettings.setHardwareAudioClock(val),
+            ),
+          ),
+
+          SizedBox(height: context.rem(AppRem.sm)),
+          Divider(color: AppColors.inkAlpha(0.06), height: 1), // px: a hairline, not a layout size
+          SizedBox(height: context.rem(AppRem.sm)),
+
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              secondary: Container(
+                padding: EdgeInsets.all(context.rem(AppRem.sm)),
+                decoration: BoxDecoration(
+                  color: AppColors.inkAlpha(0.06),
+                  borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
+                ),
+                child: Icon(
+                  Icons.bolt_rounded,
+                  color: AppColors.inkMuted,
+                  size: context.rem(AppRem.icon),
+                ),
+              ),
+              title: Text(
+                l10n.videoLowLatencyTitle,
+                style: TextStyle(
+                  fontSize: AppType.bodyPlus,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
+              ),
+              subtitle: Text(
+                l10n.videoLowLatencyBody,
+                style: TextStyle(
+                  fontSize: AppType.caption,
+                  color: AppColors.inkAlpha(0.5),
+                  height: 1.3, // ratio: a line height, not a size
+                ),
+              ),
+              value: PlayerSettings.lowLatency.value,
+              activeThumbColor: palette.primaryColor,
+              onChanged: (val) => PlayerSettings.setLowLatency(val),
+            ),
+          ),
+
+          if (Platform.isAndroid) ...[
+            SizedBox(height: context.rem(AppRem.sm)),
+            Divider(color: AppColors.inkAlpha(0.06), height: 1), // px: a hairline, not a layout size
+            SizedBox(height: context.rem(AppRem.sm)),
+
+            Material(
+            type: MaterialType.transparency,
+              child: SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                secondary: Container(
+                  padding: EdgeInsets.all(context.rem(AppRem.sm)),
+                  decoration: BoxDecoration(
+                    color: palette.primaryColor.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
+                  ),
+                  child: Icon(
+                    Icons.layers_rounded,
+                    color: palette.primaryColor,
+                    size: context.rem(AppRem.icon),
+                  ),
+                ),
+                title: Text(
+                  l10n.videoSurfaceTitle,
+                  style: TextStyle(
+                    fontSize: AppType.bodyPlus,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
+                subtitle: Text(
+                  l10n.videoSurfaceBody,
+                  style: TextStyle(
+                    fontSize: AppType.caption,
+                    color: AppColors.inkAlpha(0.5),
+                    height: 1.3, // ratio: a line height, not a size
+                  ),
+                ),
+                value: PlayerSettings.enableSurfaceProducer.value,
+                activeThumbColor: palette.primaryColor,
+                onChanged: (val) => PlayerSettings.setEnableSurfaceProducer(val),
+              ),
             ),
           ],
         ],

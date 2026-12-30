@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -22,11 +23,12 @@ class PlayerBrightness {
   /// the app does not control the screen.
   double? _screenBefore;
   bool _isChanged = false;
+  bool _isDisposed = false;
 
   Future<void> start() async {
     try {
       final now = await _channel.invokeMethod<double>('get');
-      if (now == null || now < 0) return;
+      if (_isDisposed || now == null || now < 0) return;
       _screenBefore = now;
       if (!_isChanged) level.value = now.clamp(min, 1);
     } on MissingPluginException {
@@ -46,7 +48,10 @@ class PlayerBrightness {
   /// iPhone would keep the player's brightness everywhere else.
   void release() {
     final before = _screenBefore;
-    if (_isChanged && before != null) _setScreen(before);
+    if (!_isChanged || before == null) return;
+    // Android sets the window's brightness, not the phone's. A negative value
+    // lets go of it, which also gives automatic brightness back.
+    _setScreen(defaultTargetPlatform == TargetPlatform.android ? -1 : before);
   }
 
   /// Takes it again after [release].
@@ -56,6 +61,7 @@ class PlayerBrightness {
 
   void dispose() {
     release();
+    _isDisposed = true;
     level.dispose();
   }
 

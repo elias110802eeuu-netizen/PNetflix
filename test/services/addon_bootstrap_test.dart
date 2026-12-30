@@ -95,6 +95,10 @@ void main() {
     Future<void> settle() => Future.delayed(const Duration(milliseconds: 300));
 
     await manager.initialize();
+    // As long as it takes: a busy machine needs more than a fixed wait.
+    for (var i = 0; i < 100 && ids().length < 2; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
     await settle();
     expect(ids(), ['main', 'starter']);
 

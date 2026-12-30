@@ -147,6 +147,7 @@ void main() {
       expect(source('Film 1080p Castellano').statedAudio(),
           ['spanish_castilian']);
       expect(source('Film 1080p').statedAudio(), isEmpty);
+      expect(source('Film 1080p\nSubs: English').statedAudio(), isEmpty);
       expect(source('Film 1080p English').statedAudio(), ['english']);
     });
 

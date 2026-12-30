@@ -10,6 +10,9 @@ import 'package:playtorriomov/models/movie/video.dart';
 import 'package:playtorriomov/models/stream/stream_model.dart';
 import 'package:playtorriomov/pages/anime/anime_details_page.dart';
 import 'package:playtorriomov/pages/settings/about_settings_page.dart';
+import 'package:playtorriomov/pages/settings/advanced_settings_page.dart';
+import 'package:playtorriomov/pages/settings/language_settings_page.dart';
+import 'package:playtorriomov/pages/settings/privacy_settings_page.dart';
 import 'package:playtorriomov/pages/settings/addons_settings_page.dart';
 import 'package:playtorriomov/pages/settings/backup_settings_page.dart';
 import 'package:playtorriomov/pages/settings/debrid_settings_page.dart';
@@ -722,6 +725,11 @@ void main() {
     ('connect', const SyncSettingsPage()),
     ('debrid', const DebridSettingsPage()),
     ('video player', const VideoPlayerSettingsPage()),
+    ('video engine', const VideoPlayerSettingsPage(isEngine: true)),
+    ('cloud backup', const BackupSettingsPage(isCloud: true)),
+    ('advanced', const AdvancedSettingsPage()),
+    ('privacy', const PrivacySettingsPage()),
+    ('language', const LanguageSettingsPage()),
     ('live tv', const LiveTvSettingsPage()),
   ]) {
     testWidgets(

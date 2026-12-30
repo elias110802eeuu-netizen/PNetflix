@@ -68,6 +68,19 @@ void main() {
       expect(ReleaseAlerts.ready.value, isEmpty);
     });
 
+    test('turned off, nothing is said to be missing, and it stays off',
+        () async {
+      addons = {'a': false};
+      await ReleaseAlerts.update(titles);
+      await ReleaseAlerts.setScope(AlertScope.off);
+      expect(ReleaseAlerts.waiting.value, isEmpty);
+
+      ReleaseAlerts.resetForTest();
+      await ReleaseAlerts.initialize();
+      expect(ReleaseAlerts.scope.value, AlertScope.off);
+      expect(ReleaseAlerts.waiting.value, isEmpty);
+    });
+
     test('the history survives being stored', () {
       final stored = ReadyTitle.fromJson(
         ReadyTitle(_movie('x', year: '2026'), now).toJson(),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playtorriomov/services/player/player_brightness.dart';
@@ -25,7 +26,35 @@ void main() {
     const channel = MethodChannel('com.pnetflix.app/brightness');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.iOS);
+    tearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      messenger.setMockMethodCallHandler(channel, null);
+    });
+
+    test('Android gets its automatic brightness back, not a number', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final sent = <double>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'get') return 0.4;
+        sent.add(call.arguments as double);
+        return null;
+      });
+      final brightness = PlayerBrightness();
+      await brightness.start();
+      brightness.set(0.7);
+      brightness.release();
+      await pumpEventQueue();
+      expect(sent, [0.7, -1]);
+    });
+
+    test('leaving before the screen answers is harmless', () async {
+      messenger.setMockMethodCallHandler(channel, (_) async => 0.4);
+      final brightness = PlayerBrightness();
+      final started = brightness.start();
+      brightness.dispose();
+      await started;
+    });
 
     test('drives the screen, lifts the picture past it, and gives it back',
         () async {

@@ -129,28 +129,6 @@ class _AboutSettingsPageState extends State<AboutSettingsPage> {
             title: l10n.aboutTaglineTitle,
             body: l10n.aboutTaglineBody,
           ),
-          SizedBox(height: context.rem(AppRem.md)),
-          _SectionLabel(l10n.aboutHowItWorks),
-          SizedBox(height: context.rem(AppRem.sm)),
-          _Tile(
-            title: l10n.aboutAddonsTitle,
-            subtitle: l10n.aboutAddonsBody,
-          ),
-          SizedBox(height: context.rem(0.625)),
-          _Tile(
-            title: l10n.aboutPlaybackTitle,
-            subtitle: l10n.aboutPlaybackBody,
-          ),
-          SizedBox(height: context.rem(0.625)),
-          _Tile(
-            title: l10n.aboutSourcesTitle,
-            subtitle: l10n.aboutSourcesBody,
-          ),
-          SizedBox(height: context.rem(0.625)),
-          _Tile(
-            title: l10n.aboutSyncTitle,
-            subtitle: l10n.aboutSyncBody,
-          ),
           SizedBox(height: context.rem(AppRem.lg)),
           _SectionLabel(l10n.aboutProject),
           SizedBox(height: context.rem(AppRem.sm)),
@@ -433,65 +411,6 @@ class _Card extends StatelessWidget {
               fontSize: AppType.small,
               color: AppColors.inkAlpha(0.5),
               height: 1.45, // ratio: a line height, not a size
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Tile extends StatelessWidget {
-  final String title;
-  final String subtitle;
-
-  const _Tile({required this.title, required this.subtitle});
-
-  @override
-  Widget build(BuildContext context) {
-    AppColors.dependOn(context);
-    return Container(
-      padding: EdgeInsets.all(context.rem(0.875)),
-      decoration: BoxDecoration(
-        color: _kSurface,
-        borderRadius: BorderRadius.circular(context.rem(AppRem.radiusMd)),
-        border: Border.all(color: AppColors.inkAlpha(0.05)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            margin: EdgeInsets.only(top: context.rem(AppRem.xxs)),
-            width: context.rem(AppRem.sm),
-            height: context.rem(AppRem.sm),
-            decoration: BoxDecoration(
-              color: _kAccent,
-              borderRadius: BorderRadius.circular(context.rem(AppRem.xs)),
-            ),
-          ),
-          SizedBox(width: context.rem(0.875)),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: AppType.smallPlus,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.ink,
-                  ),
-                ),
-                SizedBox(height: context.rem(AppRem.xxs)),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: AppType.caption,
-                    height: 1.35, // ratio: a line height, not a size
-                    color: AppColors.inkAlpha(0.4),
-                  ),
-                ),
-              ],
             ),
           ),
         ],

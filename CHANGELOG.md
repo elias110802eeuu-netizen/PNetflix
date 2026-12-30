@@ -11,6 +11,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the top, and Anime, Live TV, Profile and Settings live in a menu. Dark by
   default, with fewer edges, shadows and glows.
 - **"All" is the first page**, films and series together.
+- **Settings fit on one screen.** What few people need moved to Advanced, and
+  nothing is listed twice. Keyboard shortcuts show only on computers.
+- **Half a minute is preloaded by default** (it was 15 seconds), and the choice
+  is in plain words under Settings → Video and subtitles.
 
 ### Added
 
@@ -31,6 +35,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   mark the ones that cannot be played yet as coming soon.
 - **"For you" is the first row**, chosen from those picks and from what you
   watch and like.
+- **Settings → Privacy and alerts**: turn P2P off, choose what the bell watches,
+  clear the watch history, free up space.
 - **A bell** that lists releases and watchlist titles once your addons have
   them, and what is coming. It checks when the app opens.
 - **Search understands sagas**: any part in either language brings the others,
@@ -52,6 +58,16 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **A film opened from its page resumes where it was left**; it started over.
+- **Similar titles are shown in the viewer's language.**
+- **Addons that do not name their text encoding** no longer garble accents, which
+  also hid the audio language of a source.
+- **Release alerts** no longer count a link to a web page as something to watch,
+  nor forget what they were waiting for when the app opens offline.
+- **Leaving the player on Android** gives automatic brightness back.
+- **Changing the language** no longer empties the titles stored for the new one.
+- **"Blade Runner 2049" and "spider man"** find the film that was meant first.
+- Links from addons only open web pages, and only IMDb ids reach TMDB.
 - **Refreshing Live TV offline no longer deletes your Xtream accounts.** One that
   does not answer is kept.
 - **The first launch no longer waits on the network** before showing anything.

@@ -56,7 +56,7 @@ class MetadataService {
       );
     }
 
-    final json = jsonDecode(response.body) as Map<String, dynamic>;
+    final json = jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true)) as Map<String, dynamic>;
     return AddonManifest.fromJson(json);
   }
 
@@ -161,7 +161,7 @@ class MetadataService {
       throw Exception('Catalog fetch failed (${response.statusCode})');
     }
 
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true)) as Map<String, dynamic>;
     final metas = decoded['metas'] as List<dynamic>? ?? [];
 
     final result = metas
@@ -249,7 +249,7 @@ class MetadataService {
       throw Exception('Search failed (${response.statusCode})');
     }
 
-    final bodyStr = response.body.trim();
+    final bodyStr = utf8.decode(response.bodyBytes, allowMalformed: true).trim();
     if (bodyStr.isEmpty) return [];
 
     final decoded = jsonDecode(bodyStr) as Map<String, dynamic>;
@@ -273,14 +273,16 @@ class MetadataService {
   // ── Meta (full details) ───────────────────────────────────────────────
 
   /// Some names reach the catalog already escaped for a web page, and
-  /// "Judith O&apos;Dea" was shown as is. Works on the JSON text, so a quote
-  /// comes out escaped for it.
+  /// "Judith O&apos;Dea" was shown as is. A reviver for [jsonDecode]: undone on
+  /// the JSON text itself, a quote could end the string it is in.
   @visibleForTesting
-  static String withoutEntities(String json) => json
-      .replaceAll('&apos;', "'")
-      .replaceAll('&#39;', "'")
-      .replaceAll('&quot;', r'\"')
-      .replaceAll('&amp;', '&');
+  static Object? withoutEntities(Object? key, Object? value) => value is String
+      ? value
+          .replaceAll('&apos;', "'")
+          .replaceAll('&#39;', "'")
+          .replaceAll('&quot;', '"')
+          .replaceAll('&amp;', '&')
+      : value;
 
   /// Fetch detailed metadata (background, description, rating, genres, etc.)
   static Future<MovieDetail?> fetchMeta({
@@ -368,11 +370,11 @@ class MetadataService {
 
     if (response == null || response.statusCode != 200) return null;
     
-    final bodyStr = withoutEntities(response.body.trim());
+    final bodyStr = utf8.decode(response.bodyBytes, allowMalformed: true).trim();
     if (bodyStr.isEmpty) return null;
 
     try {
-      final decoded = jsonDecode(bodyStr) as Map<String, dynamic>;
+      final decoded = jsonDecode(bodyStr, reviver: withoutEntities) as Map<String, dynamic>;
       final meta = decoded['meta'] as Map<String, dynamic>?;
 
       if (meta == null) return null;

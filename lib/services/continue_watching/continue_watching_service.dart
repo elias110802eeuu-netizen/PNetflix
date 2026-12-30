@@ -175,6 +175,16 @@ class ContinueWatchingService {
     return null;
   }
 
+  /// Where to pick [itemId] up again, or null to start from the beginning:
+  /// never opened, barely started, or already finished.
+  static Duration? resumePositionOf(String? itemId) {
+    final item = itemId == null ? null : getHistoryProgress(itemId);
+    if (item == null || item.isCompleted || item.positionSeconds <= 10) {
+      return null;
+    }
+    return Duration(seconds: item.positionSeconds);
+  }
+
   /// Removes a single entry from the History tab log (does not affect
   /// [activeItems]/the Home page's Continue Watching row).
   static Future<void> removeHistoryItem(ContinueWatchingItem item) async {
@@ -188,6 +198,16 @@ class ContinueWatchingService {
     } catch (e) {
       debugPrint('[ContinueWatchingService] Failed to remove history item: $e');
     }
+  }
+
+  /// Forgets everything watched on this device. What Trakt or Simkl keep in
+  /// the user's own account is theirs and is left alone.
+  static Future<void> clearAll() async {
+    activeItems.value = const [];
+    historyItems.value = const [];
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_storageKey);
+    await prefs.remove(_historyStorageKey);
   }
 
   /// Syncs continue watching entries from Trakt and Simkl

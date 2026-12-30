@@ -14,7 +14,8 @@ abstract final class ReleaseService {
   static const _minPopularity = 1.0;
 
   /// What came out lately in [type] (`movie` or `series`), newest first, and
-  /// what is still to come, soonest first.
+  /// what is still to come, soonest first. Throws when nothing could be read,
+  /// which is not the same as there being no releases.
   static Future<({List<Movie> latest, List<Movie> upcoming})> load(
     String type,
   ) async {
@@ -36,7 +37,9 @@ abstract final class ReleaseService {
       page('year', 0, now.year - 1),
       for (final skip in const [0, 50, 100]) page('top', skip),
     ]);
-    return sort([for (final p in pages) ...p], now);
+    final titles = [for (final p in pages) ...p];
+    if (titles.isEmpty) throw StateError('no release catalog answered');
+    return sort(titles, now);
   }
 
   @visibleForTesting

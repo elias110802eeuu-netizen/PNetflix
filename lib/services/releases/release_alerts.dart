@@ -39,6 +39,9 @@ class ReadyTitle {
       );
 }
 
+/// What the viewer wants to be told about.
+enum AlertScope { all, releases, watchlist, off }
+
 /// Watches the newest releases and the user's watchlist, and records when the
 /// installed addons start having one of them.
 ///
@@ -64,6 +67,26 @@ abstract final class ReleaseAlerts {
   /// Ids no addon had the last time they were asked.
   static final ValueNotifier<Set<String>> waiting = ValueNotifier(const {});
 
+  static const _scopeKey = 'release_alerts_scope';
+
+  static final ValueNotifier<AlertScope> scope = ValueNotifier(AlertScope.all);
+
+  static Future<void> setScope(AlertScope value) async {
+    if (scope.value == value) return;
+    scope.value = value;
+    // The next check has other titles to look at.
+    _lastCheck = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_scopeKey, value.name);
+    if (value == AlertScope.off) {
+      // Nobody will ask again, so nobody can say these are still missing.
+      waiting.value = const {};
+      await _save();
+      return;
+    }
+    await check();
+  }
+
   static DateTime? _lastCheck;
   static String _lastAddons = '';
   static bool _isChecking = false;
@@ -80,6 +103,11 @@ abstract final class ReleaseAlerts {
 
   static Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
+    final wanted = prefs.getString(_scopeKey);
+    scope.value = AlertScope.values.firstWhere(
+      (s) => s.name == wanted,
+      orElse: () => AlertScope.all,
+    );
     final raw = prefs.getString(_key);
     if (raw == null) return;
     try {
@@ -120,7 +148,11 @@ abstract final class ReleaseAlerts {
   /// Asks the addons again, unless it was done a short while ago with the same
   /// addons. Never throws: nothing waits on it.
   static Future<void> check() async {
-    if (_isChecking || !StreamService.hasStreamAddons) return;
+    if (_isChecking ||
+        scope.value == AlertScope.off ||
+        !StreamService.hasStreamAddons) {
+      return;
+    }
     final addons = [
       for (final a in AddonManager.instance.activeStreamAddons) a.manifest.id,
     ].join(',');
@@ -137,9 +169,11 @@ abstract final class ReleaseAlerts {
         ReleaseService.load('series'),
       ]);
       await update([
-        ..._watchlist(),
-        ...films.latest.take(_watched),
-        ...series.latest.take(_watched),
+        if (scope.value != AlertScope.releases) ..._watchlist(),
+        if (scope.value != AlertScope.watchlist) ...[
+          ...films.latest.take(_watched),
+          ...series.latest.take(_watched),
+        ],
       ]);
       _lastAddons = addons;
       _lastCheck = DateTime.now();
@@ -196,6 +230,7 @@ abstract final class ReleaseAlerts {
   static void resetForTest() {
     ready.value = const [];
     unread.value = 0;
+    scope.value = AlertScope.all;
     waiting.value = const {};
     _lastCheck = null;
     _lastAddons = '';

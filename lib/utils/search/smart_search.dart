@@ -245,13 +245,20 @@ abstract final class SmartSearch {
     // "The hunger games" means the first film even when the catalog leads with
     // the newest. More words than the saga's name has ask for one film of it,
     // and the catalog already put that one first.
-    final isGeneric = _contentWords(base) <= _contentWords(name);
+    // Spaces do not count: *Spider-Man* is "spider man" to who types it.
+    String bare(String text) => _key(text).replaceAll(' ', '');
+    final isGeneric = _contentWords(base) <= _contentWords(name) ||
+        bare(base) == bare(name);
     final head = isGeneric && _key(lead.name) != name
         ? saga.where((m) => _key(m.name) == name).firstOrNull ?? lead
         : lead;
 
     final first = <Movie>[];
     if (part == null) {
+      // A number too high to be a part is part of the name.
+      if (int.tryParse(_key(query).split(' ').last) != null) {
+        first.addAll(found.where((m) => _key(m.name) == _key(query)).take(1));
+      }
       first.add(head);
     } else {
       // "Ocean's 11" and "Apollo 13" are names, not parts.

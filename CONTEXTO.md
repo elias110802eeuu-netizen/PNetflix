@@ -60,7 +60,12 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
 - [x] Revisión con Gemini: 27 avisos, comprobados uno a uno; corregidos los
       reales (arranque sin red, cuentas Xtream que se borraban sin conexión,
       peticiones que seguían tras salir de la pantalla).
-- [x] Búsqueda inteligente: 41 casos contra el catálogo real.
+- [x] Búsqueda inteligente: 97 pruebas contra el catálogo real.
+- [x] Segunda revisión con Gemini (15 avisos sobre `44bd3ea`). Corregidos los
+      reales. Descartados tras comprobarlos: portugués y árabe fuera del selector
+      (así se pidió), menú que no se actualiza (sus secciones son fijas), addons
+      duplicados (ya se comprueba por identificador tras la espera) y `setAll` /
+      `trackTitles` (listas siempre del mismo largo).
 - [x] Banner con los últimos estrenos y etiqueta «Estreno» o «Próximamente».
 - [x] Campanita con «Ya se puede ver» y «Próximamente». Comprueba al abrir la app,
       cada 6 horas como mucho; no puede avisar con la app cerrada. Si un addon no
@@ -81,12 +86,17 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
       mismo archivo. Que haya fuente en un idioma depende de los addons.
 - [x] Reproducción vista en el simulador con el addon de dominio público. El motor
       del simulador no trae sonido; el del iPhone real sí.
+- [x] Ajustes simplificados: nueve filas. Lo técnico (debrid, cuentas, filtros,
+      motor de vídeo, filas del inicio, TV, copias en la nube) está en «Avanzado» y
+      nada sale en dos sitios. Atajos de teclado, solo en ordenador. Nuevo: apagar
+      P2P, elegir avisos, borrar historial y liberar espacio.
+- [x] Colchón de precarga a la vista, de 5 a 60 segundos; 30 de fábrica.
+- [x] Reanudar: la posición se da al abrir el archivo. Un `seek` justo después de
+      `open` se pierde, porque el archivo aún no está cargado.
 - [x] Probada en el simulador de iPhone (iOS 27.3).
 
 ## En obras (no lo des por fallo)
 
-- **Ajustes.** Se va a simplificar: unas seis cosas a la vista y el resto en
-  «Avanzado». Falta el visto bueno del usuario.
 - **Próximos estrenos lejanos.** El catálogo solo da fechas del año en curso, así
   que a final de año la lista puede salir casi vacía.
 
@@ -146,4 +156,5 @@ flutter test test/search_films_network_test.dart
 | Pantalla de gustos | `lib/pages/taste/taste_picker_page.dart` |
 | Catálogos por servicio | `lib/services/streaming/streaming_catalogs.dart` |
 | TV en vivo | `lib/services/iptv/iptv_controller.dart` |
+| Ajustes a la vista y avanzados | `lib/pages/settings/settings_page.dart`, `advanced_settings_page.dart` |
 | Normas de código | `AGENTS.md`, `docs/CONVENTIONS.md` |

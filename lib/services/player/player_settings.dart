@@ -180,8 +180,8 @@ abstract final class PlayerSettings {
       ValueNotifier<List<String>>(<String>[]);
   static final ValueNotifier<BufferResiliencePreset> bufferPreset =
       ValueNotifier<BufferResiliencePreset>(
-        // On Android default to high resilience to combat Wi-Fi drops & sync loss
-        Platform.isAndroid ? BufferResiliencePreset.highResilience : BufferResiliencePreset.standard,
+        // Half a minute ahead rides out the usual Wi-Fi drop.
+        BufferResiliencePreset.highResilience,
       );
   static final ValueNotifier<int> customBufferMs = ValueNotifier<int>(6000);
   static final ValueNotifier<int> customBufferCount = ValueNotifier<int>(300);
@@ -353,9 +353,7 @@ abstract final class PlayerSettings {
     if (bufStr != null) {
       bufferPreset.value = BufferResiliencePreset.values.firstWhere(
         (b) => b.name == bufStr,
-        orElse: () => Platform.isAndroid
-            ? BufferResiliencePreset.highResilience
-            : BufferResiliencePreset.standard,
+        orElse: () => BufferResiliencePreset.highResilience,
       );
     }
 
@@ -1450,9 +1448,7 @@ abstract final class PlayerSettings {
 
     decoderPreset.value = DecoderPreset.hardwareAuto;
     forceSoftwareDecoding.value = false;
-    bufferPreset.value = Platform.isAndroid
-        ? BufferResiliencePreset.highResilience
-        : BufferResiliencePreset.standard;
+    bufferPreset.value = BufferResiliencePreset.highResilience;
     customBufferMs.value = 6000;
     customBufferCount.value = 300;
     enableFastDecode.value = true;

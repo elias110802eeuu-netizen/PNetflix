@@ -240,15 +240,23 @@ class StreamSource {
     caseSensitive: false,
   );
 
+  /// "Subs: English", which says nothing about the audio.
+  static final RegExp _subtitleList = RegExp(
+    r'\b(?:subs?|subtitles?)\s*[:=]\s*.*$',
+    multiLine: true,
+    caseSensitive: false,
+  );
+
   /// Concatenated title/name/description text with [mediaTitle] stripped out,
-  /// so the media's own name can't be mistaken for an audio-language tag.
+  /// so the media's own name can't be mistaken for an audio-language tag, and
+  /// without the subtitles it lists.
   String _textWithoutMediaTitle({String? mediaTitle}) {
     var fullText = '${title ?? ''} ${name ?? ''} ${description ?? ''}';
     if (mediaTitle != null && mediaTitle.trim().isNotEmpty) {
       final sanitized = RegExp.escape(mediaTitle.trim());
       fullText = fullText.replaceAll(RegExp(sanitized, caseSensitive: false), ' ');
     }
-    return fullText;
+    return fullText.replaceAll(_subtitleList, ' ');
   }
 
   /// Returns detected audio languages for this stream.
@@ -258,13 +266,7 @@ class StreamSource {
   /// 'arabic', 'chinese', 'korean', 'portuguese', 'turkish'.
   Set<String> getAudioLanguages({String? mediaTitle}) {
     final tags = <String>{};
-    var fullText = _textWithoutMediaTitle(mediaTitle: mediaTitle);
-
-    // Strip explicit subtitle listings so they don't trigger audio tags
-    fullText = fullText.replaceAll(
-      RegExp(r'\b(?:subs?|subtitles?)\s*[:=]\s*.*$', multiLine: true, caseSensitive: false),
-      ' ',
-    );
+    final fullText = _textWithoutMediaTitle(mediaTitle: mediaTitle);
 
     if (_multiAudioRegex.hasMatch(fullText)) tags.add('multi');
     if (_hindiIndianRegex.hasMatch(fullText)) tags.add('hindi');

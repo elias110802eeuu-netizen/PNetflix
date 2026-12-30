@@ -58,6 +58,10 @@ abstract final class TitleTranslations {
   static const _maxFailures = 5;
   static const _rest = Duration(minutes: 3);
 
+  /// Ids come from addons and end up in the path of a request, which may
+  /// carry the viewer's TMDB key: nothing but an IMDb id gets that far.
+  static final _imdbId = RegExp(r'^tt\d+$');
+
   static final Map<String, ValueNotifier<TitleTranslation?>> _byId = {};
   static final Queue<(String, String)> _queue = Queue();
   static final Set<String> _asked = {};
@@ -75,7 +79,8 @@ abstract final class TitleTranslations {
   @visibleForTesting
   static Future<Directory> Function() directory = getApplicationSupportDirectory;
 
-  static bool get _isNeeded => !_tag.startsWith('en');
+  /// The catalogs already speak the viewer's language when this is false.
+  static bool get isNeeded => !_tag.startsWith('en');
 
   static Future<void> initialize() async {
     AppThemeService.locale.addListener(_onLanguageChanged);
@@ -86,6 +91,9 @@ abstract final class TitleTranslations {
   static void _onLanguageChanged() {
     final tag = SystemLanguage.metadataTag;
     if (tag == _tag) return;
+    // Titles are about to be cleared; saving them now would empty the new
+    // language's file.
+    _saveTimer?.cancel();
     _tag = tag;
     _asked.clear();
     _queue.clear();
@@ -101,9 +109,9 @@ abstract final class TitleTranslations {
   /// is what fetches it, so only what is on screen is ever requested.
   static ValueListenable<TitleTranslation?> of(String type, String id) {
     final title = _byId.putIfAbsent(id, () => ValueNotifier(null));
-    if (_isNeeded &&
+    if (isNeeded &&
         title.value == null &&
-        id.startsWith('tt') &&
+        _imdbId.hasMatch(id) &&
         _asked.add(id)) {
       _queue.add((type == 'movie' ? 'movie' : 'series', id));
       // After the frame: this is called while building.
@@ -129,19 +137,25 @@ abstract final class TitleTranslations {
     final tag = _tag;
     try {
       final found = await fetch(type, id, tag);
-      _failures = 0;
       // The language may have been changed meanwhile.
-      if (found == null || tag != _tag) return;
+      if (tag != _tag) return;
+      _failures = 0;
+      if (found == null) return;
       _byId[id]!.value = found;
       _saveTimer?.cancel();
       _saveTimer = Timer(const Duration(seconds: 3), _save);
     } catch (e) {
       debugPrint('[TitleTranslations] $id not translated: $e');
+      if (tag != _tag) return;
       // Asked again the next time it is on screen.
       _asked.remove(id);
       if (++_failures >= _maxFailures) {
         _failures = 0;
         _restUntil = DateTime.now().add(_rest);
+        // Forgotten rather than left waiting: each is asked for again when it
+        // is next on screen.
+        _asked.removeAll([for (final (_, id) in _queue) id]);
+        _queue.clear();
       }
     }
   }
@@ -209,7 +223,7 @@ abstract final class TitleTranslations {
   /// when there is nothing better than what it has. Not stored: a long series
   /// is more text than every other title together.
   static Future<List<Video>?> episodes(MovieDetail detail) async {
-    if (!_isNeeded || !detail.id.startsWith('tt') || detail.videos.isEmpty) {
+    if (!isNeeded || !_imdbId.hasMatch(detail.id) || detail.videos.isEmpty) {
       return null;
     }
     try {
@@ -242,7 +256,7 @@ abstract final class TitleTranslations {
       File(p.join((await directory()).path, 'titles_$tag.json'));
 
   static Future<void> _load() async {
-    if (!_isNeeded) return;
+    if (!isNeeded) return;
     final tag = _tag;
     try {
       final file = await _file(tag);

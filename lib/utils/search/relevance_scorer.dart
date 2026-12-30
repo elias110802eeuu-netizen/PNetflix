@@ -13,7 +13,9 @@ class RelevanceScorer {
 
     // 1. Exact Match (with or without leading "the/a/an")
     if (cleanTitle == cleanQuery || strippedTitle == strippedQuery) {
-      return 10000.0;
+      // Above anything a longer title can add up to, or "Shrek 2" would beat
+      // "Shrek" for "shrek".
+      return 20000.0;
     }
 
     double totalScore = 0.0;
@@ -114,9 +116,11 @@ class RelevanceScorer {
     if (items.length < 3) return items;
     // Compared, not scored: a longer title that starts with the query scores
     // above an exact one.
-    final wanted = _stripArticles(normalize(query));
-    bool isExact(T item) =>
-        _stripArticles(normalize(titleOf(item))) == wanted;
+    // Without spaces: *Spider-Man* is typed "spider man" as often as
+    // "spiderman".
+    String bare(String s) => _stripArticles(normalize(s)).replaceAll(' ', '');
+    final wanted = bare(query);
+    bool isExact(T item) => bare(titleOf(item)) == wanted;
     final rest = items.skip(1);
     return [
       items.first,

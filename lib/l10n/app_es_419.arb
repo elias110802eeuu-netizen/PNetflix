@@ -13,7 +13,6 @@
   "subsInThisVideo": "En este video",
   "addonsEmptyBody": "Presiona «Añadir complemento» arriba para instalar una URL de manifest de Stremio.",
   "backupPassphraseBody": "Las copias se cifran con esta contraseña antes de salir de este equipo. Guárdala en un lugar seguro: sin ella no se puede abrir ninguna copia, y nada la recupera. Las copias hechas con una contraseña anterior siguen necesitando esa.",
-  "videoPlayerSettingsTitle": "Ajustes del reproductor y del motor de video",
   "videoPlatformFallback": "Escritorio/Celular",
   "videoSectionDecoders": "DECODIFICADORES DE VIDEO Y ACELERACIÓN POR HARDWARE",
   "videoSectionQuality": "CALIDAD DE VIDEO",
@@ -30,5 +29,8 @@
   "videosCount": "{count, plural, =1{1 video} other{{count} videos}}",
   "liveTvRowFeatured": "Grandes eventos en vivo",
   "playerHoldToUnlock": "Mantén presionado para desbloquear",
-  "genreNameThriller": "Suspenso"
+  "genreNameThriller": "Suspenso",
+  "settingsVideoSubs": "Video y subtítulos",
+  "settingsAdvancedNote": "Para debrid, Trakt, el motor de video y cosas así. Todo funciona sin tocar nada de aquí.",
+  "settingsVideoEngine": "Motor de video"
 }

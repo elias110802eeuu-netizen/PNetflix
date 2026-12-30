@@ -22,6 +22,39 @@ void main() {
     await ContinueWatchingService.initialize();
   });
 
+  testWidgets('a film resumes where it was left, not once finished',
+      (tester) async {
+    Future<Duration?> after(int seconds) async {
+      await ContinueWatchingService.saveProgress(
+        detail: detail,
+        source: source,
+        positionSeconds: seconds,
+        totalDurationSeconds: 139 * 60,
+      );
+      await tester.pump();
+      return ContinueWatchingService.resumePositionOf(detail.id);
+    }
+
+    expect(ContinueWatchingService.resumePositionOf(detail.id), isNull);
+    expect(await after(45 * 60), const Duration(minutes: 45));
+    expect(await after(137 * 60), isNull);
+  });
+
+  testWidgets('clearing the history forgets it for good', (tester) async {
+    await ContinueWatchingService.saveProgress(
+      detail: detail,
+      source: source,
+      positionSeconds: 45 * 60,
+      totalDurationSeconds: 139 * 60,
+    );
+    await tester.pump();
+    await ContinueWatchingService.clearAll();
+    expect(ContinueWatchingService.activeItems.value, isEmpty);
+    await ContinueWatchingService.initialize();
+    expect(ContinueWatchingService.activeItems.value, isEmpty);
+    expect(ContinueWatchingService.historyItems.value, isEmpty);
+  });
+
   group('ContinueWatchingService history log', () {
     testWidgets('saveProgress keeps a history entry even once finished (>=90%)', (tester) async {
       // Unfinished: shows up in both activeItems and historyItems.

@@ -76,6 +76,31 @@ void main() {
     await pumpEventQueue();
   });
 
+  test('only an IMDb id reaches the request', () async {
+    await TitleTranslations.resetForTest(tag: 'es-ES');
+    TitleTranslations.fetch = (_, id, __) async => fail('asked for $id');
+    for (final id in ['tt1/../../x', 'tt1?a=b#', 'tt', 'kitsu:1']) {
+      TitleTranslations.of('movie', id);
+    }
+    await pumpEventQueue();
+  });
+
+  test('changing the language keeps what the new one had stored', () async {
+    SystemLanguage.debugDeviceLocale = const Locale('es', 'MX');
+    await TitleTranslations.initialize();
+    TitleTranslations.fetch = (_, __, tag) async => TitleTranslation(name: tag);
+    TitleTranslations.of('movie', 'tt1');
+    await pumpEventQueue();
+    final stored = File('${temp.path}/titles_es-ES.json')
+      ..writeAsStringSync('{"tt2":{"n":"Guardada","o":""}}');
+
+    // The save of the old language is still pending here.
+    await AppThemeService.setLocale(const Locale('es'));
+    await Future<void>.delayed(const Duration(seconds: 4));
+    expect(stored.readAsStringSync(), contains('Guardada'));
+    expect(TitleTranslations.of('movie', 'tt2').value?.name, 'Guardada');
+  });
+
   test('a service that is down is left alone', () async {
     await TitleTranslations.resetForTest(tag: 'es-ES');
     var asked = 0;

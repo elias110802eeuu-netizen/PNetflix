@@ -49,9 +49,9 @@ void main() {
       final path = Uri.decodeComponent(request.uri.path);
       requests.add(path);
       await hold?.future;
-      request.response.write(
+      request.response.add(utf8.encode(
         jsonEncode({'streams': answers[path.split('/')[1]] ?? const []}),
-      );
+      ));
       await request.response.close();
     });
   });
@@ -59,6 +59,30 @@ void main() {
   tearDown(() async {
     await server.close(force: true);
     AddonManager.instance.resetForTest();
+  });
+
+  test('accents survive an addon that does not name its encoding', () async {
+    await install([addon('a', ['movie'])]);
+    answers['a'] = [
+      {'name': 'Español 🇲🇽', 'url': 'https://x.test/1'},
+    ];
+    final found =
+        await StreamService.fetchStreams(type: 'movie', id: 'tt1', title: 'Any')
+            .toList();
+    expect(found.single.name, 'Español 🇲🇽');
+  });
+
+  test('a web page or an empty link is not something to watch', () async {
+    await install([addon('a', ['movie'])]);
+    answers['a'] = [
+      {'name': 'page', 'externalUrl': 'https://x.test/page'},
+      {'name': 'empty', 'url': ''},
+    ];
+    expect(await StreamService.isAvailable(type: 'movie', id: 'tt1'), isFalse);
+    answers['a'] = [
+      {'name': 'file', 'url': 'https://x.test/1.mp4'},
+    ];
+    expect(await StreamService.isAvailable(type: 'movie', id: 'tt1'), isTrue);
   });
 
   test('with no addons a search closes empty and asks nobody', () async {

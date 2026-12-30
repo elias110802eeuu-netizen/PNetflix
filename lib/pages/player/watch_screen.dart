@@ -14,7 +14,6 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/movie/movie.dart';
-import '../../models/movie/link.dart';
 import '../../models/movie/video.dart';
 import '../../models/movie/movie_detail.dart';
 
@@ -760,9 +759,6 @@ class _WatchScreenState extends State<WatchScreen>
           const SizedBox(height: _S.lg),
         ],
 
-        // Action bar
-        _buildActionBar(),
-        const SizedBox(height: _S.lg),
       ],
     );
   }
@@ -1002,109 +998,6 @@ class _WatchScreenState extends State<WatchScreen>
               .toList(),
         ),
       ],
-    );
-  }
-
-  Widget _buildActionBar() {
-    final links = widget.detail.links.take(4).toList();
-
-    // Fallback if no links provided by addon
-    if (links.isEmpty && widget.detail.id.startsWith('tt')) {
-      links.add(
-        Link(
-          name: 'IMDb',
-          category: 'imdb',
-          url: 'https://www.imdb.com/title/${widget.detail.id}/',
-        ),
-      );
-    }
-
-    if (links.isEmpty) {
-      // Generic fallback
-      final query = Uri.encodeComponent(
-        '${widget.detail.name} ${widget.detail.year ?? ''}',
-      );
-      links.add(
-        Link(
-          name: 'Search',
-          category: 'web',
-          url: 'https://google.com/search?q=$query',
-        ),
-      );
-    }
-
-    return Row(
-      children: links.map((link) {
-        IconData icon = Icons.link_rounded;
-        final nameLower = link.name.toLowerCase();
-        final catLower = link.category.toLowerCase();
-
-        if (nameLower.contains('imdb') || catLower.contains('imdb')) {
-          icon = Icons.movie_creation_outlined;
-        } else if (nameLower.contains('trailer') || catLower.contains('trailer')) {
-          icon = Icons.play_circle_outline;
-        } else if (nameLower.contains('wiki') || catLower.contains('wiki')) {
-          icon = Icons.article_outlined;
-        } else if (nameLower.contains('search') || catLower.contains('search')) {
-          icon = Icons.search_rounded;
-        }
-
-        return Expanded(
-          child: Padding(
-            padding: EdgeInsetsDirectional.only(end: link == links.last ? 0 : _S.sm),
-            child: _buildActionButton(
-              icon,
-              link.name,
-              onTap: () async {
-                HapticFeedback.lightImpact();
-                final uri = Uri.parse(link.url);
-                if (await canLaunchUrl(uri)) {
-                  await launchUrl(uri);
-                }
-              },
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildActionButton(
-    IconData icon,
-    String label, {
-    required VoidCallback onTap,
-  }) {
-    return HoverButton(
-      scaleAmount: 1.03,
-      showFocusRing: true,
-      focusRingBorderRadius: context.rem(AppRem.radiusMd) + context.rem(AppRem.xxs),
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: context.rem(AppRem.ms)),
-        decoration: BoxDecoration(
-          color: _C.surface.withValues(alpha: 0.6),
-          borderRadius: BorderRadius.circular(context.rem(AppRem.radiusMd)),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: _C.textSecondary, size: context.rem(AppRem.iconMd)),
-            SizedBox(height: context.rem(AppRem.xs)),
-            Text(
-              label,
-              style: const TextStyle(
-                color: _C.textSecondary,
-                fontSize: AppType.tiny,
-                fontWeight: FontWeight.w500,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -1937,9 +1830,9 @@ class _SourceCardState extends State<_SourceCard> {
                       'stremio:///',
                       'stremio://',
                     );
-                    final uri = Uri.parse(uriStr);
-                    final segments = uri.pathSegments;
-                    if (uri.host == 'detail' && segments.length >= 2) {
+                    final uri = Uri.tryParse(uriStr);
+                    final segments = uri?.pathSegments ?? const [];
+                    if (uri?.host == 'detail' && segments.length >= 2) {
                       final type = segments[0];
                       final id = segments[1];
                       final movie = Movie(
@@ -1953,11 +1846,13 @@ class _SourceCardState extends State<_SourceCard> {
                     }
                     return;
                   } else {
-                    // Fallback for http URLs or other schemes
-                    launchUrl(
-                      Uri.parse(s.externalUrl!),
-                      mode: LaunchMode.externalApplication,
-                    );
+                    // Only the web: an addon has no business opening files or
+                    // other apps.
+                    final uri = Uri.tryParse(s.externalUrl!);
+                    if (uri != null &&
+                        (uri.isScheme('https') || uri.isScheme('http'))) {
+                      launchUrl(uri, mode: LaunchMode.externalApplication);
+                    }
                     return;
                   }
                 }

@@ -37,13 +37,17 @@ abstract final class SystemLanguage {
   static String get code =>
       AppThemeService.locale.value?.languageCode.toLowerCase() ?? deviceCode;
 
+  /// The app locale when one was chosen, else the device's, with its country.
+  static Locale get locale =>
+      AppThemeService.locale.value ??
+      debugDeviceLocale ??
+      PlatformDispatcher.instance.locale;
+
   /// [code] with the country TMDB files its texts under. Spain and Latin
   /// America give the same film different titles, so the language alone is not
   /// enough; Mexico is where TMDB keeps the Latin American ones.
   static String get metadataTag {
-    final chosen = AppThemeService.locale.value ??
-        debugDeviceLocale ??
-        PlatformDispatcher.instance.locale;
+    final chosen = locale;
     return switch (chosen.languageCode) {
       'es' => (chosen.countryCode ?? 'ES') == 'ES' ? 'es-ES' : 'es-MX',
       'en' => 'en-US',

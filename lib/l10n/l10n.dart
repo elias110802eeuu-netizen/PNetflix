@@ -32,7 +32,7 @@ extension AppLocalizationsX on BuildContext {
 AppLocalizations get currentL10n {
   final locale = AppThemeService.locale.value ??
       AppThemeService.resolveLocale(
-        Locale(SystemLanguage.code),
+        SystemLanguage.locale,
         AppLocalizations.supportedLocales,
       );
   return AppLocalizations.delegate.isSupported(locale)

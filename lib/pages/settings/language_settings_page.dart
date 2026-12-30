@@ -21,6 +21,15 @@ class LanguageSettingsPage extends StatelessWidget {
     (Locale('es', '419'), 'Español (Latinoamérica)'),
   ];
 
+  /// The chosen language's own name, for the row that opens this page.
+  static String currentName(BuildContext context) {
+    final chosen = AppThemeService.locale.value;
+    for (final (locale, name) in _languages) {
+      if (locale == chosen) return name;
+    }
+    return context.l10n.languageAutomatic;
+  }
+
   @override
   Widget build(BuildContext context) {
     AppColors.dependOn(context);
@@ -69,6 +78,33 @@ class LanguageSettingsPage extends StatelessWidget {
               _option(context, l10n.languageAutomatic, null, chosen),
               for (final (locale, name) in _languages)
                 _option(context, name, locale, chosen),
+              Divider(
+                height: context.rem(AppRem.lg),
+                color: AppColors.edge,
+              ),
+              ValueListenableBuilder(
+                valueListenable: AppThemeService.preferNativeTitles,
+                builder: (context, isNative, _) => SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.symmetric(horizontal: inset),
+                  activeTrackColor: AppColors.accent,
+                  title: Text(
+                    l10n.appearanceNativeTitlesTitle,
+                    style: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: AppType.bodyLg,
+                    ),
+                  ),
+                  subtitle: Text(
+                    l10n.appearanceNativeTitlesSubtitle,
+                    style: TextStyle(
+                      color: AppColors.inkMuted,
+                      fontSize: AppType.small,
+                    ),
+                  ),
+                  value: isNative,
+                  onChanged: AppThemeService.setPreferNativeTitles,
+                ),
+              ),
               note(l10n.languageCredit),
             ],
           ),

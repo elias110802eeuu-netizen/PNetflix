@@ -749,11 +749,17 @@ class _PlayerScreenState extends State<PlayerScreen>
       // fetchable by a receiver.
       _isCastableSource = CastService.canCastUrl(_resolvedStreamUrl);
 
+      final start = widget.initialPosition ??
+          ContinueWatchingService.resumePositionOf(
+            widget.episode?.id ?? widget.detail?.id,
+          );
       await _player.open(
         Media(
           cleanUri.toString(),
           httpHeaders: isTorrentStream ? null : playerHeaders,
-          start: widget.initialPosition,
+          // Handed over with the file: a seek sent right after opening gets
+          // there before there is anything to seek in, and is lost.
+          start: start,
         ),
         play: true,
       );
@@ -774,16 +780,6 @@ class _PlayerScreenState extends State<PlayerScreen>
         _beginFirstFrameWait();
       });
 
-      // Resume from history if previously watched
-      if (widget.detail != null) {
-        final historyItem = ContinueWatchingService.getHistoryProgress(
-          widget.episode?.id ?? widget.detail!.id,
-        );
-        if (historyItem != null && historyItem.positionSeconds > 10) {
-          await _player.seek(Duration(seconds: historyItem.positionSeconds));
-        }
-      }
-
       _player.play();
       _startHideControlsTimer();
 
@@ -802,7 +798,7 @@ class _PlayerScreenState extends State<PlayerScreen>
           if (targetId.isNotEmpty) {
             final s = isColl ? null : _currentEpisode?.season;
             final e = isColl ? null : _currentEpisode?.episode;
-            final initPos = widget.initialPosition?.inSeconds ?? 0;
+            final initPos = start?.inSeconds ?? 0;
             final dur = _player.state.duration.inSeconds;
             final progress = (dur > 0 ? (initPos / dur) * 100.0 : 0.0).clamp(
               0.0,
@@ -1523,7 +1519,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   bool get _controlsFocusable => _showControls || _isLoading || _activeMenu != null;
 
   void _handlePointerActivity() {
-    if (_isLoading) return;
+    if (_isLoading || _isLocked) return;
     if (!_showControls) setState(() => _showControls = true);
 
     final now = DateTime.now();
@@ -2689,6 +2685,14 @@ class _PlayerScreenState extends State<PlayerScreen>
           focusNode: _focusNode,
           autofocus: true,
           onKeyEvent: (node, event) {
+            // A tablet's keyboard is locked with its screen. The phone's own
+            // volume keys are not the player's to take.
+            if (_isLocked) {
+              return event.logicalKey == LogicalKeyboardKey.audioVolumeUp ||
+                      event.logicalKey == LogicalKeyboardKey.audioVolumeDown
+                  ? KeyEventResult.ignored
+                  : KeyEventResult.handled;
+            }
             // Never intercept key events when typing or searching in text inputs or overlay
             if (_showTextSyncOverlay) {
               return KeyEventResult.ignored;
@@ -2859,7 +2863,9 @@ class _PlayerScreenState extends State<PlayerScreen>
               // so without this guard scrolling a menu's own list (e.g. the
               // subtitle picker) both scrolled the list *and* changed the
               // volume underneath it.
-              if (_activeMenu != null || _showTextSyncOverlay) return;
+              if (_isLocked || _activeMenu != null || _showTextSyncOverlay) {
+                return;
+              }
               if (pointerSignal is PointerScrollEvent) {
                 final delta = pointerSignal.scrollDelta.dy < 0 ? 0.05 : -0.05;
                 final next = (_volume + delta).clamp(
@@ -3246,6 +3252,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                       ? null
                       : () => setState(() {
                             _isLocked = true;
+                            _activeMenu = null;
                             _showControls = false;
                             _showEpisodesPanel = false;
                             _showSourcesPanel = false;

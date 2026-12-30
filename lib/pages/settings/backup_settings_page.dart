@@ -15,7 +15,10 @@ import '../../services/app_units.dart';
 /// old "General & Data" catch-all so it reads as its own category, matching
 /// Keyboard Shortcuts getting the same treatment.
 class BackupSettingsPage extends StatefulWidget {
-  const BackupSettingsPage({super.key});
+  /// The copies kept on a server, instead of the ones in a file.
+  final bool isCloud;
+
+  const BackupSettingsPage({super.key, this.isCloud = false});
 
   @override
   State<BackupSettingsPage> createState() => _BackupSettingsPageState();
@@ -491,6 +494,7 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
                   ),
                   SizedBox(width: context.rem(0.875)),
                   Expanded(
+                    flex: 3,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -506,12 +510,16 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
                     ),
                   ),
                   if (connected)
-                    TextButton(
+                    Flexible(
+                    flex: 2,
+                    child: TextButton(
                       onPressed: () => CloudBackupSettings.setConfig(null),
                       child: Text(l10n.backupDisconnect, style: TextStyle(color: AppColors.inkAlpha(0.5), fontSize: AppType.small)),
-                    )
+                    ))
                   else
-                    ElevatedButton(
+                    Flexible(
+                    flex: 2,
+                    child: ElevatedButton(
                       onPressed: _showCloudConfigDialog,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF01B4E4),
@@ -519,7 +527,7 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
                         padding: EdgeInsets.symmetric(horizontal: context.rem(AppRem.md), vertical: context.rem(0.625)),
                       ),
                       child: Text(l10n.backupConnect, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppType.small)),
-                    ),
+                    )),
                 ],
               ),
               if (connected) ...[
@@ -688,20 +696,22 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
           icon: Icon(Icons.arrow_back_ios_rounded, size: context.rem(AppRem.icon)),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(context.l10n.settingsCategoryBackup, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.titleSm)),
+        title: Text(widget.isCloud ? context.l10n.settingsCloudBackup : context.l10n.settingsCategoryBackup, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.titleSm)),
       ),
       body: SettingsScrollView(
         minGutter: 20,
         topPadding: 24,
         bottomPadding: 24,
         children: [
-          _buildBackupSection(),
-          SizedBox(height: context.rem(AppRem.ms)),
-          const _DropboxBackupSection(),
-          SizedBox(height: context.rem(AppRem.ms)),
-          _buildCloudBackupSection(),
-          SizedBox(height: context.rem(AppRem.ms)),
-          _buildAutoBackupSection(),
+          if (!widget.isCloud)
+            _buildBackupSection()
+          else ...[
+            const _DropboxBackupSection(),
+            SizedBox(height: context.rem(AppRem.ms)),
+            _buildCloudBackupSection(),
+            SizedBox(height: context.rem(AppRem.ms)),
+            _buildAutoBackupSection(),
+          ],
         ],
       ),
     );
@@ -898,6 +908,7 @@ class _DropboxBackupSectionState extends State<_DropboxBackupSection> {
               ),
               SizedBox(width: context.rem(0.875)),
               Expanded(
+                flex: 3,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -916,12 +927,16 @@ class _DropboxBackupSectionState extends State<_DropboxBackupSection> {
               ),
               if (DropboxBackupService.isConfigured && !_isConnecting)
                 if (_connected)
-                  TextButton(
+                  Flexible(
+                    flex: 2,
+                    child: TextButton(
                     onPressed: _disconnect,
                     child: Text(l10n.backupDisconnect, style: TextStyle(color: AppColors.inkAlpha(0.5), fontSize: AppType.small)),
-                  )
+                  ))
                 else
-                  ElevatedButton(
+                  Flexible(
+                    flex: 2,
+                    child: ElevatedButton(
                     onPressed: _startConnecting,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _dropboxBlue,
@@ -929,7 +944,7 @@ class _DropboxBackupSectionState extends State<_DropboxBackupSection> {
                       padding: EdgeInsets.symmetric(horizontal: context.rem(AppRem.md), vertical: context.rem(0.625)),
                     ),
                     child: Text(l10n.backupDropboxOpenDropbox, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppType.small)),
-                  ),
+                  )),
             ],
           ),
           // The app key belongs to the user's own Dropbox app, so it is entered

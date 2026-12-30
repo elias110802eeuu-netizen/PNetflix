@@ -87,14 +87,22 @@ class StreamService {
     final client = http.Client();
     final p2pAllowed = P2pSettingsService.isP2pEnabled.value;
     try {
-      final answers = await Future.wait([
+      // A link that opens a web page is not something the app can play.
+      bool plays(StreamSource s) =>
+          s.isMagnet ? p2pAllowed : (s.url ?? '').isNotEmpty;
+      var isSure = true;
+      final answers = Stream.fromFutures([
         for (final addon in addons)
           _requestStreams(client, addon, type, id)
-              .then<bool?>((s) => s.any((x) => p2pAllowed || !x.isMagnet))
+              .then<bool?>((found) => found.any(plays))
               .catchError((Object _) => null),
       ]);
-      if (answers.contains(true)) return true;
-      return answers.contains(null) ? null : false;
+      // One yes settles it, without waiting for the slowest addon.
+      await for (final answer in answers) {
+        if (answer == true) return true;
+        if (answer == null) isSure = false;
+      }
+      return isSure ? false : null;
     } finally {
       client.close();
     }
@@ -182,11 +190,12 @@ class StreamService {
     if (response.statusCode != 200) {
       throw http.ClientException('stream answered ${response.statusCode}');
     }
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    final data = jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true)) as Map<String, dynamic>;
     return (data['streams'] as List<dynamic>? ?? const [])
         .whereType<Map>()
         .map((json) => StreamSource.fromJson(Map<String, dynamic>.from(json), addon.manifest.name))
-        .where((s) => s.url != null || s.infoHash != null || s.externalUrl != null)
+        .where((s) => [s.url, s.infoHash, s.externalUrl]
+            .any((link) => link != null && link.isNotEmpty))
         .toList();
   }
 }

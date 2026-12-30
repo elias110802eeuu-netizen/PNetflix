@@ -39,14 +39,22 @@ class _NewsPageState extends State<NewsPage> {
   }
 
   Future<void> _load() async {
-    final [films, series] = await Future.wait([
-      ReleaseService.load('movie'),
-      ReleaseService.load('series'),
-    ]);
+    var recent = const <Movie>[];
+    var upcoming = const <Movie>[];
+    try {
+      final [films, series] = await Future.wait([
+        ReleaseService.load('movie'),
+        ReleaseService.load('series'),
+      ]);
+      recent = [...films.latest, ...series.latest];
+      upcoming = [...films.upcoming, ...series.upcoming];
+    } catch (e) {
+      debugPrint('[NewsPage] releases not loaded: $e');
+    }
     if (!mounted) return;
     setState(() {
-      _recent = [...films.latest, ...series.latest];
-      _upcoming = [...films.upcoming, ...series.upcoming];
+      _recent = recent;
+      _upcoming = upcoming;
     });
   }
 
