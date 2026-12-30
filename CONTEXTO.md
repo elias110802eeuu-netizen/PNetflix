@@ -118,8 +118,10 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
       no se pueden publicar actualizaciones. El motor de torrents se toma de la versión
       oficial de TorrServer (el plugin lo descarga de un repositorio que ya no existe).
 - [x] Actualizar desde la app (Android): el código ya estaba. Mira las versiones de
-      `UPDATE_REPO`, que es este repositorio, privado. La app no lleva ninguna clave:
-      el dueño pega la suya, de solo lectura, en Ajustes → Acerca de.
+      `UPDATE_REPO`, que es este repositorio, público desde el 30-12-2026: no hace
+      falta ninguna clave. Si vuelve a ser privado, el dueño pega la suya, de solo
+      lectura, en Ajustes → Acerca de. **No subir nada personal**: ni claves, ni el
+      identificador de Apple, ni rutas del Mac dentro del `.ipa`.
 - [x] Reescalador para teles Android (`tv_upscaler.dart`): 2K o 4K según deje la
       tele. Necesita `packages/media_kit_video`, copia con un cambio (`PNETFLIX.md`).
       Medido en el Mac con el mismo motor; falta verlo en una tele real.
