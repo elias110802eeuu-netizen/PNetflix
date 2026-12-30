@@ -1166,5 +1166,14 @@
   "tasteForYouSub": "Com base no que gosta",
   "tasteSettings": "Os meus gostos",
   "navStreaming": "Streaming",
-  "streamingSubtitle": "Escolha um serviço para ver apenas os seus filmes e séries"
+  "streamingSubtitle": "Escolha um serviço para ver apenas os seus filmes e séries",
+  "newsTitle": "Novidades",
+  "newsReady": "Já se pode ver",
+  "newsSoon": "Em breve",
+  "newsNew": "Estreia",
+  "newsInCinemas": "Já estreou; ainda não está nos seus addons",
+  "newsReadyEmpty": "Quando uma estreia ou algo da sua lista se puder reproduzir, aparecerá aqui.",
+  "newsNeedsAddon": "Instale um addon de fontes e avisaremos aqui quando cada estreia se puder ver.",
+  "newsSoonEmpty": "De momento não há próximas estreias.",
+  "newsReadySince": "Pode ver-se desde {date}"
 }

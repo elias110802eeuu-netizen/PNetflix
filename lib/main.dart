@@ -17,6 +17,7 @@ import 'package:window_manager/window_manager.dart';
 
 import './pages/taste/taste_gate.dart';
 import './services/taste/taste_service.dart';
+import './services/releases/release_alerts.dart';
 import './services/addon/addon_manager.dart';
 import './services/cast/cast_service.dart';
 import './services/theme/app_theme_service.dart';
@@ -119,6 +120,7 @@ void main() async {
     IptvSettings.initialize(),
     HomeRowsSettings.initialize(),
     TasteService.initialize(),
+    ReleaseAlerts.initialize(),
     MediaCollectionsService.initialize(),
     MyListService.initialize(),
     TmdbSettings.initialize(),

@@ -45,6 +45,27 @@ const _series = {
   'Breaking Bad': 'tt0903747',
 };
 
+/// What is typed, and the ids that must open the row, in order.
+const _sagas = {
+  'los juegos del hambre': ['tt1392170', 'tt1951264', 'tt1951265', 'tt1951266'],
+  'the hunger games': ['tt1392170', 'tt1951264', 'tt1951265', 'tt1951266'],
+  'juegos del ambre': ['tt1392170', 'tt1951264'],
+  'los juegos del hambre 2': ['tt1951264'],
+  'hunger games 3': ['tt1951265'],
+  'juegos del hambre parte 2': ['tt1951266'],
+  'los juegos del hambre en llamas': ['tt1951264', 'tt1392170'],
+  'el señor de los anillos': ['tt0120737', 'tt0167261', 'tt0167260'],
+  'señor de los anillos 2': ['tt0167261'],
+  'harry potter 3': ['tt0304141'],
+  'volver al futuro 2': ['tt0096874', 'tt0088763', 'tt0099088'],
+  'toy story 3': ['tt0435761', 'tt0114709', 'tt0120363'],
+  'shrek 2': ['tt0298148', 'tt0126029'],
+  'el padrino 2': ['tt0071562', 'tt0068646'],
+  'godfather part two': ['tt0071562', 'tt0068646'],
+  'los vengadores': ['tt0848228', 'tt2395427', 'tt4154756', 'tt4154796'],
+  'rapidos y furiosos 5': ['tt1596343'],
+};
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   HttpOverrides.global = _AllowAllHttpOverrides();
@@ -63,5 +84,17 @@ void main() {
         expect(row.movies.first.id, id, reason: row.movies.first.name);
       });
     }
+  }
+
+  for (final MapEntry(key: query, value: ids) in _sagas.entries) {
+    test('"$query" opens with the right films', () async {
+      final sections = await AddonManager.instance.searchAll(query);
+      final films = sections.firstWhere((s) => s.contentType == 'movie').movies;
+      expect(
+        films.take(ids.length).map((m) => m.id),
+        ids,
+        reason: films.take(8).map((m) => '${m.name} ${m.year}').join(' | '),
+      );
+    });
   }
 }

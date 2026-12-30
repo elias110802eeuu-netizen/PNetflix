@@ -24,7 +24,8 @@ import 'latest_releases.dart';
 import 'top_rated.dart';
 import '../../services/browse/home_rows_settings.dart';
 import '../../services/taste/taste_service.dart';
-import '../../widgets/home/taste_mural.dart';
+import '../../services/releases/release_service.dart';
+import '../../widgets/movie/release_badge.dart';
 import '../../services/theme/app_colors.dart';
 
 /// One title, one row.
@@ -97,21 +98,22 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
 
   static const int _heroCount = 6;
 
-  /// How long the page waits for the suggestions before showing without them.
-  /// They come from the catalogs being loaded anyway, so they rarely need it;
-  /// past it they slide in when they arrive.
-  static const Duration _tasteWait = Duration(seconds: 2);
+  /// How long the page waits for the releases and the suggestions before
+  /// showing without them. They load beside the catalogs, so they rarely need
+  /// it; past it they slide in when they arrive.
+  static const Duration _extrasWait = Duration(seconds: 2);
 
-  /// Titles chosen from the viewer's tastes, best first. The hero takes the
-  /// head and the mural the rest, so neither repeats the other.
+  /// By real release date: what came out, newest first, and what will.
+  List<Movie> _latest = [];
+  List<Movie> _upcoming = [];
+
+  /// Titles chosen from the viewer's tastes, best first.
   List<Movie> _forYou = [];
 
-  /// The hero shows the head of the first catalog, which is the addon's own
-  /// lead catalog -- "Popular", "Top", whatever it chose to put first.
-  ///
-  /// Once the viewer has said what they like, it leads with that instead.
+  /// The hero shows the newest releases by the day they came out. Without
+  /// them, the head of the first catalog, which is the addon's own lead.
   List<Movie> get _heroItems {
-    if (_forYou.length >= _heroCount) return _forYou.take(_heroCount).toList();
+    if (_latest.length >= _heroCount) return _latest.take(_heroCount).toList();
     for (final section in _sections) {
       if (section.movies.isNotEmpty) return section.movies.take(_heroCount).toList();
     }
@@ -138,9 +140,23 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
       final found = await TasteService.suggestions(widget.type);
       if (!mounted) return;
       setState(() => _forYou = found);
-      if (!_loading) _fetchHeroDetails(_heroItems);
     } catch (e) {
       debugPrint('[TypeCatalogPage] suggestions not loaded: $e');
+    }
+  }
+
+  /// Silent on failure too: without it the page leads with the catalog's own.
+  Future<void> _loadReleases() async {
+    try {
+      final found = await ReleaseService.load(widget.type);
+      if (!mounted) return;
+      setState(() {
+        _latest = found.latest;
+        _upcoming = found.upcoming;
+      });
+      if (!_loading) _fetchHeroDetails(_heroItems);
+    } catch (e) {
+      debugPrint('[TypeCatalogPage] releases not loaded: $e');
     }
   }
 
@@ -182,9 +198,9 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
       _error = null;
     });
     try {
-      final forYou = _loadForYou();
+      final extras = Future.wait([_loadForYou(), _loadReleases()]);
       final sections = await _manager.fetchByType(widget.type);
-      await forYou.timeout(_tasteWait, onTimeout: () {});
+      await extras.timeout(_extrasWait, onTimeout: () => const []);
       final seen = <String>{};
       final items = <Movie>[];
       for (final section in sections) {
@@ -257,16 +273,20 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
       // is the one row on screen with it rather than a strip under a
       // hero that left room for the start of two more.
       belowHeroExtent: ContinueWatchingSlider.bandHeight,
-      beforeRows: visible.contains('forYou') && _forYou.length > _heroCount
-          ? TasteMural(movies: _forYou.skip(_heroCount).toList())
-          : null,
       afterRows: widget.type == 'series' && visible.contains('upcomingCalendar')
           ? const UpcomingCalendarRow()
           : null,
       isLoading: _loading,
       heroItems: _heroItems,
       rows: distinctBrowseRows([
-        // First: the catalog's most acclaimed titles, ranked by rating
+        if (_forYou.isNotEmpty)
+          BrowseRow<Movie>(
+            id: 'forYou',
+            title: context.l10n.tasteForYou,
+            subtitle: context.l10n.tasteForYouSub,
+            items: _forYou.take(20).toList(),
+          ),
+        // Then the catalog's most acclaimed titles, ranked by rating
         // rather than by the page's year sort -- acclaim is the point,
         // and re-sorting them by year would unrank them.
         if (topRated(_items).isNotEmpty)
@@ -293,13 +313,15 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
           BrowseRow<Movie>(
             id: 'latestReleases',
             title: context.l10n.catalogLatestReleases,
-            items: latestReleases(_items),
+            items: _latest.isEmpty
+                ? latestReleases(_items)
+                : _latest.take(20).toList(),
           ),
-        if (comingSoon(_items).isNotEmpty)
+        if (_upcoming.isNotEmpty || comingSoon(_items).isNotEmpty)
           BrowseRow<Movie>(
             id: 'comingSoon',
             title: context.l10n.catalogComingSoon,
-            items: comingSoon(_items),
+            items: _upcoming.isEmpty ? comingSoon(_items) : _upcoming,
           ),
       ]).where((row) => row.id == null || visible.contains(row.id)).toList(),
       heroBuilder: _buildHeroSlide,
@@ -390,6 +412,7 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
               children: [
                 Row(
                   children: [
+                    ReleaseBadge(movie: movie),
                     if ((movie.imdbRating ?? '').isNotEmpty) ...[
                       Container(
                         padding: EdgeInsets.symmetric(

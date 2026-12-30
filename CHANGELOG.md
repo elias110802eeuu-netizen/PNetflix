@@ -11,8 +11,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   films and series, or skip. Settings → My tastes changes the answer.
 - **A Streaming section** with Netflix, Prime Video, Disney+, HBO Max, Apple TV+
   and Paramount+, each opening only its own films, series and documentaries.
-- **A "For you" wall of posters on Films and Series**, chosen from those picks
-  and from what you watch and like. The top banner follows it too.
+- **Films and Series lead with real releases**, by the day they came out, and
+  mark the ones that cannot be played yet as coming soon.
+- **"For you" is the first row**, chosen from those picks and from what you
+  watch and like.
+- **A bell** that lists releases and watchlist titles once your addons have
+  them, and what is coming. It checks when the app opens.
+- **Search understands sagas**: any part in either language brings the others,
+  and a number ("shrek 2", "harry potter 3") puts that film first.
 
 ### Changed
 

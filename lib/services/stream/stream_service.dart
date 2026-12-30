@@ -72,6 +72,44 @@ class StreamService {
     return _fetchFrom(matching.isEmpty ? addons : matching, [type], id);
   }
 
+  /// Whether any stream addon has [id]. Null when that is not known: no addon
+  /// takes such ids, or one that might have it did not answer. The difference
+  /// matters to the release alerts, which would otherwise read a dropped
+  /// connection as "gone" and its return as news.
+  static Future<bool?> isAvailable({
+    required String type,
+    required String id,
+  }) async {
+    final addons = AddonManager.instance.activeStreamAddons
+        .where((a) => _typeFor(a, [type], id) != null)
+        .toList();
+    if (addons.isEmpty) return null;
+    final client = http.Client();
+    final p2pAllowed = P2pSettingsService.isP2pEnabled.value;
+    try {
+      final answers = await Future.wait([
+        for (final addon in addons)
+          _requestStreams(client, addon, type, id)
+              .then<bool?>((s) => s.any((x) => p2pAllowed || !x.isMagnet))
+              .catchError((Object _) => null),
+      ]);
+      if (answers.contains(true)) return true;
+      return answers.contains(null) ? null : false;
+    } finally {
+      client.close();
+    }
+  }
+
+  /// The type to ask [addon] for [id] under, or null when it does not take it.
+  static String? _typeFor(InstalledAddon addon, List<String> types, String id) {
+    final prefixes = addon.manifest.idPrefixes;
+    if (prefixes.isNotEmpty && !prefixes.any(id.startsWith)) return null;
+    final declared = addon.manifest.types;
+    return declared.isEmpty
+        ? types.first
+        : types.where(declared.contains).firstOrNull;
+  }
+
   static Stream<StreamSource> _fetchFrom(
     List<InstalledAddon> addons,
     List<String> types,
@@ -115,45 +153,40 @@ class StreamService {
     List<String> types,
     String id,
   ) async {
+    final type = _typeFor(addon, types, id);
+    if (type == null) return const [];
     try {
-      // Check idPrefixes filtering if declared by addon
-      if (addon.manifest.idPrefixes.isNotEmpty) {
-        final matchesPrefix = addon.manifest.idPrefixes.any((p) => id.startsWith(p));
-        if (!matchesPrefix) return [];
-      }
-
-      // Check types filtering if declared by addon
-      final declared = addon.manifest.types;
-      final accepted = declared.isEmpty ? types : types.where(declared.contains);
-      if (accepted.isEmpty) return [];
-      final type = accepted.first;
-
-      final pathId = Uri.encodeComponent(id);
-      final url = '${addon.baseUrl}/stream/$type/$pathId.json';
-
-      final response = await client.get(
-        Uri.parse(url),
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-          'Accept': 'application/json',
-        },
-      ).timeout(const Duration(seconds: 15));
-
-      if (response.statusCode != 200) return [];
-
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final streams = data['streams'] as List<dynamic>?;
-
-      if (streams == null || streams.isEmpty) return [];
-
-      return streams
-          .whereType<Map>()
-          .map((json) => StreamSource.fromJson(Map<String, dynamic>.from(json), addon.manifest.name))
-          .where((s) => s.url != null || s.infoHash != null || s.externalUrl != null)
-          .toList();
+      return await _requestStreams(client, addon, type, id);
     } catch (e, st) {
       debugPrint('Addon ${addon.manifest.name} failed: $e\n$st');
-      return [];
+      return const [];
     }
+  }
+
+  /// Throws when the addon did not give a usable answer.
+  static Future<List<StreamSource>> _requestStreams(
+    http.Client client,
+    InstalledAddon addon,
+    String type,
+    String id,
+  ) async {
+    final response = await client.get(
+      Uri.parse('${addon.baseUrl}/stream/$type/${Uri.encodeComponent(id)}.json'),
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'application/json',
+      },
+    ).timeout(const Duration(seconds: 15));
+    // Some addons say "nothing for this title" with a 404.
+    if (response.statusCode == 404) return const [];
+    if (response.statusCode != 200) {
+      throw http.ClientException('stream answered ${response.statusCode}');
+    }
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return (data['streams'] as List<dynamic>? ?? const [])
+        .whereType<Map>()
+        .map((json) => StreamSource.fromJson(Map<String, dynamic>.from(json), addon.manifest.name))
+        .where((s) => s.url != null || s.infoHash != null || s.externalUrl != null)
+        .toList();
   }
 }

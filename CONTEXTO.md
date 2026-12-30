@@ -30,8 +30,13 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
    activa compilando con `--dart-define=UPDATE_REPO=dueño/repositorio`.
 4. **Idioma principal: español.** Todo texto visible va en los cuatro archivos
    de `lib/l10n/` (en, es, pt, ar).
-5. **Buscador:** el primer resultado del addon se respeta siempre, porque
-   reconoce títulos en cualquier idioma («El padrino» → *The Godfather*).
+5. **Buscador inteligente** (`smart_search.dart`): el catálogo ya entiende
+   español, inglés y erratas. La app añade las sagas: busca también sin el
+   número y por el nombre de la saga, y ordena. «Shrek 2» pone esa primero y
+   luego las demás; «los juegos del hambre» empieza por la original.
+6. **Estrenos por fecha de salida real**, nunca por cuándo los añadió un addon.
+7. **Flujo TV no es modelo ni fuente.** No se copian sus enlaces, su código ni
+   su diseño.
 
 ## Hecho
 
@@ -44,7 +49,7 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
 - [x] Textos que quedaban en inglés en portada, buscador, reproductor y TV.
 - [x] Pantalla de gustos en el primer arranque: 64 títulos famosos, mínimo 3, se
       puede omitir y se repite en Ajustes → Mis gustos.
-- [x] Mural «Para ti» y banner en Películas y Series, según lo elegido, lo que
+- [x] «Para ti», primer carrusel de Películas y Series, según lo elegido, lo que
       se ve y los favoritos. Los gustos se guardan solo en el dispositivo.
 - [x] Sección Streaming: Netflix, Prime Video, Disney+, HBO Max, Apple TV+ y
       Paramount+. Los datos salen del addon público «Streaming Catalogs», unos
@@ -53,7 +58,19 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
 - [x] Revisión con Gemini: 27 avisos, comprobados uno a uno; corregidos los
       reales (arranque sin red, cuentas Xtream que se borraban sin conexión,
       peticiones que seguían tras salir de la pantalla).
+- [x] Búsqueda inteligente: 41 casos contra el catálogo real.
+- [x] Banner con los últimos estrenos y etiqueta «Estreno» o «Próximamente».
+- [x] Campanita con «Ya se puede ver» y «Próximamente». Comprueba al abrir la app,
+      cada 6 horas como mucho; no puede avisar con la app cerrada. Si un addon no
+      responde, no cambia nada, para no dar avisos falsos.
 - [x] Probada en el simulador de iPhone (iOS 27.3).
+
+## En obras (no lo des por fallo)
+
+- **Barra de abajo y aspecto general.** Se va a rediseñar más limpio, con Anime y
+  TV en vivo en segundo plano. Falta que el usuario elija entre varias propuestas.
+- **Próximos estrenos lejanos.** El catálogo solo da fechas del año en curso, así
+  que a final de año la lista puede salir casi vacía.
 
 ## Por hacer
 
@@ -98,11 +115,14 @@ flutter test test/search_films_network_test.dart
 | Fuentes de reproducción | `lib/services/stream/stream_service.dart` |
 | Fuentes de anime | `lib/services/anime/anime_stream_service.dart` |
 | Addons y búsqueda | `lib/services/addon/addon_manager.dart` |
+| Búsqueda inteligente | `lib/utils/search/smart_search.dart` |
+| Estrenos por fecha | `lib/services/releases/release_service.dart` |
+| Avisos | `lib/services/releases/release_alerts.dart` |
+| Pantalla de la campanita | `lib/pages/news/news_page.dart` |
 | Orden de los resultados | `lib/utils/search/relevance_scorer.dart` |
 | Portada | `lib/pages/catalog/type_catalog_page.dart` |
 | Gustos y recomendaciones | `lib/services/taste/taste_service.dart` |
 | Pantalla de gustos | `lib/pages/taste/taste_picker_page.dart` |
-| Mural | `lib/widgets/home/taste_mural.dart` |
 | Catálogos por servicio | `lib/services/streaming/streaming_catalogs.dart` |
 | TV en vivo | `lib/services/iptv/iptv_controller.dart` |
 | Normas de código | `AGENTS.md`, `docs/CONVENTIONS.md` |

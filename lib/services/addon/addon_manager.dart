@@ -7,6 +7,7 @@ import '../../models/addon/addon.dart';
 import '../../models/movie/movie.dart';
 import '../../models/movie/movie_section.dart';
 import '../../utils/search/relevance_scorer.dart';
+import '../../utils/search/smart_search.dart';
 import '../metadata/metadata_service.dart';
 
 /// Manages installed Stremio metadata addons.
@@ -505,15 +506,18 @@ class AddonManager {
       InstalledAddon addon,
       AddonCatalog catalog,
     ) async {
-      Future<List<Movie>> ask() => MetadataService.search(
+      Future<List<Movie>> ask(String text) => MetadataService.search(
             baseUrl: addon.baseUrl,
             type: catalog.type,
             catalogId: catalog.id,
-            query: query,
+            query: text,
           );
       try {
-        // One retry: a single dropped request must not hide a whole catalog.
-        final movies = await ask().catchError((Object _) => ask());
+        final movies = await SmartSearch.run(
+          query,
+          // One retry: a dropped request must not hide a whole catalog.
+          (text) => ask(text).catchError((Object _) => ask(text)),
+        );
         if (movies.isEmpty) return null;
         return MovieSection(
           title: _catalogDisplayName(catalog),
@@ -521,11 +525,7 @@ class AddonManager {
           contentType: catalog.type,
           addonBaseUrl: addon.baseUrl,
           catalog: catalog,
-          movies: RelevanceScorer.rank(
-            movies,
-            query: query,
-            titleOf: (m) => m.name,
-          ),
+          movies: movies,
         );
       } catch (e) {
         debugPrint('[AddonManager] ${addon.manifest.name} search failed: $e');

@@ -1166,5 +1166,14 @@
   "tasteForYouSub": "بناءً على ما تحب",
   "tasteSettings": "أذواقي",
   "navStreaming": "منصات البث",
-  "streamingSubtitle": "اختر خدمة لعرض أفلامها ومسلسلاتها فقط"
+  "streamingSubtitle": "اختر خدمة لعرض أفلامها ومسلسلاتها فقط",
+  "newsTitle": "الجديد",
+  "newsReady": "متاح للمشاهدة",
+  "newsSoon": "قريبًا",
+  "newsNew": "جديد",
+  "newsInCinemas": "صدر، وليس في إضافاتك بعد",
+  "newsReadyEmpty": "عندما يصبح إصدار جديد أو عنوان من قائمتك متاحًا، سيظهر هنا.",
+  "newsNeedsAddon": "ثبّت إضافة مصادر وسنخبرك هنا عندما يصبح كل إصدار متاحًا.",
+  "newsSoonEmpty": "لا توجد إصدارات قادمة حاليًا.",
+  "newsReadySince": "متاح منذ {date}"
 }

@@ -34,11 +34,13 @@ import 'hover_button.dart';
 /// device.
 class TvSideMenu extends StatefulWidget {
   final VoidCallback onSearchTap;
+  final VoidCallback? onNewsTap;
   final VoidCallback onSettingsTap;
 
   const TvSideMenu({
     super.key,
     required this.onSearchTap,
+    this.onNewsTap,
     required this.onSettingsTap,
   });
 
@@ -145,6 +147,15 @@ class _TvSideMenuState extends State<TvSideMenu> {
                           labelWidth: labelWidth,
                           onTap: widget.onSearchTap,
                         ),
+                        if (widget.onNewsTap != null)
+                          _MenuItem(
+                            icon: Icons.notifications_rounded,
+                            label: context.l10n.newsTitle,
+                            selected: false,
+                            open: _open,
+                            labelWidth: labelWidth,
+                            onTap: widget.onNewsTap!,
+                          ),
                         _MenuItem(
                           icon: Icons.settings_rounded,
                           label: context.l10n.commonSettings,

@@ -11,6 +11,12 @@ class Movie {
   /// Genres, where the catalog sends them. Empty means unknown, not none.
   final List<String> genres;
 
+  /// The day it came out in the real world, where the catalog knows it.
+  final DateTime? released;
+
+  /// The catalog's own measure of interest. Zero when it sends none.
+  final double popularity;
+
   Movie({
     required this.id,
     required this.name,
@@ -21,6 +27,8 @@ class Movie {
     required this.addonBaseUrl,
     this.imdbRating,
     this.genres = const [],
+    this.released,
+    this.popularity = 0,
   });
 
   /// Whether this movie represents a collection or franchise item.
@@ -63,6 +71,8 @@ class Movie {
         final String single when single.isNotEmpty => [single],
         _ => const [],
       },
+      released: DateTime.tryParse(json['released']?.toString() ?? ''),
+      popularity: (json['popularity'] as num?)?.toDouble() ?? 0,
     );
   }
 }

@@ -1510,5 +1510,15 @@
   "tasteForYouSub": "Based on what you like",
   "tasteSettings": "My tastes",
   "navStreaming": "Streaming",
-  "streamingSubtitle": "Pick a service to see only its films and series"
+  "streamingSubtitle": "Pick a service to see only its films and series",
+  "newsTitle": "What is new",
+  "newsReady": "Ready to watch",
+  "newsSoon": "Coming soon",
+  "newsNew": "New",
+  "newsInCinemas": "Out now, not in your addons yet",
+  "newsReadyEmpty": "When a new release or something on your watchlist can be played, it will show up here.",
+  "newsNeedsAddon": "Install a source addon and we will tell you here when each release can be played.",
+  "newsSoonEmpty": "No upcoming releases right now.",
+  "newsReadySince": "Ready to watch since {date}",
+  "@newsReadySince": {"placeholders": {"date": {"type": "String"}}}
 }

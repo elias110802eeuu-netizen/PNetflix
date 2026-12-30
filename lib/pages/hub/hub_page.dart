@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,7 +10,9 @@ import '../../utils/navigation/route_transitions.dart';
 import '../../services/app_breakpoints.dart';
 import '../../widgets/common/adaptive_nav_shell.dart';
 import '../iptv/iptv_search_page.dart';
+import '../news/news_page.dart';
 import '../search/search_page.dart';
+import '../../services/releases/release_alerts.dart';
 import '../settings/settings_page.dart';
 import 'media_hub.dart';
 import '../../widgets/common/tv_focus_bridge.dart';
@@ -62,6 +66,7 @@ class _HubPageState extends State<HubPage> {
     super.initState();
     _lastMediaSection = HubController.instance.mediaSection;
     HubController.instance.addListener(_onHubControllerChanged);
+    unawaited(ReleaseAlerts.check());
   }
 
   @override
@@ -83,6 +88,7 @@ class _HubPageState extends State<HubPage> {
     // and refetches on next show.
     if (mounted) {
       setState(() => _rebuildKey++);
+      unawaited(ReleaseAlerts.check());
     }
   }
 
@@ -99,6 +105,15 @@ class _HubPageState extends State<HubPage> {
           : const SearchPage(),
     );
     _openingSearch = false;
+  }
+
+  bool _openingNews = false;
+
+  Future<void> _openNews() async {
+    if (_openingNews) return;
+    _openingNews = true;
+    await pushPage(context, const NewsPage());
+    _openingNews = false;
   }
 
   /// TV remote Back/Exit support: Escape pops the current route.
@@ -140,6 +155,7 @@ class _HubPageState extends State<HubPage> {
                     tvLayout: isTv,
                     onSettingsTap: _openSettings,
                     onSearchTap: _openSearch,
+                    onNewsTap: _openNews,
                     child: ClipRRect(
                       borderRadius: isTv
                           ? BorderRadius.zero
@@ -155,6 +171,7 @@ class _HubPageState extends State<HubPage> {
                             ? TvHubFrame(
                                 menu: TvSideMenu(
                                   onSearchTap: _openSearch,
+                                  onNewsTap: _openNews,
                                   onSettingsTap: _openSettings,
                                 ),
                                 child: const MediaHub(),

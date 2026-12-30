@@ -2,6 +2,7 @@ import 'focus_highlight.dart';
 import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
 
+import '../../services/releases/release_alerts.dart';
 import '../../services/app_breakpoints.dart';
 import '../../services/app_units.dart';
 import 'section_chips.dart';
@@ -49,6 +50,9 @@ class TopBar extends StatelessWidget {
   /// Invoked when the search button is tapped.
   final VoidCallback? onSearchTap;
 
+  /// Invoked when the bell is tapped.
+  final VoidCallback? onNewsTap;
+
   /// The standard bar's height at the default text size; it grows with the
   /// text (see [AppRem.bar]).
   static const double sharedHeight = AppRem.bar * AppUnits.remPixels;
@@ -58,6 +62,7 @@ class TopBar extends StatelessWidget {
     this.height,
     this.onSettingsTap,
     this.onSearchTap,
+    this.onNewsTap,
   });
 
   @override
@@ -104,6 +109,10 @@ class TopBar extends StatelessWidget {
                 // Search + Settings do not fit 600px with it.
                 SidebarLogo(showWordmark: tier == ScreenTier.desktop),
                 const Expanded(child: SectionChips()),
+                if (onNewsTap != null) ...[
+                  NewsIconButton(onTap: onNewsTap!),
+                  SizedBox(width: context.rem(AppRem.sm)),
+                ],
                 if (onSearchTap != null) ...[
                   SearchIconButton(onTap: onSearchTap!),
                   SizedBox(width: context.rem(AppRem.sm)),
@@ -119,6 +128,10 @@ class TopBar extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (onNewsTap != null) ...[
+                      NewsIconButton(onTap: onNewsTap!),
+                      SizedBox(width: context.rem(AppRem.sm)),
+                    ],
                     if (onSearchTap != null) ...[
                       SearchIconButton(onTap: onSearchTap!),
                       SizedBox(width: context.rem(AppRem.sm)),
@@ -187,6 +200,45 @@ class SearchIconButton extends StatelessWidget {
           foregroundColor: AppColors.inkMuted,
         ),
         icon: Icon(Icons.search_rounded, size: context.rem(AppRem.icon)),
+      ),
+    );
+  }
+}
+
+/// The bell, styled to match the buttons beside it, with a count of the titles
+/// that became playable since it was last opened.
+class NewsIconButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const NewsIconButton({super.key, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    AppColors.dependOn(context);
+    return FocusHighlight(
+      child: IconButton(
+        onPressed: onTap,
+        tooltip: context.l10n.newsTitle,
+        padding: EdgeInsets.zero,
+        constraints: BoxConstraints.tightFor(
+          width: context.rem(AppRem.target),
+          height: context.rem(AppRem.target),
+        ),
+        style: IconButton.styleFrom(
+          backgroundColor: AppColors.inkAlpha(0.04),
+          foregroundColor: AppColors.inkMuted,
+        ),
+        icon: ValueListenableBuilder(
+          valueListenable: ReleaseAlerts.unread,
+          builder: (context, unread, _) => Badge.count(
+            count: unread,
+            isLabelVisible: unread > 0,
+            child: Icon(
+              Icons.notifications_rounded,
+              size: context.rem(AppRem.icon),
+            ),
+          ),
+        ),
       ),
     );
   }

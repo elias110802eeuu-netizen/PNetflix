@@ -36,6 +36,7 @@ class AdaptiveNavShell extends StatelessWidget {
   final Widget child;
   final VoidCallback? onSettingsTap;
   final VoidCallback? onSearchTap;
+  final VoidCallback? onNewsTap;
 
   /// A TV draws no bars here: [TvSideMenu] carries the sections, Search and
   /// Settings from inside [child], so the remote can reach them.
@@ -46,6 +47,7 @@ class AdaptiveNavShell extends StatelessWidget {
     required this.child,
     this.onSettingsTap,
     this.onSearchTap,
+    this.onNewsTap,
     this.tvLayout = false,
   });
 
@@ -62,7 +64,11 @@ class AdaptiveNavShell extends StatelessWidget {
       return Column(
         children: [
           SizedBox(height: topPadding),
-          TopBar(onSettingsTap: onSettingsTap, onSearchTap: onSearchTap),
+          TopBar(
+            onSettingsTap: onSettingsTap,
+            onSearchTap: onSearchTap,
+            onNewsTap: onNewsTap,
+          ),
           Expanded(child: child),
           const SafeArea(top: false, child: _MobileSectionTabBar()),
         ],
@@ -80,7 +86,11 @@ class AdaptiveNavShell extends StatelessWidget {
         // the navigated content, mirrors how the mobile bottom tab bar
         // already sits outside `child` and so never gets covered either.
         // The sections are inside this bar now, so that holds for them too.
-        TopBar(onSettingsTap: onSettingsTap, onSearchTap: onSearchTap),
+        TopBar(
+            onSettingsTap: onSettingsTap,
+            onSearchTap: onSearchTap,
+            onNewsTap: onNewsTap,
+          ),
         Expanded(child: child),
       ],
     );

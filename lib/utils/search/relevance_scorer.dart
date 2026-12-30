@@ -3,8 +3,8 @@ class RelevanceScorer {
   /// Calculate a numeric relevance score for a [title] given a search [query].
   /// Higher score means higher relevance.
   static double score({required String title, required String query}) {
-    final cleanTitle = _normalize(title);
-    final cleanQuery = _normalize(query);
+    final cleanTitle = normalize(title);
+    final cleanQuery = normalize(query);
 
     if (cleanTitle.isEmpty || cleanQuery.isEmpty) return 0.0;
 
@@ -72,7 +72,7 @@ class RelevanceScorer {
   ///
   /// Letters of every script stay: `\w` is ASCII only in Dart, so matching on
   /// it turned "Metrópolis" into "metrpolis" and a Japanese title into nothing.
-  static String _normalize(String input) => String.fromCharCodes(
+  static String normalize(String input) => String.fromCharCodes(
         input.toLowerCase().runes.map((r) => _folded[r] ?? r),
       )
           .replaceAll(_combiningMarks, '')

@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:playtorriomov/models/movie/movie.dart';
 import 'package:playtorriomov/services/taste/famous_titles.dart';
 import 'package:playtorriomov/services/taste/taste_service.dart';
-import 'package:playtorriomov/widgets/home/taste_mural.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Movie _movie(String id) =>
@@ -57,21 +56,5 @@ void main() {
     await TasteService.initialize();
     expect(TasteService.asked, isTrue);
     expect(TasteService.picks.value, {'tt0068646'});
-  });
-
-  test('the mural fills its grid with no holes or overlaps', () {
-    for (final (columns, rows) in [(3, 5), (5, 3), (8, 3), (3, 1), (7, 4)]) {
-      final covered = <(int, int)>[];
-      for (final cell in muralCells(columns, rows)) {
-        for (var c = 0; c < cell.span; c++) {
-          for (var r = 0; r < cell.span; r++) {
-            covered.add((cell.column + c, cell.row + r));
-          }
-        }
-      }
-      expect(covered, hasLength(columns * rows), reason: '$columns x $rows');
-      expect(covered.toSet(), hasLength(columns * rows));
-      expect(covered.every((c) => c.$1 < columns && c.$2 < rows), isTrue);
-    }
   });
 }
