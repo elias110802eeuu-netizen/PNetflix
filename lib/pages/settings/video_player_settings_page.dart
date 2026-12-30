@@ -1,3 +1,4 @@
+import '../../services/tv_mode_service.dart';
 import '../../widgets/common/focus_fill.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -103,7 +104,7 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
                   _buildSubtitleAppearanceCard(palette),
                   SizedBox(height: context.rem(AppRem.lg)),
                 ] else ...[
-                  if (_isComputer) ...[
+                  if (_hasAdvanced) ...[
                     _buildDeviceStatusCard(palette),
                     SizedBox(height: context.rem(AppRem.lg)),
                   ],
@@ -111,7 +112,7 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
                   SizedBox(height: context.rem(AppRem.ms)),
                   _buildDecodersCard(palette),
                   SizedBox(height: context.rem(AppRem.lg)),
-                  if (_isComputer) ...[
+                  if (_hasAdvanced) ...[
                     _buildSectionHeader(l10n.videoSectionOptimizations),
                     SizedBox(height: context.rem(AppRem.ms)),
                     _buildPerformanceOptimizationCard(palette),
@@ -125,7 +126,7 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
                   SizedBox(height: context.rem(AppRem.ms)),
                   _buildNetworkReconnectCard(palette),
                   SizedBox(height: context.rem(AppRem.lg)),
-                  if (_isComputer) ...[
+                  if (_hasAdvanced) ...[
                     _buildSectionHeader(l10n.videoSectionClock),
                     SizedBox(height: context.rem(AppRem.ms)),
                     _buildAudioSyncCard(palette),
@@ -147,6 +148,9 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
 
   /// Where there is more than one decoder to choose from.
   static bool get _isComputer => !Platform.isAndroid && !Platform.isIOS;
+
+  /// Computers and televisions get the fine tuning; phones do not.
+  static bool get _hasAdvanced => _isComputer || TvModeService.isTv.value;
 
   Widget _buildSectionHeader(String title) {
     return Padding(
@@ -542,7 +546,7 @@ class _VideoPlayerSettingsPageState extends State<VideoPlayerSettingsPage> {
             ),
           ),
 
-          // On a phone they all come to the same thing: its own decoder, with
+          // On Android and iOS they all come to the same thing: the device's own decoder, with
           // the switch above for when that one fails.
           if (_isComputer) ...[
             SizedBox(height: context.rem(0.875)),

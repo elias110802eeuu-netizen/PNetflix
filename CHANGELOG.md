@@ -9,7 +9,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Video engine on phones is four options**, in plain words. The decoder,
   filter, thread and clock ones made no difference there with the phone's own
-  decoder, and stay on computers.
+  decoder, and stay on computers and televisions.
 
 ### Removed
 
