@@ -1,12 +1,23 @@
 # PNetflix
 
-Películas, series, anime y TV en vivo en iPhone y Mac. El catálogo viene puesto;
+Películas, series, anime y TV en vivo en Android, iPhone y Mac. El catálogo viene puesto;
 lo que se reproduce sale de los **addons** que instales en Ajustes → Complementos
 (son los mismos de Stremio). De fábrica trae uno de cine de dominio público.
 
 ## Instalar
 
 Los archivos están en **[Descargas](../../releases/latest)**.
+
+### Android (Samsung y demás)
+
+1. En el teléfono, descarga `PNetflix-Android.apk` y ábrelo.
+2. Si pregunta, permite **instalar apps desconocidas** a tu navegador.
+3. Pulsa **Instalar**.
+
+En un Samsung, si no deja: **Ajustes → Seguridad y privacidad → Bloqueador
+automático**, apágalo mientras instalas y vuelve a encenderlo después.
+
+Es gratis y no caduca. Para actualizar, se instala la nueva encima.
 
 ### iPhone
 
@@ -55,7 +66,8 @@ En el reproductor, el icono de enviar busca las pantallas de tu wifi: **AirPlay*
 |---|---|
 | `lib/` | La app |
 | `apple/`, `ios/`, `macos/` | Lo propio de iPhone y Mac |
-| `android/`, `windows/`, `linux/`, `flatpak/`, `installer/` | Heredado de PlayTorrioMov; sin probar aquí |
+| `android/` | Lo propio de Android |
+| `windows/`, `linux/`, `flatpak/`, `installer/` | Heredado de PlayTorrioMov; sin probar aquí |
 | `instalar/` | El instalador para iPhone |
 | `test/` | Pruebas |
 | `docs/` | Documentación técnica del proyecto original |

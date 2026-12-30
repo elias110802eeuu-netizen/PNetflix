@@ -104,6 +104,10 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
       - **Puente** (`cast_relay.dart`): sirve por la wifi los torrents, las descargas y
         las fuentes con cabeceras. Con él, la app tiene que seguir abierta.
       - Los subtítulos externos no se envían.
+- [x] Android: Actions → *Android* → Run workflow, y después
+      `scripts/sign_android.sh`. La clave está solo en el ordenador del dueño; sin ella
+      no se pueden publicar actualizaciones. El motor de torrents se toma de la versión
+      oficial de TorrServer (el plugin lo descarga de un repositorio que ya no existe).
 - [x] Instalador para iPhone (`instalar/`): firma con el Apple ID del usuario.
 - [x] Probada en el simulador de iPhone (iOS 27.3).
 
