@@ -55,18 +55,24 @@ PAIRS = {
 
 # What a programme is about, whatever channel it is on. First match wins.
 SPORTS = [
-    ("fuerza", r"strongman|strongest man|powerlifting|arm wrestling"),
-    ("americano", r"\bnfl\b|college football|super bowl|\bbowl\b.*\bvs?\b|quarterback|touchdown|football in 60|futbol americano"),
-    ("contacto", r"\bbox(ing|eo|er|ers)\b|\bmma\b|\bufc\b|\bpfl\b|\bbkb\b|\bkotc\b|bare knuckle|kickbox|muay thai|wrestling|lucha libre|knockout|\bfight(s|er|ers)?\b|jiu.?jitsu|karate|judo|brawling|cage"),
-    ("motor", r"grand prix|\bgp\b|formula (1|one|uno|e|2|3)|\bf1\b|motogp|moto[23]\b|nascar|indycar|\brally|\bwrc\b|\bracing\b|\brace cars?\b|drift|dragster|nhra|supercross|motocross|monster jam|le mans|karting|motorsport|auto show|auction show|superbike"),
-    ("raqueta", r"\btenn?is\b|pickleball|\bpadel\b|badminton|squash|table tennis|ping pong|roland garros|wimbledon|\batp\b|\bwta\b|racquet"),
-    ("baloncesto", r"basketball|baloncesto|\bnba\b|\bwnba\b|\bfiba\b|\b3x3\b"),
-    ("beisbol", r"baseball|softball|beisbol|\bmlb\b|cricket"),
+    ("esports", r"\be-sports\b|league of legends|counter.?strike|fortnite|valorant|\bdota\b"),
+    ("fuerza", r"strongman|strongest man|powerlifting|arm wrestling|halterofilia"),
+    ("americano", r"\bnfl\b|college football|super bowl|\bbowl\b.*\bvs?\b|quarterback|touchdown|football in 60|futbol americano|big ten football"),
+    ("rugby", r"\brugby\b|six nations|super league\b.*\bvs?\b"),
+    ("contacto", r"\bbox(ing|eo)\b|\bmma\b|\bufc\b|\bpfl\b|\bbkb\b|\bkotc\b|bare knuckle|kickbox|muay thai|wrestling|\bwwe\b|\baew\b|lucha libre|knockout|\bfight(s|er|ers| night)?\b|jiu.?jitsu|karate|\bjudo\b|brawling"),
+    ("motor", r"grand prix|\bgp\b|formula (1|one|uno|e|2|3)\b|\bf1\b|motogp|moto[23]\b|nascar|indycar|\brally|\bwrc\b|\bracing\b|\bracer\b|\brace cars?\b|drift|dragster|nhra|supercross|motocross|monster jam|le mans|karting|motorsport|auto show|auction show|superbike"),
+    ("tenis", r"\btenn?is\b|roland garros|wimbledon|\batp\b|\bwta\b|copa davis|davis cup"),
+    ("raqueta", r"pickleball|\bpadel\b|badminton|squash|table tennis|ping pong|racquet"),
+    ("baloncesto", r"basketball|baloncesto|\bnba\b|\bwnba\b|\bfiba\b|\b3x3\b|liga endesa|liga acb|euroliga|euroleague"),
+    ("beisbol", r"baseball|softball|beisbol|\bmlb\b"),
+    ("cricket", r"cricket|criquet|\bt20\b|twenty20"),
     ("golf", r"\bgolf\b|\bpga\b|tiger woods|ryder cup"),
     ("hockey", r"hockey|\bnhl\b"),
+    ("voleibol", r"volley|voleibol|footvolley"),
+    ("ciclismo", r"cycling|ciclismo|tour de france|giro d.italia|vuelta a espana|\buci\b"),
     ("billar", r"billiard|billar|snooker|\b(8|9|10)-ball\b"),
-    ("extremo", r"\bsurf|skate|snowboard|\bski(ing|s)?\b|\bbmx\b|freeride|climb|escalad|parapente|paraglid|wingsuit|cliff div|mountain bik|\bmtb\b|parkour|kayak"),
-    ("futbol", r"soccer|\bfutbol\b|\bfifa\b|champions league|premier league|la ?liga|\bliga\b|serie a\b|bundesliga|ligue 1|copa (del rey|america|libertadores|mundial)|world cup|europa league|\buefa\b|\bcaf\b|\bmls\b|\befl\b|footy|golazo|\bepl\b|real madrid|barcelona|libertadores|sudamericana"),
+    ("extremo", r"\bsurf|skate|snowboard|\bski(ing|s)?\b|\bbmx\b|freeride|climb|escalad|parapente|paraglid|wingsuit|cliff div|mountain bik|\bmtb\b|parkour|kayak|red bull"),
+    ("futbol", r"soccer|\bfutbol\b|\bfutebol\b|\bfifa\b|champions league|premier league|la ?liga|\bliga\b|serie a\b|bundesliga|ligue 1|copa (del rey|america|libertadores|mundial)|world cup|europa league|\buefa\b|\bcaf\b|\bmls\b|\befl\b|footy|golazo|\bepl\b|real madrid|barca|libertadores|sudamericana"),
 ]
 SPORTS = [(name, re.compile(rx)) for name, rx in SPORTS]
 
@@ -81,6 +87,22 @@ def sport_of(title, desc):
         for name, rx in SPORTS:
             if rx.search(text):
                 return name
+    return ""
+
+
+VERSUS = re.compile(r"\w\.? (vs?\.?|contra) \w|\w ?[-–] ?\w.*(jornada|directo|\blive\b)")
+
+
+def sport_in(theme, title, desc):
+    """The sport a programme broadcasts, given what kind of channel it is on.
+
+    Words are not enough: a cartoon, a film or a talk about Barcelona says
+    "football" too. Only sports channels are taken at their word. A general
+    or news channel has to be showing a match, and fiction never does."""
+    if theme == "deportes":
+        return sport_of(title, desc)
+    if theme in ("general", "noticias") and VERSUS.search(plain(title)):
+        return sport_of(title, "")
     return ""
 
 

@@ -20,6 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: python3 scripts/test_canales.py
       - name: What the last checks saw
         run: |
           git fetch -q --depth 1 origin guia 2>/dev/null \

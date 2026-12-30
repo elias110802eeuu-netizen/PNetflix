@@ -78,26 +78,115 @@ def allowed(name, url):
 
 
 # ── What each is about ───────────────────────────────────────────────────
+#
+# A channel is filed by what it is, never by what its programmes mention: a
+# cartoon about football is a cartoon, and a film about a boxer is a film.
+
+# Cartoons and anime by name, since services file them under Kids, Comedy...
+CARTOON = re.compile(
+    r"\banim(e|ation|ated|aci[oó]n|ado|ados)\b|\btoons?\b|cartoon|kartoon|dibujos|supertoons|nicktoons|toongoggles|energeek|l.[eé]ponge|tortues ninja|max & ruby|crunchyroll|retrocrush|hidive|"
+    r"naruto|boruto|one piece|dragon ball|inuyasha|sailor moon|slam dunk|captain tsubasa|inazuma|supercampeones|oliver y benji|"
+    r"caballeros del zod|saint seiya|death note|hunter x|jojo|detective conan|lupin|yu-?gi-?oh|pok[eé]mon|digimon|bleach|"
+    r"south park|la familia del barrio|daria\b|beavis|family guy|padre de familia|simpson|futurama|american dad|rick (and|y) morty|"
+    r"bob esponja|spongebob|rugrats|hey arnold|padrinos m[aá]gicos|tortugas ninja|totally turtles|avatar|dora\b|paw patrol|patrulla|"
+    r"pitufo|smurf|garfield|inspector gadget|go go gadget|sonic\b|super mario|transformers|johnny test|slugterra|rabbids|grizzy|"
+    r"masha|peppa|pocoy|pingu|maya|caillou|arthur|heidi|winx|monster high|strawberry shortcake|rosita fresita|barbie|"
+    r"mr\.? bean.*anim|dennis (and|&) gnasher|ducktv|duck ?tv|[eé]rase una vez|lego\b|my little pony|bakugan|he-man|she-ra|"
+    r"tom (and|y) jerry|looney|scooby|popeye|woody|pantera rosa|pink panther|3 mellizas|tayo|baby shark|looloo|car city|"
+    r"cry babies|hot wheels|mattel|rainbow ruby|rev and roll|zoomoo|pluto tv junior|nick jr|nickelodeon cl[aá]sico|nick cl[aá]sico",
+    re.I,
+)
+# In a Kids group, but with real people.
+LIVE_ACTION = re.compile(
+    r"icarly|victorious|zoey|big time rush|h2o|kenan|\bteen\b|ninja kidz|ryan|blippi|barney|mister rogers|sesame|s[eé]samo|"
+    r"teletubbies|baby einstein|reino infantil|happykids|movie|moonbug|pippi|pocket\.?watch|little stars|sensical|all babies|"
+    r"y2kids|90.?s kids|pbs|clan|sabrina|nickelodeon en espa|nick en espa|nickelodeon pluto|video game",
+    re.I,
+)
+# Filed under sports by the services, and not a sport: car shows, fishing and
+# hunting, poker, contests.
+NOT_SPORT = [
+    ("documentales", re.compile(r"meateater|field (&|and) stream|fish|nautical|pesca|caza\b|outdoor", re.I)),
+    ("entretenimiento", re.compile(r"carwow|donut|carz|hagerty|top gear|turbo|tv cars|petrolhead|poker|ninja warrior|people are awesome|wipeout", re.I)),
+    ("noticias", re.compile(r"\bnoticias\b|\bnews\b(?!.*sport)(?<!sports news)|on your side", re.I)),
+]
+GAMING = re.compile(r"team liquid|pixel world|bizaar|tokus|dungeons|gaming|video game|minecraft|twitch", re.I)
+# Sport by the channel's own name: a word of its own, not part of a title.
+SPORT_NAME = re.compile(
+    r"\bsports?\b|\bdeport\w*|\besports?\d*\b|\bufc\b|\bpfl\b|\bwwe\b|\baew\b|\bmma\b|\bnba\b|\bnfl\b|\bmlb\b|\bnhl\b|\bfifa\b|\bpga\b|"
+    r"\bgolf\b|\btennis\b|\btenis\b|\bboxing\b|\bboxeo\b|\bkickboxing\b|\bwrestling\b|\blucha\b|\bracing\b|\brally\b|\bracer\b|\bmotor ?sport|"
+    r"\bbilliard|\bpickleball\b|\bcricket\b|\bsoccer\b|\bf[uú]tbol\b|\bfutebol\b|\bfussball\b|\bcalcio\b|real madrid tv|bar[cç]a|"
+    r"\bstrongman\b|\bnhra\b|\bsurf|\bcycling\b|\brugby\b|\bmotogp\b|red bull tv|bein|\bgolazo\b",
+    re.I,
+)
+
 THEMES = [
-    ("deportes", r"sport|deport|esport|football|racing|motor sports"),
-    ("noticias", r"news|noticia|nachricht|information|informativ|weather|business|legislat|opinion|actualit"),
-    ("infantil", r"kid|infantil|ni[nñ]o|child|animation|teen|kinder|jeunesse|bambin|crian"),
+    ("deportes", r"sport|deport|esport|football|racing"),
+    ("noticias", r"news|noticia|nachricht|informativ|weather|business|legislat|opinion|actualit"),
+    ("animacion", r"^animation$|^anime$"),
+    ("infantil", r"kid|infantil|ni[nñ]o|child|teen|kinder|jeunesse|bambin|crian"),
     ("cine", r"movie|pel[ií]cula|cine\b|cinema|film|kino"),
     ("musica", r"music|m[uú]sica|musik|mtv en pluto|ambian|musique"),
     ("documentales", r"document|science|ciencia|nature|naturaleza|history|histor|curiosidad|cultur|animals|wissen|travel|viaje|education|outdoor|natur|scien"),
-    ("series", r"series|serie|drama|sci-fi|crime|crimen|polic|misterio|novela|western|classic|retro|comed|humor|sitcom|investigaci|paranormal|horror|krimi|anime|geek|ciencia fic|corea|south park"),
+    ("series", r"series|serie|drama|sci-fi|crime|crimen|polic|misterio|novela|western|classic|retro|comed|humor|sitcom|investigaci|paranormal|horror|krimi|ciencia fic|corea"),
     ("religion", r"relig"),
-    ("entretenimiento", r"entertain|entreten|reality|competen|game|lifestyle|estilo|home|food|cocina|cooking|daytime|unterhalt|divert|shop|comp[eé]tition|auto|family|p[oó]dcast|relax"),
+    ("entretenimiento", r"entertain|entreten|reality|competen|game|gaming|lifestyle|estilo|home|food|cocina|cooking|daytime|unterhalt|divert|shop|comp[eé]tition|auto|family|p[oó]dcast|relax|geek"),
 ]
 THEMES = [(name, re.compile(rx, re.I)) for name, rx in THEMES]
+FICTION = ("cine", "series", "animacion", "infantil")
 
 
-def theme(*labels):
+def theme(name, *labels):
+    """What the channel [name] is, filed by its source under [labels]."""
+    if re.search(r"\be-?sports\b", name, re.I):
+        return "deportes"
+    if GAMING.search(name):
+        return "entretenimiento"
+    found = "general"
     for label in labels:
-        for name, rx in THEMES:
-            if rx.search(label or ""):
-                return name
-    return "general"
+        found = next((t for t, rx in THEMES if rx.search(label or "")), found)
+        if found != "general":
+            break
+    anime = any(re.search(r"\banime\b|animation|south park", label or "", re.I) for label in labels)
+    kids = found == "infantil"
+    if anime or (CARTOON.search(name) and not (kids and LIVE_ACTION.search(name))):
+        # "Animal", "Avatar" the film... only where cartoons are filed.
+        if anime or kids or found in ("series", "entretenimiento", "general", "animacion"):
+            return "animacion"
+    if kids and any(re.search(r"kids|ni[nñ]os|infantil$", l or "", re.I) for l in labels) and not LIVE_ACTION.search(name):
+        return "infantil"
+    if found == "deportes" or (found not in FICTION and SPORT_NAME.search(name)):
+        return next((t for t, rx in NOT_SPORT if rx.search(name)), "deportes")
+    if found == "general":
+        return next((t for t, rx in THEMES if rx.search(name)), "general")
+    return found
+
+
+# Channels named after what they are, not after a programme.
+BRAND = re.compile(
+    r"pluto tv|stingray|\bwn\b|^ion\b|series k|k-?drama|^u&|nosey|tastemade|vault|electric now|nature ?time|fireplace|"
+    r"haunt tv|mystery tv|universal crime|crime 24|todo (crimen|drama)|cw gold|sitcoms|^historia$|rakuten|rtve|freetv|sony one dram",
+    re.I,
+)
+NUMBERING = re.compile(
+    r"\s*([:|(\[/–—]| - |,? ?\b(s|t)\d+|\b(season|temporada|episodio|episode|cap[ií]tulo|ep|part|parte)\b\.? ?\d*|\d+x\d+).*$", re.I
+)
+
+
+def is_nonstop(item, rows):
+    """Whether the channel shows a single programme round the clock."""
+    if item["theme"] in ("deportes", "noticias", "musica", "religion", "cine") or len(rows) < 4:
+        return False
+    if BRAND.search(item["name"]):
+        return False
+    names = collections.Counter(key_of(NUMBERING.sub("", row[2])) for row in rows)
+    title, times = names.most_common(1)[0]
+    own = key_of(item["name"])
+    if len(title) < 3 or not own:
+        return False
+    # Its own name nearly always, or any one name always.
+    same = title in own or own in title
+    return times >= len(rows) * (0.6 if same else 0.95)
 
 
 # ── Reading the sources ──────────────────────────────────────────────────
@@ -156,7 +245,7 @@ def spain():
                 if urls and label != "Eventuales":
                     yield channel(
                         f"tdt.{item['epg_id'] or key_of(item['name'])}", item["name"], "ES",
-                        theme(label if label not in ("Streaming",) else "", item["name"]),
+                        theme(item["name"], label if label != "Streaming" else ""),
                         logo=item.get("logo") or "", urls=urls, official=True,
                         geo="GEO" in (item.get("extra_info") or []), epg=item.get("epg_id"),
                     )
@@ -184,7 +273,8 @@ def world():
         country = "GB" if c["country"] == "UK" else c["country"]
         if c["id"] not in found:
             found[c["id"]] = channel(
-                c["id"], c["name"], country, theme(*c["categories"]), logo=logos.get(c["id"], "")
+                c["id"], c["name"], country,
+                theme(c["name"], *(k for k in c["categories"] if k != "animation" or len(c["categories"]) < 3)), logo=logos.get(c["id"], "")
             )
         labels = stream.get("labels") or []
         found[c["id"]]["geo"] |= "Geo-blocked" in labels
@@ -211,13 +301,13 @@ def services():
                     continue  # copy-protected: the app cannot play it
                 country, group = region.upper(), c.get("group") or ""
                 item = channel(
-                    f"{service[:2].lower()}.{region}.{ident}", c["name"], country, theme(group, c["name"]),
+                    f"{service[:2].lower()}.{region}.{ident}", c["name"], country, theme(c["name"], group),
                     logo=c.get("logo") or "", urls=[address.format(ident)], official=True, trusted=True,
                 )
                 if country == "US" and re.search(r"espa[nñ]ol|latin|noticias", f"{group} {c['name']}", re.I):
                     item["lang"] = "es"
                     if re.search(r"espa[nñ]ol|latin", group, re.I):
-                        item["theme"] = theme(c["name"], (c.get("description") or "")[:80])
+                        item["theme"] = theme(c["name"], "", (c.get("description") or "")[:80])
                 programs = [p for p in c.get("programs") or [] if p[1]]
                 for (start, title, *_), after in zip(programs, [*programs[1:], None]):
                     stop = after[0] if after else start + 3600
@@ -325,11 +415,13 @@ def main():
     guides = collections.defaultdict(dict)
     for c in channels:
         full = sport_guide.get(c["id"]) or spain_guide.get(c.get("epg") or "")
-        rows = full or [
-            [start, stop, title, "", sports.sport_of(title, "")]
-            for start, stop, title in c["programs"]
-        ]
+        rows = full or [[start, stop, title, "", ""] for start, stop, title in c["programs"]]
         rows = [r for r in rows if r[1] > now and r[0] < until]
+        c["nonstop"] = is_nonstop(c, rows)
+        for row in rows:
+            row[4] = sports.sport_in(c["theme"], row[2], row[3])
+        if c["theme"] == "deportes" and not c["sport"]:
+            c["sport"] = sports.sport_of(c["name"], "")
         if rows:
             guides[c["country"]][c["id"]] = rows
 
@@ -340,7 +432,7 @@ def main():
     dump = lambda value: json.dumps(value, ensure_ascii=False, separators=(",", ":"))
     rows = [
         [c["id"], c["name"], c["logo"], c["country"], c["lang"], c["theme"], c["sport"], c["height"],
-         c["steady"], int(c["geo"]), [*c["urls"], *c.get("spare", [])][:4]]
+         c["steady"], int(c["geo"]), [*c["urls"], *c.get("spare", [])][:4], int(c["nonstop"])]
         for c in channels
     ]
     (out / "canales.json").write_text(dump({"at": now, "channels": rows}), encoding="utf-8")
