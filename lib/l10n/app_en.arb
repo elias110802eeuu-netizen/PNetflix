@@ -1601,5 +1601,6 @@
   "liveCount": "{channels} channels from {countries} countries",
   "@liveCount": {"placeholders": {"channels": {"type": "int"}, "countries": {"type": "int"}}},
   "liveByCountry": "By country",
-  "liveListFailed": "The channels could not be loaded. Check your internet connection."
+  "liveListFailed": "The channels could not be loaded. Check your internet connection.",
+  "updateInstall": "Install"
 }

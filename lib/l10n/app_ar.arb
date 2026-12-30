@@ -1256,5 +1256,6 @@
   "liveOnlyIn": "فقط في {country}",
   "liveCount": "{channels} قناة من {countries} دولة",
   "liveByCountry": "حسب البلد",
-  "liveListFailed": "تعذر تحميل القنوات. تحقق من اتصالك بالإنترنت."
+  "liveListFailed": "تعذر تحميل القنوات. تحقق من اتصالك بالإنترنت.",
+  "updateInstall": "تثبيت"
 }

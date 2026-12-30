@@ -5,6 +5,15 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.6] - 2026-12-30
+
+### Fixed
+
+- **The update window no longer gets stuck** when the installation is turned
+  down, or when the installer could not open because another app was in front.
+  It offers to install again without downloading twice, and a download can be
+  canceled or left with Back.
+
 ## [2.0.5] - 2026-12-30
 
 ### Changed

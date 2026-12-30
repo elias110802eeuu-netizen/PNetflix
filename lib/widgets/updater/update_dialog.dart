@@ -2,7 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:flutter/services.dart'
+    show Clipboard, ClipboardData, MethodChannel;
 import 'package:http/http.dart' as http;
 import 'package:ota_update/ota_update.dart';
 import 'package:path/path.dart' as path;
@@ -20,11 +21,29 @@ class UpdateDialog extends StatefulWidget {
 
   const UpdateDialog({super.key, required this.updateInfo});
 
+  @visibleForTesting
+  static bool? isAndroidForTest;
+
   @override
   State<UpdateDialog> createState() => _UpdateDialogState();
 }
 
 class _UpdateDialogState extends State<UpdateDialog> {
+  static const _channel = MethodChannel('com.pnetflix.app/update');
+
+  /// The version whose file is downloaded and whole, for as long as the app is
+  /// open: the installer can be opened again without fetching it twice.
+  static String? _downloaded;
+
+  bool get _isReady =>
+      _isAndroid && _downloaded == widget.updateInfo.latestVersion;
+
+  bool get _isAndroid =>
+      UpdateDialog.isAndroidForTest ?? (!kIsWeb && Platform.isAndroid);
+
+  String get _fileName =>
+      '${AppInfo.name}_${widget.updateInfo.latestVersion}.apk';
+
   bool _isDownloading = false;
   double _downloadProgress = 0.0;
 
@@ -55,7 +74,10 @@ class _UpdateDialogState extends State<UpdateDialog> {
     );
     final padding = EdgeInsets.symmetric(vertical: context.rem(AppRem.ms));
     return PopScope(
-      canPop: !_isDownloading,
+      // Going back stops the download; it never holds anyone here.
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && _isDownloading) _cancelDownload();
+      },
       child: Dialog(
         backgroundColor: _surfaceColor,
         shape: RoundedRectangleBorder(
@@ -112,6 +134,16 @@ class _UpdateDialogState extends State<UpdateDialog> {
                       color: AppColors.inkMuted,
                     ),
                   ),
+                  SizedBox(height: context.rem(AppRem.sm)),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.inkMuted,
+                      padding: padding,
+                      shape: shape,
+                    ),
+                    child: Text(l10n.downloadCancel),
+                  ),
                 ] else ...[
                   FilledButton(
                     autofocus: true,
@@ -122,7 +154,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                       padding: padding,
                       shape: shape,
                     ),
-                    child: Text(l10n.updateNow),
+                    child: Text(_isReady ? l10n.updateInstall : l10n.updateNow),
                   ),
                   SizedBox(height: context.rem(AppRem.sm)),
                   TextButton(
@@ -150,7 +182,13 @@ class _UpdateDialogState extends State<UpdateDialog> {
       return;
     }
 
-    if (Platform.isAndroid) {
+    if (_isAndroid) {
+      // Already here, and only the installing was put off.
+      if (_isReady) {
+        final opened = await _channel.invokeMethod<bool>('install', _fileName);
+        if (opened ?? false) return;
+        _downloaded = null;
+      }
       await _downloadAndInstallAndroid();
     } else if (Platform.isWindows || Platform.isLinux) {
       await _downloadAndInstallDesktop();
@@ -161,6 +199,11 @@ class _UpdateDialogState extends State<UpdateDialog> {
         Navigator.of(context).pop();
       }
     }
+  }
+
+  Future<void> _cancelDownload() async {
+    WakelockPlus.disable();
+    if (_isAndroid) await OtaUpdate().cancel();
   }
 
   Future<void> _downloadAndInstallAndroid() async {
@@ -175,8 +218,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
           .execute(
             widget.updateInfo.downloadUrl,
             headers: widget.updateInfo.downloadHeaders,
-            destinationFilename:
-                '${AppInfo.name}_${widget.updateInfo.latestVersion}.apk',
+            destinationFilename: _fileName,
           )
           .listen(
             (OtaEvent event) {
@@ -191,7 +233,10 @@ class _UpdateDialogState extends State<UpdateDialog> {
                       }
                       break;
                     case OtaStatus.INSTALLING:
-                      _downloadProgress = 1.0;
+                      // The installer is over the app now. Whoever turns it
+                      // down comes back to a window that still works.
+                      _downloaded = widget.updateInfo.latestVersion;
+                      _isDownloading = false;
                       WakelockPlus.disable();
                       break;
                     case OtaStatus.PERMISSION_NOT_GRANTED_ERROR:

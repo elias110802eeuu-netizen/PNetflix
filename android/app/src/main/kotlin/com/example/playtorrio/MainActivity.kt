@@ -1,5 +1,8 @@
 package com.example.playtorrio
 
+import java.io.File
+import androidx.core.content.FileProvider
+import android.content.Intent
 import android.app.UiModeManager
 import android.content.Context
 import android.content.res.Configuration
@@ -20,6 +23,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : AudioServiceActivity() {
     private val CHANNEL = "com.example.playtorrio/power"
     private val BRIGHTNESS_CHANNEL = "com.pnetflix.app/brightness"
+    private val UPDATE_CHANNEL = "com.pnetflix.app/update"
     private val TV_MODE_CHANNEL = "com.example.playtorrio/tv_mode"
     private var wifiLock: WifiManager.WifiLock? = null
     private var wakeLock: PowerManager.WakeLock? = null
@@ -56,6 +60,33 @@ class MainActivity : AudioServiceActivity() {
                     val byFeature = pm.hasSystemFeature("android.software.leanback") ||
                         pm.hasSystemFeature("android.hardware.type.television")
                     result.success(byMode || byFeature)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        // Opens the installer on an update that is already downloaded. The
+        // updater plugin only does so right after downloading, and Android
+        // ignores it when the app is not in front at that moment.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATE_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "install" -> {
+                    val file = File(applicationInfo.dataDir, "files/ota_update/${call.arguments}")
+                    if (!file.exists()) {
+                        result.success(false)
+                    } else {
+                        try {
+                            val uri = FileProvider.getUriForFile(this, "$packageName.ota_update_provider", file)
+                            startActivity(
+                                Intent(Intent.ACTION_VIEW)
+                                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            )
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.success(false)
+                        }
+                    }
                 }
                 else -> result.notImplemented()
             }

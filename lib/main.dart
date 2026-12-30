@@ -212,7 +212,8 @@ class _PlayTorrioAppState extends State<PlayTorrioApp>
         _isShowingUpdateDialog = true;
         await showDialog(
           context: context,
-          barrierDismissible: true,
+          // A stray tap must not stop a download.
+          barrierDismissible: false,
           builder: (context) => UpdateDialog(updateInfo: updateInfo),
         );
         _isShowingUpdateDialog = false;

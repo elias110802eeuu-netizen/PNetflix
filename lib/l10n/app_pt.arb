@@ -1256,5 +1256,6 @@
   "liveOnlyIn": "só em {country}",
   "liveCount": "{channels} canais de {countries} países",
   "liveByCountry": "Por países",
-  "liveListFailed": "Não foi possível carregar os canais. Verifique a ligação à internet."
+  "liveListFailed": "Não foi possível carregar os canais. Verifique a ligação à internet.",
+  "updateInstall": "Instalar"
 }

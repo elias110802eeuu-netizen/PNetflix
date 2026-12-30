@@ -57,6 +57,7 @@ class _AboutSettingsPageState extends State<AboutSettingsPage> {
       if (updateInfo != null) {
         showDialog(
           context: context,
+          barrierDismissible: false,
           builder: (context) => UpdateDialog(updateInfo: updateInfo),
         );
       } else {
