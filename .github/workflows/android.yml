@@ -14,8 +14,21 @@ permissions:
 
 jobs:
   android:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Any phone of the last years. Half the work, so it is ready sooner.
+          - name: arm64
+            platforms: android-arm64
+            abis: arm64-v8a
+          # Those and the older 32-bit ones.
+          - name: todos
+            platforms: android-arm,android-arm64
+            abis: arm64-v8a armeabi-v7a
     steps:
       # The runner comes full of tools for other languages, and this build has
       # run out of disk with them there.
@@ -49,11 +62,22 @@ jobs:
 
       - run: flutter pub get --enforce-lockfile
 
-      # Every phone is one of these two. The third, x86, is for emulators.
+      # The project asks for more memory than the runner has, which gets the
+      # build killed halfway. This file wins over the project's.
+      - name: Fit in the runner's memory
+        run: |
+          mkdir -p ~/.gradle
+          {
+            echo "org.gradle.jvmargs=-Xmx3G -XX:MaxMetaspaceSize=1G"
+            echo "org.gradle.workers.max=2"
+            echo "kotlin.compiler.execution.strategy=in-process"
+          } >> ~/.gradle/gradle.properties
+          free -g
+
       - run: >
           flutter build apk --release --dart-define-from-file=.env
           --dart-define=UPDATE_REPO=${{ github.repository }}-descargas
-          --target-platform android-arm,android-arm64
+          --target-platform ${{ matrix.platforms }}
 
       # The plugin only warns when it finds no torrent engine, and the app
       # would then open and never play a torrent.
@@ -62,7 +86,7 @@ jobs:
           set -euo pipefail
           unzip -l build/app/outputs/flutter-apk/app-release.apk > contents.txt
           for lib in libtorrserver.so libmpv.so libapp.so; do
-            for abi in arm64-v8a armeabi-v7a; do
+            for abi in ${{ matrix.abis }}; do
               grep -q "lib/$abi/$lib" contents.txt || {
                 echo "::error::$lib is missing for $abi"
                 exit 1
@@ -72,6 +96,6 @@ jobs:
 
       - uses: actions/upload-artifact@v6
         with:
-          name: PNetflix-android-sin-firmar
+          name: PNetflix-android-${{ matrix.name }}-sin-firmar
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
