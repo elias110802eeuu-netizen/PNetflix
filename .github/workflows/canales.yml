@@ -1,0 +1,39 @@
+name: Canales
+
+# The channels of Live TV, checked one by one, and what is on them. The result
+# lives alone on the `guia` branch, replaced each time, so the history does not
+# grow; installed apps read it from there.
+on:
+  schedule:
+    - cron: '17 */4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: canales
+
+jobs:
+  canales:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: What the last checks saw
+        run: |
+          git fetch -q --depth 1 origin guia 2>/dev/null \
+            && mkdir -p "$RUNNER_TEMP/antes" \
+            && git show FETCH_HEAD:estado.json > "$RUNNER_TEMP/antes/estado.json" || true
+      - run: python3 scripts/canales.py "$RUNNER_TEMP/guia" --previous "$RUNNER_TEMP/antes"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/guia"
+          git init -q -b guia
+          git add .
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Checked on $(date -u +%F\ %H:%M)"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" guia
