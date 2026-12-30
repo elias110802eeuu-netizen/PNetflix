@@ -11,6 +11,7 @@ import '../../widgets/common/hover_button.dart';
 import '../../widgets/common/like_button.dart';
 import 'iptv_player_page.dart';
 import '../../services/theme/app_colors.dart';
+import '../../services/iptv/live_tv.dart';
 import '../../services/tv_type.dart';
 import '../../services/app_units.dart';
 
@@ -20,6 +21,13 @@ class IptvChannelSheet extends StatefulWidget {
   const IptvChannelSheet({super.key, required this.channel});
 
   static Future<void> show(BuildContext context, HardcodedChannel channel) {
+    // These come with their address: nothing to search for, just play.
+    if (LiveTv.of(channel) case final live?) {
+      return pushPage(
+        context,
+        IptvPlayerPage(channel: channel, hits: live.hits, isLive: true),
+      );
+    }
     return showAdaptiveSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,

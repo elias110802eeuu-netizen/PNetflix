@@ -598,7 +598,7 @@ abstract final class PlayerSettings {
   }
 
   /// Configures network stream continuity with strict separation between Live IPTV and VOD.
-  static Future<void> applyStreamContinuity(Player player, {bool isLive = false}) async {
+  static Future<void> applyStreamContinuity(Player player, {bool isLive = false, bool isHls = false}) async {
     try {
       final dynamic platform = player.platform;
       if (platform == null) return;
@@ -606,7 +606,12 @@ abstract final class PlayerSettings {
       // streams always, and for VOD only when the user opts in -- FFmpeg
       // treats HLS segments as unseekable while reconnect=1 is active, so
       // enabling it for VOD trades seeking for dropout resilience.
-      final wantsReconnect = isLive || enableNetworkReconnect.value;
+      //
+      // Never for a live HLS channel: FFmpeg takes the end of its playlist for
+      // a cut connection and waits to "reconnect", over and over. Pluto TV
+      // never started. Its HLS reader asks again by itself.
+      final wantsReconnect =
+          !(isLive && isHls) && (isLive || enableNetworkReconnect.value);
       if (wantsReconnect) {
         final delayMax = reconnectDelayMax.value;
         await platform.setProperty(
@@ -625,7 +630,7 @@ abstract final class PlayerSettings {
 
   /// Pre-Open Properties: Demuxer, hardware decoder, cache buffer, disk cache dir,
   /// and FFmpeg fast-decode flags that MUST be configured before opening media.
-  static Future<void> applyPreOpenProperties(Player player, {bool isLive = false, bool isTorrent = false}) async {
+  static Future<void> applyPreOpenProperties(Player player, {bool isLive = false, bool isHls = false, bool isTorrent = false}) async {
     try {
       final dynamic platform = player.platform;
       if (platform == null) return;
@@ -725,7 +730,7 @@ abstract final class PlayerSettings {
       await platform.setProperty('network-timeout', '30');
 
       // 8. Network Stream Continuity (Live IPTV vs VOD separation)
-      await applyStreamContinuity(player, isLive: isLive);
+      await applyStreamContinuity(player, isLive: isLive, isHls: isHls);
 
       // 9. Native HLS & image-disguised (.jpg/.png) stream probing
       //
@@ -749,7 +754,13 @@ abstract final class PlayerSettings {
       // audio track, and ends sooner when the link is slow.
       await platform.setProperty('demuxer-lavf-probesize', '16777216');
       await platform.setProperty('demuxer-lavf-analyzeduration', '6');
-      await platform.setProperty('demuxer-lavf-o', 'strict=experimental');
+      // "experimental" also makes FFmpeg wait for a live channel's WebVTT
+      // subtitles, which may never come: measured on 35 free channels, 19
+      // started with it and 34 without.
+      await platform.setProperty(
+        'demuxer-lavf-o',
+        isLive ? 'seg_max_retry=5,allowed_extensions=ALL' : 'strict=experimental',
+      );
     } catch (e) {
       debugPrint('[PlayerSettings] applyPreOpenProperties warning: $e');
     }
@@ -861,8 +872,8 @@ abstract final class PlayerSettings {
   }
 
   /// Convenience method that applies both pre-open and post-open properties to a media_kit [Player].
-  static Future<void> applyToPlayer(Player player, {bool isLive = false}) async {
-    await applyPreOpenProperties(player, isLive: isLive);
+  static Future<void> applyToPlayer(Player player, {bool isLive = false, bool isHls = false}) async {
+    await applyPreOpenProperties(player, isLive: isLive, isHls: isHls);
     await applyPostOpenProperties(player);
   }
 

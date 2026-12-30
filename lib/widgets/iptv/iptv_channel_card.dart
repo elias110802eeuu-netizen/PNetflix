@@ -6,8 +6,11 @@ import '../../services/theme/app_theme_service.dart';
 import '../../services/iptv/favorite_channels_service.dart';
 import '../../services/iptv/hardcoded_channels.dart';
 import '../../services/iptv/iptv_settings.dart';
+import '../../services/iptv/live_guide.dart';
+import '../../services/iptv/live_tv.dart';
 import '../common/interactive_card_shell.dart';
 import '../common/like_button.dart';
+import 'guide_tiles.dart';
 import '../../services/theme/app_colors.dart';
 import '../../services/tv_type.dart';
 import '../../services/app_units.dart';
@@ -130,8 +133,10 @@ class IptvChannelCard extends StatelessWidget {
                                 ),
                               ),
 
-                              // Live Indicator Top-Left
-                              if (IptvSettings.showHdBadge.value)
+                              // Live Indicator Top-Left. Everything in the
+                              // Live TV list is, so there it says nothing.
+                              if (IptvSettings.showHdBadge.value &&
+                                  LiveTv.of(ch) == null)
                                 Positioned(
                                   top: context.rem(0.625),
                                   left: context.rem(0.625),
@@ -189,7 +194,9 @@ class IptvChannelCard extends StatelessWidget {
                                       borderRadius: BorderRadius.circular(context.rem(AppRem.snug)),
                                     ),
                                     child: Text(
-                                      ch.category,
+                                      LiveTv.of(ch) == null
+                                          ? ch.category
+                                          : (LiveTv.of(ch)!.isHd ? 'HD' : 'SD'),
                                       style: TextStyle(
                                         color: AppColors.inkMuted,
                                         fontSize: TvType.scale(AppType.nano),
@@ -261,6 +268,18 @@ class IptvChannelCard extends StatelessWidget {
 
                     // Category & Stream tag
                     SizedBox(height: context.rem(0.1875)),
+                    if (LiveTv.of(ch) case final live?)
+                      Text(
+                        LiveGuide.nowOn(live)?.title ??
+                            '${countryFlag(live.country)} ${countryName(context.l10n, live.country)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: AppType.caption,
+                          color: AppColors.inkMuted,
+                        ),
+                      )
+                    else
                     Row(
                       children: [
                         if (IptvSettings.showCategoryTag.value) ...[

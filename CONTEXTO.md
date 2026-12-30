@@ -17,8 +17,9 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
 - **Reproducción:** la ponen los addons de fuentes compatibles con Stremio que
   instale el usuario en Ajustes → Addons. Una película puede verse en el
   catálogo aunque ningún addon instalado la tenga para reproducir.
-- **TV en vivo:** sale de las listas M3U y las cuentas Xtream del usuario. De
-  fábrica solo vienen listas públicas de iptv-org.
+- **TV en vivo:** `scripts/canales.py` reúne los canales abiertos, los prueba y
+  prepara su guía cada 4 horas (`canales.yml`); la app lee el resultado de la rama
+  `guia`. Las listas M3U y cuentas Xtream del usuario siguen, en el botón de la antena.
 
 ## Decisiones tomadas (no deshacer)
 
@@ -126,6 +127,13 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
       tele. Necesita `packages/media_kit_video`, copia con un cambio (`PNETFLIX.md`).
       Medido en el Mac con el mismo motor; falta verlo en una tele real.
 - [x] Audio y subtítulos en un solo botón, con dos pestañas.
+- [x] TV en vivo por temas, países y calidad (`live_tv.dart`, `live_guide.dart`,
+      `live_tv_page.dart`, `live_channels_page.dart`): canales gratis de iptv-org,
+      TDTChannels, Pluto TV y Samsung TV Plus, más los de deporte elegidos a mano en
+      `assets/listas/deporte_gratis.m3u`. Los de pago reemitidos sin permiso se
+      descartan por nombre, servidor y forma de la dirección: no quitar ese filtro.
+      Pluto y Samsung pasan por jmp2.uk, que limita las peticiones: no probarlos en masa.
+      GitHub apaga los trabajos programados tras 60 días sin cambios en el repositorio.
 - [x] Instalador para iPhone (`instalar/`): firma con el Apple ID del usuario.
 - [x] Probada en el simulador de iPhone (iOS 27.3).
 
@@ -136,7 +144,7 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
 
 ## Por hacer
 
-Prioridad: **películas y series**. La TV en vivo queda como está por ahora.
+Prioridad: **películas y series**.
 
 ### 1. Probar en dispositivos reales
 - `.dmg`: generado; la firma es válida, abre y el motor de torrents responde.

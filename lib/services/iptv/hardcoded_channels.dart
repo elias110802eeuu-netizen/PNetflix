@@ -59,11 +59,15 @@ class HardcodedChannels {
   /// resolves by id, its own Liked entry included.
   static List<HardcodedChannel> get everything => [...all, ...custom];
 
+  /// Finds the channels of the Live TV list, set by `LiveTv`. They are
+  /// thousands, so they are looked up and never listed here.
+  static HardcodedChannel? Function(String id)? lookup;
+
   static HardcodedChannel? byId(String id) {
     for (final channel in everything) {
       if (channel.id == id) return channel;
     }
-    return null;
+    return lookup?.call(id);
   }
 
   static List<HardcodedChannel> byCategory(String category) {

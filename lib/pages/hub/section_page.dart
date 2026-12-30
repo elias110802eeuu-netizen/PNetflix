@@ -7,7 +7,7 @@ import '../../utils/hub_controller.dart';
 import '../../utils/navigation/route_transitions.dart';
 import '../../widgets/common/glass_back_button.dart';
 import '../../widgets/common/top_bar.dart' show SearchIconButton;
-import '../iptv/iptv_search_page.dart';
+import '../iptv/live_channels_page.dart';
 import '../search/search_page.dart';
 import 'media_hub.dart';
 
@@ -54,7 +54,7 @@ class SectionPage extends StatelessWidget {
                         context,
                         // Live TV searches channels, not titles.
                         section.id == 'iptv'
-                            ? const IptvSearchPage()
+                            ? const LiveChannelsPage(isSearch: true)
                             : const SearchPage(),
                       ),
                     ),

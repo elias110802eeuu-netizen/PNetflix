@@ -6,7 +6,7 @@ import '../../utils/search_scope.dart';
 import '../anime/anime_page.dart';
 import '../collection/collection_page.dart';
 import '../catalog/type_catalog_page.dart';
-import '../iptv/iptv_page.dart';
+import '../iptv/live_tv_page.dart';
 import '../streaming/streaming_page.dart';
 
 /// Media hub: everything together, Movies, Series, Streaming, and from the
@@ -37,7 +37,7 @@ class MediaHub extends StatelessWidget {
         return const AnimePage();
       case 'iptv':
         SearchScope.set('iptv');
-        return const IptvPage();
+        return const LiveTvPage();
       case 'collection':
         SearchScope.set(null);
         return const CollectionPage();

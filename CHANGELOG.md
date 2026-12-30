@@ -5,6 +5,32 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.4] - 2026-12-30
+
+### Added
+
+- **Live TV like a television**: over six thousand free channels from 33
+  countries, by theme (sports, news, movies, series, kids, music...), by
+  country and by quality. They are checked every few hours, and the ones that
+  come and go say so.
+- **What is on now and next**, for the channels with a guide, and a page with
+  the whole running order.
+- **Search by what is being shown**: "barça-madrid" finds the channel with the
+  match, whatever kind of channel it is, in any language.
+- Filters by sport, which count what a channel is showing.
+- A channel with several addresses goes to the next when one stays silent.
+
+### Fixed
+
+- **Live channels that never started**, for two reasons: waiting for subtitles
+  that did not come, and taking the end of a playlist for a lost connection.
+
+### Removed
+
+- The list of pay-channel names Live TV opened with, which only worked with a
+  subscription of one's own, and the public playlists a new install added.
+  One's own playlists and accounts stay, behind the antenna button.
+
 ## [2.0.3] - 2026-12-30
 
 ### Fixed

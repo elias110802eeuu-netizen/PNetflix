@@ -28,16 +28,11 @@ enum PortalBrowserLayout {
 }
 
 abstract final class IptvSettings {
-  // Live TV & Spotlight Keys
-  static const _keyEnableSpotlight = 'iptv_enable_spotlight';
-  static const _keyHeroAutoRotate = 'iptv_hero_auto_rotate';
-  static const _keyHeroRotateSeconds = 'iptv_hero_rotate_seconds';
+  // Live TV Keys
   static const _keyCardDensity = 'iptv_card_density';
   static const _keyCardHoverZoom = 'iptv_card_hover_zoom';
   static const _keyShowHdBadge = 'iptv_show_hd_badge';
   static const _keyShowCategoryTag = 'iptv_show_category_tag';
-  static const _keyVisibleCategories = 'iptv_visible_categories';
-  static const _keyDefaultPlaylistsSeeded = 'iptv_default_playlists_seeded';
 
   // Portals Modal Keys
   static const _keyPortalCardStyle = 'iptv_portal_card_style';
@@ -53,36 +48,12 @@ abstract final class IptvSettings {
   static const _keyShowCategoryCount = 'iptv_show_category_count';
   static const _keySidebarWidth = 'iptv_sidebar_width';
 
-  static const List<String> defaultCategories = [
-    'Premier Live Broadcasts',
-    'ESPN & College Basketball (NCAA)',
-    'US Major Leagues & Sports',
-    'Global Football & Soccer',
-    'Combat & Martial Arts',
-    'Motorsport & Racing',
-    'Movies & Premium Networks',
-    'Music Television',
-    '24/7 Global News Networks',
-    'Arabic & Regional Hub',
-    'Discovery & Documentaries',
-    'Kids & Family',
-    'Spanish TV',
-    'German TV',
-    'Russian TV',
-    'Chinese TV',
-  ];
-
   // Live TV Values
-  static final ValueNotifier<bool> enableSpotlight = ValueNotifier<bool>(true);
-  static final ValueNotifier<bool> heroAutoRotate = ValueNotifier<bool>(true);
-  static final ValueNotifier<int> heroRotateSeconds = ValueNotifier<int>(7);
   static final ValueNotifier<CardDensity> cardDensity =
       ValueNotifier<CardDensity>(CardDensity.standard);
   static final ValueNotifier<double> cardHoverZoom = ValueNotifier<double>(1.06);
   static final ValueNotifier<bool> showHdBadge = ValueNotifier<bool>(true);
   static final ValueNotifier<bool> showCategoryTag = ValueNotifier<bool>(true);
-  static final ValueNotifier<List<String>> visibleCategories =
-      ValueNotifier<List<String>>(List.from(defaultCategories));
 
   // Portals Modal Values
   static final ValueNotifier<PortalCardStyle> portalCardStyle =
@@ -91,10 +62,6 @@ abstract final class IptvSettings {
   static final ValueNotifier<bool> showPortalConnections = ValueNotifier<bool>(true);
   static final ValueNotifier<int> defaultPortalTab = ValueNotifier<int>(0);
 
-  /// Whether the bundled playlists have been fetched at least once. A plain
-  /// bool rather than a notifier: nothing draws it, the seeder only reads
-  /// it, and a deleted default must stay deleted rather than re-seeding.
-  static bool defaultPlaylistsSeeded = false;
 
   // Portal Browser Values
   static final ValueNotifier<PortalBrowserLayout> browserLayout =
@@ -109,10 +76,7 @@ abstract final class IptvSettings {
 
   static Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
-    enableSpotlight.value = prefs.getBool(_keyEnableSpotlight) ?? true;
 
-    heroAutoRotate.value = prefs.getBool(_keyHeroAutoRotate) ?? true;
-    heroRotateSeconds.value = prefs.getInt(_keyHeroRotateSeconds) ?? 7;
 
     final densityStr = prefs.getString(_keyCardDensity);
     cardDensity.value = CardDensity.values.firstWhere(
@@ -123,19 +87,6 @@ abstract final class IptvSettings {
     cardHoverZoom.value = prefs.getDouble(_keyCardHoverZoom) ?? 1.06;
     showHdBadge.value = prefs.getBool(_keyShowHdBadge) ?? true;
     showCategoryTag.value = prefs.getBool(_keyShowCategoryTag) ?? true;
-
-    final savedCats = prefs.getStringList(_keyVisibleCategories);
-    if (savedCats != null && savedCats.isNotEmpty) {
-      // Earlier installs saved the list before newer rows existed. Appending
-      // the missing defaults keeps those rows visible: a row that did not
-      // exist cannot be something the user chose to hide.
-      visibleCategories.value = [
-        ...savedCats,
-        ...defaultCategories.where((c) => !savedCats.contains(c)),
-      ];
-    } else {
-      visibleCategories.value = List.from(defaultCategories);
-    }
 
     // Modal settings
     final pStyleStr = prefs.getString(_keyPortalCardStyle);
@@ -159,28 +110,6 @@ abstract final class IptvSettings {
     showEpgSnippet.value = prefs.getBool(_keyShowEpgSnippet) ?? true;
     showCategoryCount.value = prefs.getBool(_keyShowCategoryCount) ?? true;
     sidebarWidth.value = prefs.getDouble(_keySidebarWidth) ?? 260.0;
-    defaultPlaylistsSeeded = prefs.getBool(_keyDefaultPlaylistsSeeded) ?? false;
-  }
-
-  static Future<void> setEnableSpotlight(bool val) async {
-    enableSpotlight.value = val;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_keyEnableSpotlight, val);
-    changeNotifier.value++;
-  }
-
-  static Future<void> setHeroAutoRotate(bool val) async {
-    heroAutoRotate.value = val;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_keyHeroAutoRotate, val);
-    changeNotifier.value++;
-  }
-
-  static Future<void> setHeroRotateSeconds(int seconds) async {
-    heroRotateSeconds.value = seconds;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_keyHeroRotateSeconds, seconds);
-    changeNotifier.value++;
   }
 
   static Future<void> setCardDensity(CardDensity density) async {
@@ -211,41 +140,6 @@ abstract final class IptvSettings {
     changeNotifier.value++;
   }
 
-
-  static Future<void> toggleCategoryVisibility(String category) async {
-    final list = List<String>.from(visibleCategories.value);
-    if (list.contains(category)) {
-      if (list.length > 1) {
-        list.remove(category);
-      }
-    } else {
-      list.add(category);
-    }
-    visibleCategories.value = list;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_keyVisibleCategories, list);
-    changeNotifier.value++;
-  }
-
-  static Future<void> reorderCategories(int oldIndex, int newIndex) async {
-    final list = List<String>.from(visibleCategories.value);
-    if (oldIndex < newIndex) {
-      newIndex -= 1;
-    }
-    final item = list.removeAt(oldIndex);
-    list.insert(newIndex, item);
-    visibleCategories.value = list;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_keyVisibleCategories, list);
-    changeNotifier.value++;
-  }
-
-  static Future<void> resetCategories() async {
-    visibleCategories.value = List.from(defaultCategories);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_keyVisibleCategories, defaultCategories);
-    changeNotifier.value++;
-  }
 
   // ── Portals Modal Setters ──
 
@@ -314,13 +208,6 @@ abstract final class IptvSettings {
     changeNotifier.value++;
   }
 
-  /// Marks the bundled playlists as seeded. No notifier bump: nothing draws
-  /// this, and a rebuild of every settings listener would buy nothing.
-  static Future<void> setDefaultPlaylistsSeeded() async {
-    defaultPlaylistsSeeded = true;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_keyDefaultPlaylistsSeeded, true);
-  }
 
   static Future<void> setSidebarWidth(double width) async {
     sidebarWidth.value = width;

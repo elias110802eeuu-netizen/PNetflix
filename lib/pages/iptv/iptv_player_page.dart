@@ -117,6 +117,9 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
   DateTime _lastPositionChange = DateTime.now();
   int _retryCount = 0;
 
+  /// Addresses of this channel that opened and showed nothing.
+  int _silent = 0;
+
   /// Bumped on every [_initPlayer] entry so a call that has been superseded
   /// can bail instead of finishing.
   ///
@@ -269,6 +272,8 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
 
     final currentHit = widget.hits[_activeHitIndex];
     final streamUrl = currentHit.streamUrl;
+    final isHls =
+        currentHit.stream.containerExt == 'm3u8' || streamUrl.contains('.m3u8');
 
     setState(() {
       _isLoading = true;
@@ -279,7 +284,7 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
     });
 
     try {
-      await PlayerSettings.applyToPlayer(_player, isLive: true);
+      await PlayerSettings.applyToPlayer(_player, isLive: true, isHls: isHls);
       if (myGeneration != _initGeneration) return;
       // Volume before open: open() starts playback immediately, so setting it
       // afterwards let a muted channel blast a moment of full-volume audio.
@@ -332,7 +337,7 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
         onShutdownDispose: () => _player.dispose(),
       );
 
-      await PlayerSettings.applyToPlayer(_player, isLive: true);
+      await PlayerSettings.applyToPlayer(_player, isLive: true, isHls: isHls);
 
       if (!mounted || myGeneration != _initGeneration) return;
       setState(() {
@@ -370,8 +375,14 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
   void _beginFirstFrameWait() {
     _awaitingFirstFrame = true;
     _firstFrameTimeout?.cancel();
-    _firstFrameTimeout = Timer(const Duration(seconds: 45), () {
-      if (mounted && _awaitingFirstFrame) {
+    // A channel with other addresses does not wait on one that stays silent.
+    final hasSpare = !_isCategoryList && _silent < widget.hits.length - 1;
+    _firstFrameTimeout = Timer(Duration(seconds: hasSpare ? 14 : 45), () {
+      if (!mounted || !_awaitingFirstFrame) return;
+      if (hasSpare) {
+        _silent++;
+        _switchSource((_activeHitIndex + 1) % widget.hits.length);
+      } else {
         setState(_endFirstFrameWait);
       }
     });

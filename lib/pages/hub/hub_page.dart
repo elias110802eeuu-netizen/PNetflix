@@ -8,7 +8,7 @@ import '../../widgets/common/universal_play_bar.dart';
 import '../../utils/hub_controller.dart';
 import '../../utils/navigation/route_transitions.dart';
 import '../../widgets/common/adaptive_nav_shell.dart';
-import '../iptv/iptv_search_page.dart';
+import '../iptv/live_channels_page.dart';
 import '../news/news_page.dart';
 import '../search/search_page.dart';
 import '../../services/releases/release_alerts.dart';
@@ -100,7 +100,7 @@ class _HubPageState extends State<HubPage> {
     await pushPage(
       context,
       HubController.instance.mediaSection == 'iptv'
-          ? const IptvSearchPage()
+          ? const LiveChannelsPage(isSearch: true)
           : const SearchPage(),
     );
     _openingSearch = false;
