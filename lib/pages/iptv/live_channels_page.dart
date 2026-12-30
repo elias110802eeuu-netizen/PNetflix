@@ -42,6 +42,9 @@ class _LiveChannelsPageState extends State<LiveChannelsPage> {
   late String _theme = widget.theme;
   late String _country = widget.country;
   String _sport = '';
+
+  /// Within the round-the-clock channels, what kind.
+  String _kind = '';
   _Quality _quality = _Quality.any;
   String _query = '';
   Timer? _typing;
@@ -78,7 +81,8 @@ class _LiveChannelsPageState extends State<LiveChannelsPage> {
       IptvChannelSheet.show(context, channel.asChannel);
 
   bool _passes(LiveChannel c, {bool theme = true, bool country = true}) =>
-      (!theme || _theme.isEmpty || c.theme == _theme) &&
+      (!theme || _theme.isEmpty || c.isIn(_theme)) &&
+      (!theme || _kind.isEmpty || c.theme == _kind) &&
       (!country || _country.isEmpty || c.country == _country) &&
       switch (_quality) {
         _Quality.any => true,
@@ -142,7 +146,9 @@ class _LiveChannelsPageState extends State<LiveChannelsPage> {
             children: [
               if (_query.isEmpty) ..._buildFilters(context),
               Expanded(
-                child: _query.isEmpty ? _buildList(context) : _buildFound(context),
+                child: _query.isEmpty
+                    ? _buildList(context)
+                    : _buildFound(context),
               ),
             ],
           );
@@ -158,7 +164,10 @@ class _LiveChannelsPageState extends State<LiveChannelsPage> {
     final all = LiveTv.channels.value;
     final themes = {
       for (final c in all)
-        if (_passes(c, theme: false)) c.theme,
+        if (_passes(c, theme: false)) ...[
+          c.theme,
+          if (c.isNonStop) LiveChannel.nonStop,
+        ],
     };
     final countries = {
       for (final c in all)
@@ -174,18 +183,32 @@ class _LiveChannelsPageState extends State<LiveChannelsPage> {
       if (_theme == 'deportes')
         _ChipRow([
           for (final sport in guideSports)
-            (
-              sportLabel(l10n, sport),
-              _sport == sport,
-              () => setState(() => _sport = sport),
-            ),
+            if (sport.isEmpty ||
+                sport == _sport ||
+                _sportsOnOffer.contains(sport))
+              (
+                sportLabel(l10n, sport),
+                _sport == sport,
+                () => setState(() => _sport = sport),
+              ),
+        ]),
+      if (_theme == LiveChannel.nonStop)
+        _ChipRow([
+          for (final kind in ['', ...liveThemes.keys])
+            if (kind.isEmpty || all.any((c) => c.isNonStop && c.theme == kind))
+              (
+                kind.isEmpty ? l10n.sportAll : themeLabel(l10n, kind),
+                _kind == kind,
+                () => setState(() => _kind = kind),
+              ),
         ]),
       _ChipRow([
         (
           'HD',
           _quality == _Quality.hd,
           () => setState(
-            () => _quality = _quality == _Quality.hd ? _Quality.any : _Quality.hd,
+            () =>
+                _quality = _quality == _Quality.hd ? _Quality.any : _Quality.hd,
           ),
         ),
         (
@@ -197,10 +220,7 @@ class _LiveChannelsPageState extends State<LiveChannelsPage> {
                 : _Quality.normal,
           ),
         ),
-        for (final country in {
-          if (_country.isNotEmpty) _country,
-          ...countries,
-        })
+        for (final country in {if (_country.isNotEmpty) _country, ...countries})
           (
             '${countryFlag(country)} ${countryName(l10n, country)}',
             _country == country,
@@ -210,9 +230,19 @@ class _LiveChannelsPageState extends State<LiveChannelsPage> {
     ];
   }
 
+  /// The sports there is a channel or a programme of.
+  Set<String> get _sportsOnOffer => {
+    for (final c in LiveTv.channels.value)
+      if (c.theme == 'deportes' && _passes(c, theme: false)) ...[
+        c.sport,
+        for (final p in LiveGuide.scheduleOf(c)) p.sport,
+      ],
+  };
+
   void _setTheme(String theme) => setState(() {
     _theme = theme;
     _sport = '';
+    _kind = '';
   });
 
   // ── The list ──────────────────────────────────────────────────────────
@@ -342,10 +372,40 @@ class LiveTvWaiting extends StatelessWidget {
   }
 }
 
-class _ChipRow extends StatelessWidget {
+class _ChipRow extends StatefulWidget {
   final List<(String, bool, VoidCallback)> chips;
 
   const _ChipRow(this.chips);
+
+  @override
+  State<_ChipRow> createState() => _ChipRowState();
+}
+
+class _ChipRowState extends State<_ChipRow> {
+  /// On the last chosen chip, to bring it into view: a page opened on
+  /// "Cartoons" showed a row where nothing seemed chosen.
+  final _chosen = GlobalKey();
+
+  String get _label =>
+      widget.chips.where((c) => c.$2).map((c) => c.$1).lastOrNull ?? '';
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal();
+  }
+
+  @override
+  void didUpdateWidget(_ChipRow old) {
+    super.didUpdateWidget(old);
+    final before = old.chips.where((c) => c.$2).map((c) => c.$1).lastOrNull;
+    if ((before ?? '') != _label) _reveal();
+  }
+
+  void _reveal() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final chip = _chosen.currentContext;
+    if (chip != null && mounted) Scrollable.ensureVisible(chip, alignment: 0.5);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -353,51 +413,59 @@ class _ChipRow extends StatelessWidget {
     final radius = context.rem(1.25);
     return SizedBox(
       height: AppSpacing.textScaledHeight(context, 46),
-      child: ListView.builder(
+      child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.symmetric(
           horizontal: AppSpacing.pageInset(context),
           vertical: context.rem(AppRem.xs),
         ),
-        itemCount: chips.length,
-        itemBuilder: (context, i) {
-          final (label, isSelected, onTap) = chips[i];
-          return Padding(
-            padding: EdgeInsetsDirectional.only(end: context.rem(AppRem.sm)),
-            child: Semantics(
-              button: true,
-              selected: isSelected,
-              child: Material(
-                color: isSelected ? AppColors.accent : AppColors.inkAlpha(0.06),
-                borderRadius: BorderRadius.circular(radius),
-                child: FocusFill(
-                  radius: radius,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(radius),
-                    onTap: onTap,
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: context.rem(0.875),
-                      ),
-                      child: Center(
-                        child: Text(
-                          label,
-                          style: TextStyle(
-                            color: isSelected
-                                ? AppColors.onAccent
-                                : AppColors.inkMuted,
-                            fontSize: AppType.captionPlus,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
+        child: Row(
+          children: [
+            for (final chip in widget.chips) _buildChip(context, chip, radius),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChip(
+    BuildContext context,
+    (String, bool, VoidCallback) chip,
+    double radius,
+  ) {
+    final (label, isSelected, onTap) = chip;
+    return Padding(
+      key: isSelected && label == _label ? _chosen : null,
+      padding: EdgeInsetsDirectional.only(end: context.rem(AppRem.sm)),
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        child: Material(
+          color: isSelected ? AppColors.accent : AppColors.inkAlpha(0.06),
+          borderRadius: BorderRadius.circular(radius),
+          child: FocusFill(
+            radius: radius,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(radius),
+              onTap: onTap,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: context.rem(0.875)),
+                child: Center(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: isSelected
+                          ? AppColors.onAccent
+                          : AppColors.inkMuted,
+                      fontSize: AppType.captionPlus,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
               ),
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }

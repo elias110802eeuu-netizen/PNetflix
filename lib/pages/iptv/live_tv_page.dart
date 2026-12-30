@@ -77,6 +77,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
     final countries = <String, int>{};
     for (final c in all) {
       (byTheme[c.theme] ??= []).add(c);
+      if (c.isNonStop) (byTheme[LiveChannel.nonStop] ??= []).add(c);
       countries.update(c.country, (n) => n + 1, ifAbsent: () => 1);
     }
     // The guides of what these rows show.

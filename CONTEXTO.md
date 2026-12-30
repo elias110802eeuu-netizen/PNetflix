@@ -133,6 +133,8 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
       `assets/listas/deporte_gratis.m3u`. Los de pago reemitidos sin permiso se
       descartan por nombre, servidor y forma de la dirección: no quitar ese filtro.
       Pluto y Samsung pasan por jmp2.uk, que limita las peticiones: no probarlos en masa.
+      Cada canal va donde le toca por lo que es, no por lo que mencionan sus programas
+      (Inazuma Eleven es dibujos, no fútbol): `python3 scripts/test_canales.py`.
       GitHub apaga los trabajos programados tras 60 días sin cambios en el repositorio.
 - [x] Instalador para iPhone (`instalar/`): firma con el Apple ID del usuario.
 - [x] Probada en el simulador de iPhone (iOS 27.3).

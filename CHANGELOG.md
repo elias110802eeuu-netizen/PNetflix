@@ -5,6 +5,20 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.7] - 2026-12-30
+
+### Added
+
+- **Cartoons and anime** have a section of their own in Live TV, and so do the
+  **24/7 channels**, which show one programme round the clock.
+- Tennis, cricket, rugby, volleyball, cycling and esports among the sports,
+  each on its own.
+
+### Fixed
+
+- **Channels are filed by what they are, not by what they mention.** A cartoon
+  about football was under football, and films about boxers under boxing.
+
 ## [2.0.6] - 2026-12-30
 
 ### Fixed

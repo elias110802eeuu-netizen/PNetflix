@@ -13,15 +13,22 @@ import '../common/focus_fill.dart';
 
 /// The filters, in the order they are shown. Empty is "all".
 const guideSports = [
-  '', 'futbol', 'contacto', 'motor', 'raqueta', 'baloncesto', 'americano', //
-  'beisbol', 'golf', 'hockey', 'extremo', 'billar', 'fuerza',
+  '', 'futbol', 'baloncesto', 'tenis', 'beisbol', 'americano', 'contacto', //
+  'motor', 'cricket', 'golf', 'hockey', 'rugby', 'raqueta', 'voleibol',
+  'ciclismo', 'extremo', 'billar', 'fuerza', 'esports',
 ];
 
 String sportLabel(AppLocalizations l10n, String sport) => switch (sport) {
   'futbol' => l10n.sportFootball,
   'contacto' => l10n.sportCombat,
   'motor' => l10n.sportMotor,
+  'tenis' => l10n.sportTennis,
   'raqueta' => l10n.sportRacket,
+  'cricket' => l10n.sportCricket,
+  'rugby' => l10n.sportRugby,
+  'voleibol' => l10n.sportVolleyball,
+  'ciclismo' => l10n.sportCycling,
+  'esports' => l10n.sportEsports,
   'baloncesto' => l10n.sportBasketball,
   'americano' => l10n.sportAmerican,
   'beisbol' => l10n.sportBaseball,
@@ -197,7 +204,9 @@ const liveThemes = {
   'general': Icons.tv_rounded,
   'cine': Icons.movie_rounded,
   'series': Icons.live_tv_rounded,
+  'animacion': Icons.animation_rounded,
   'infantil': Icons.child_care_rounded,
+  LiveChannel.nonStop: Icons.all_inclusive_rounded,
   'musica': Icons.music_note_rounded,
   'documentales': Icons.public_rounded,
   'entretenimiento': Icons.theater_comedy_rounded,
@@ -209,7 +218,9 @@ String themeLabel(AppLocalizations l10n, String theme) => switch (theme) {
   'noticias' => l10n.themeNews,
   'cine' => l10n.themeMovies,
   'series' => l10n.themeSeries,
+  'animacion' => l10n.themeCartoons,
   'infantil' => l10n.themeKids,
+  LiveChannel.nonStop => l10n.themeNonStop,
   'musica' => l10n.themeMusic,
   'documentales' => l10n.themeDocumentaries,
   'entretenimiento' => l10n.themeEntertainment,

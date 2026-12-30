@@ -23,6 +23,9 @@ class LiveChannel {
   final int height;
   final int steady;
 
+  /// Shows one programme round the clock.
+  final bool isNonStop;
+
   /// Only plays inside its country.
   final bool isLocalOnly;
 
@@ -40,6 +43,7 @@ class LiveChannel {
     this.height = 0,
     this.steady = 100,
     this.isLocalOnly = false,
+    this.isNonStop = false,
     required this.urls,
   });
 
@@ -55,9 +59,17 @@ class LiveChannel {
     steady: (row[8] as num).toInt(),
     isLocalOnly: row[9] == 1,
     urls: (row[10] as List).cast<String>(),
+    isNonStop: row.length > 11 && row[11] == 1,
   );
 
   bool get isHd => height >= 720;
+
+  /// Whether it belongs in [section]: a theme, or [nonStop], which cuts across
+  /// them.
+  bool isIn(String section) =>
+      section == nonStop ? isNonStop : theme == section;
+
+  static const nonStop = '24/7';
   bool get isUnsteady => steady < 80 && !isLocalOnly;
 
   static bool isLive(HardcodedChannel channel) =>

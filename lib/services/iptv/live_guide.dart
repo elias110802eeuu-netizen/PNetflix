@@ -172,6 +172,9 @@ abstract final class LiveGuide {
       var by = b.$3.compareTo(a.$3);
       if (by == 0) by = rank(a.$1).compareTo(rank(b.$1));
       if (by == 0 && rank(a.$1) == 1) by = a.$1.start.compareTo(b.$1.start);
+      // Someone after "fútbol" means the sport before a cartoon about it.
+      int sporty(GuideProgram p) => p.sport.isEmpty ? 1 : 0;
+      if (by == 0) by = sporty(a.$1).compareTo(sporty(b.$1));
       return by != 0 ? by : a.$4.compareTo(b.$4);
     });
     return [for (final f in found) (f.$1, f.$2, f.$3)];
@@ -233,7 +236,10 @@ abstract final class LiveGuide {
       'manchester city': ['man city'],
       'futbol': ['soccer', 'futebol', 'footy'],
       'boxeo': ['boxing', 'boxe'],
-      'tenis': ['tennis', 'raqueta'],
+      'tenis': ['tennis'],
+      'cricket': ['criquet'],
+      'voleibol': ['volleyball'],
+      'ciclismo': ['cycling'],
       'baloncesto': ['basketball', 'basquetbol', 'basket'],
       'beisbol': ['baseball'],
       'billar': ['billiards', 'billiard', 'snooker'],

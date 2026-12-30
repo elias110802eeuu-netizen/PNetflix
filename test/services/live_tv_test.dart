@@ -129,4 +129,16 @@ void main() {
     );
     expect([for (final c in list) c.id], ['mx', 'ar', 'us', 'es-only']);
   });
+
+  test('a 24/7 channel is in its theme and among the 24/7 ones', () {
+    final [cartoon, old] = LiveTv.parse(
+      '{"channels":[["a","Inazuma","","ES","es","animacion","",720,95,0,["https://a"],1],'
+      '["b","B","","ES","es","series","",720,95,0,["https://b"]]]}',
+    );
+    expect(cartoon.isIn('animacion'), isTrue);
+    expect(cartoon.isIn(LiveChannel.nonStop), isTrue);
+    expect(cartoon.isIn('deportes'), isFalse);
+    // A list from before there was such a thing.
+    expect(old.isNonStop, isFalse);
+  });
 }
