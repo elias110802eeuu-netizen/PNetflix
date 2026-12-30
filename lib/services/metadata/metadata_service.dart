@@ -387,21 +387,18 @@ class MetadataService {
     }
   }
 
-  /// Searches active addons (or Cinemeta fallback) to resolve a title into a real Movie
+  /// The catalog's entry for a title known only by its name.
   static Future<Movie?> findMovieByTitle({
     required String title,
     String? type,
     int? year,
-    String? preferredBaseUrl,
   }) async {
     final query = title.trim();
     if (query.isEmpty) return null;
 
-    final targetBaseUrl = (preferredBaseUrl != null &&
-            preferredBaseUrl.startsWith('http') &&
-            !preferredBaseUrl.contains('bestsimilar'))
-        ? preferredBaseUrl
-        : 'https://v3-cinemeta.strem.io';
+    // The general catalog and no other. An addon's own often cannot search,
+    // and answers any question with the same first page.
+    const targetBaseUrl = 'https://v3-cinemeta.strem.io';
 
     final isPreferredTv = (type == 'series' || type == 'tv' || type == 'anime');
     final firstType = isPreferredTv ? 'series' : 'movie';

@@ -39,6 +39,11 @@ class ServiceWordmark extends StatelessWidget {
             ink: const Color(0xFF111111),
             ground: const [Color(0xFFFFFFFF), Color(0xFFC9CCD2)],
           ),
+        StreamingService.hulu => (
+            text: 'hulu',
+            ink: const Color(0xFF1CE783),
+            ground: const [Color(0xFF0B2A1E), Color(0xFF040D09)],
+          ),
         StreamingService.paramount => (
             text: 'Paramount+',
             ink: const Color(0xFFFFFFFF),

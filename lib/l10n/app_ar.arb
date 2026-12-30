@@ -1214,5 +1214,12 @@
   "castForward": "تقديم 10 ثوانٍ",
   "castLouder": "رفع الصوت",
   "castQuieter": "خفض الصوت",
-  "castMirrorAndroid": "يعمل أي فيلم أيضًا بعكس الشاشة: على هاتف Samsung افتح الإعدادات السريعة واضغط على Smart View."
+  "castMirrorAndroid": "يعمل أي فيلم أيضًا بعكس الشاشة: على هاتف Samsung افتح الإعدادات السريعة واضغط على Smart View.",
+  "similarNotFound": "هذا العنوان غير موجود في الكتالوج.",
+  "castCodeTitle": "رمز {name}",
+  "castCodeBody": "اكتب الرمز الذي ظهر للتو على التلفاز. يُطلب في المرة الأولى فقط.",
+  "castCodeDone": "اتصال",
+  "castCodeWrong": "هذا الرمز غير صحيح. اضغط على التلفاز مرة أخرى لإظهار رمز جديد.",
+  "streamingSearchIn": "ابحث في {service}",
+  "streamingNotFound": "ليس ضمن العناوين الـ {count} المدرجة في {service}. جرّب البحث العام."
 }

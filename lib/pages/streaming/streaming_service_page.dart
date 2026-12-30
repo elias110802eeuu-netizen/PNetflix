@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -31,10 +32,51 @@ class _StreamingServicePageState extends State<StreamingServicePage> {
   bool _isLoading = true;
   String? _error;
 
+  bool _isSearching = false;
+  final TextEditingController _query = TextEditingController();
+  Timer? _wait;
+
+  /// What was found, or null while nothing has been asked.
+  List<Movie>? _found;
+  int _question = 0;
+
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    _query.dispose();
+    super.dispose();
+  }
+
+  void _toggleSearch() => setState(() {
+        _isSearching = !_isSearching;
+        _wait?.cancel();
+        _question++;
+        _query.clear();
+        _found = null;
+      });
+
+  void _onQuery(String text) {
+    _wait?.cancel();
+    final question = ++_question;
+    if (text.trim().isEmpty) {
+      setState(() => _found = null);
+      return;
+    }
+    // Not at every letter.
+    _wait = Timer(const Duration(milliseconds: 350), () async {
+      final found = await StreamingCatalogs.search(
+        [for (final titles in _shelves.values) ...titles],
+        text,
+      );
+      // Something else may have been typed since.
+      if (mounted && question == _question) setState(() => _found = found);
+    });
   }
 
   static bool _isDocumentary(Movie m) => m.genres.contains('Documentary');
@@ -96,19 +138,51 @@ class _StreamingServicePageState extends State<StreamingServicePage> {
                   const GlassBackButton(),
                   SizedBox(width: context.rem(AppRem.ms)),
                   Expanded(
-                    child: Text(
-                      widget.service.label,
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontSize: AppType.heading,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
+                    child: _isSearching
+                        ? TextField(
+                            controller: _query,
+                            autofocus: true,
+                            textInputAction: TextInputAction.search,
+                            onChanged: _onQuery,
+                            style: TextStyle(
+                              color: AppColors.ink,
+                              fontSize: AppType.bodyLg,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: context.l10n
+                                  .streamingSearchIn(widget.service.label),
+                              hintStyle:
+                                  TextStyle(color: AppColors.inkSubtle),
+                            ),
+                          )
+                        : Text(
+                            widget.service.label,
+                            style: TextStyle(
+                              color: AppColors.ink,
+                              fontSize: AppType.heading,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
                   ),
+                  if (!_isLoading && _error == null)
+                    IconButton(
+                      tooltip: _isSearching
+                          ? context.l10n.commonClearSearch
+                          : context.l10n
+                              .streamingSearchIn(widget.service.label),
+                      icon: Icon(
+                        _isSearching
+                            ? Icons.close_rounded
+                            : Icons.search_rounded,
+                        color: AppColors.ink,
+                        size: context.rem(AppRem.iconMd),
+                      ),
+                      onPressed: _toggleSearch,
+                    ),
                 ],
               ),
             ),
-            if (!_isLoading && _error == null)
+            if (!_isLoading && _error == null && _found == null)
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: EdgeInsets.symmetric(horizontal: inset),
@@ -149,12 +223,24 @@ class _StreamingServicePageState extends State<StreamingServicePage> {
         onRetry: _load,
       );
     }
-    final titles = _shelves[_shelf] ?? const <Movie>[];
+    final titles = _found ?? _shelves[_shelf] ?? const <Movie>[];
+    if (_found != null && titles.isEmpty) {
+      return Padding(
+        padding: EdgeInsets.all(AppSpacing.pageInset(context)),
+        child: Text(
+          context.l10n.streamingNotFound(
+            widget.service.label,
+            _shelves.values.fold(0, (n, titles) => n + titles.length),
+          ),
+          style: TextStyle(color: AppColors.inkMuted, fontSize: AppType.body),
+        ),
+      );
+    }
     final inset = AppSpacing.pageInset(context);
     return LayoutBuilder(
       builder: (context, constraints) => GridView.builder(
         // A new shelf starts at its top, not where the last one was left.
-        key: ValueKey(_shelf),
+        key: ValueKey(_found == null ? _shelf : _question),
         padding: EdgeInsets.fromLTRB(
           inset,
           0,

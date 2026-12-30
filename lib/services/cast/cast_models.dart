@@ -48,10 +48,14 @@ class CastUnsupported implements Exception {
   String toString() => 'CastUnsupported: $format';
 }
 
-/// The viewer closed the system's list without choosing.
+/// The viewer chose nothing, or gave no code.
 class CastCancelled implements Exception {
   const CastCancelled();
 }
+
+/// Asks the viewer for the code [receiverName] is showing. Null when they
+/// give none.
+typedef CodePrompt = Future<String?> Function(String receiverName);
 
 /// Something that can show a video, found on the network.
 abstract class CastReceiver {
@@ -59,8 +63,9 @@ abstract class CastReceiver {
   String get name;
   CastKind get kind;
 
-  /// Starts [media] there and completes once it plays.
-  Future<CastSession> play(CastMedia media);
+  /// Starts [media] there and completes once it plays. [askCode] is for those
+  /// that must be paired with first.
+  Future<CastSession> play(CastMedia media, {CodePrompt? askCode});
 }
 
 @immutable

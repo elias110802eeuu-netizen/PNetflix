@@ -1,5 +1,8 @@
 import '../../models/movie/movie.dart';
+import '../../utils/search/relevance_scorer.dart';
+import '../../utils/search/smart_search.dart';
 import '../metadata/metadata_service.dart';
+import '../titles/title_translations.dart';
 
 /// A subscription service whose titles can be browsed on their own.
 enum StreamingService {
@@ -8,6 +11,7 @@ enum StreamingService {
   disney('dnp', 'Disney+'),
   hboMax('hbm', 'HBO Max'),
   appleTv('atp', 'Apple TV+'),
+  hulu('hlu', 'Hulu'),
   paramount('pmp', 'Paramount+');
 
   /// The catalog id the addon files the service under.
@@ -37,6 +41,49 @@ abstract final class StreamingCatalogs {
       _fetch(service, 'series'),
     ]);
     return (movies: movies, series: series);
+  }
+
+  /// Those of [titles] that [query] means. By their names, in English and in
+  /// the viewer's language where it is known; and by asking the general
+  /// catalog, that understands other languages and misspellings, which titles
+  /// it means and keeping the ones the service has.
+  static Future<List<Movie>> search(
+    List<Movie> titles,
+    String query, {
+    Future<List<Movie>> Function(String type, String query)? ask,
+  }) async {
+    final wanted = RelevanceScorer.normalize(query);
+    if (wanted.isEmpty) return const [];
+    final source = ask ??
+        (type, query) => MetadataService.search(
+              baseUrl: _metadataUrl,
+              type: type,
+              catalogId: 'top',
+              query: query,
+            );
+    final answers = await Future.wait([
+      for (final type in const ['movie', 'series'])
+        // The one behind the main search, that brings whole sagas.
+        SmartSearch.run(query, (q) => source(type, q))
+            .catchError((Object _) => const <Movie>[]),
+    ]);
+    // By name as well: the service's list has the odd wrong id.
+    final meant = {
+      for (final m in answers.expand((a) => a)) ...[
+        m.id,
+        RelevanceScorer.normalize(m.name),
+      ],
+    };
+    bool isMeant(Movie m) =>
+        meant.contains(m.id) ||
+        meant.contains(RelevanceScorer.normalize(m.name));
+    bool isNamed(Movie m) => [m.name, TitleTranslations.known(m.id)?.name ?? '']
+        .any((name) => RelevanceScorer.normalize(name).contains(wanted));
+    final named = titles.where(isNamed).toList();
+    return [
+      ...named,
+      ...titles.where((m) => isMeant(m) && !named.contains(m)),
+    ];
   }
 
   static Future<List<Movie>> _fetch(

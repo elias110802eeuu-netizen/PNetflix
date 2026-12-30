@@ -1555,5 +1555,15 @@
   "castForward": "Forward 10 seconds",
   "castLouder": "Louder",
   "castQuieter": "Quieter",
-  "castMirrorAndroid": "Any film also works by mirroring: on a Samsung, open the quick settings and tap Smart View."
+  "castMirrorAndroid": "Any film also works by mirroring: on a Samsung, open the quick settings and tap Smart View.",
+  "similarNotFound": "This title is not in the catalog.",
+  "castCodeTitle": "Code from {name}",
+  "@castCodeTitle": {"placeholders": {"name": {"type": "String"}}},
+  "castCodeBody": "Type the code that has just appeared on the TV. It is only asked the first time.",
+  "castCodeDone": "Connect",
+  "castCodeWrong": "That code is not right. Tap the TV again for a new one.",
+  "streamingSearchIn": "Search in {service}",
+  "@streamingSearchIn": {"placeholders": {"service": {"type": "String"}}},
+  "streamingNotFound": "It is not among the {count} titles listed for {service}. Try the main search.",
+  "@streamingNotFound": {"placeholders": {"service": {"type": "String"}, "count": {"type": "int"}}}
 }

@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n.dart';
 import '../../services/app_units.dart';
 import '../../services/cast/air_play.dart';
+import '../../services/cast/airplay/hap.dart';
 import '../../services/cast/cast_discovery.dart';
 import '../../services/cast/cast_models.dart';
 import '../../services/cast/cast_relay.dart';
@@ -93,7 +94,7 @@ class _PlayerCastSheetState extends State<PlayerCastSheet> {
     });
     String Function(AppLocalizations)? error;
     try {
-      final session = await receiver.play(widget.media);
+      final session = await receiver.play(widget.media, askCode: _askCode);
       if (mounted) {
         _isDone = true;
         Navigator.pop(context, session);
@@ -104,6 +105,8 @@ class _PlayerCastSheetState extends State<PlayerCastSheet> {
       return;
     } on CastCancelled {
       // Their own choice; nothing to say.
+    } on HapRefused catch (e) {
+      error = (l10n) => e.isBusy ? l10n.playerCastFailed : l10n.castCodeWrong;
     } on CastUnsupported catch (e) {
       debugPrint('[PlayerCastSheet] ${receiver.kind.name}: $e');
       error = (l10n) => l10n.castUnsupported;
@@ -116,6 +119,46 @@ class _PlayerCastSheetState extends State<PlayerCastSheet> {
       _connecting = null;
       _error = error;
     });
+  }
+
+  /// The code an Apple TV shows the first time.
+  Future<String?> _askCode(String name) async {
+    if (!mounted) return null;
+    final code = TextEditingController();
+    final given = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: PlayerTheme.canvas,
+        title: Text(context.l10n.castCodeTitle(name)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(context.l10n.castCodeBody),
+            TextField(
+              controller: code,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              maxLength: 8,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: AppType.heading),
+              onSubmitted: (text) => Navigator.pop(context, text),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.l10n.addonsCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, code.text),
+            child: Text(context.l10n.castCodeDone),
+          ),
+        ],
+      ),
+    );
+    final digits = given?.replaceAll(RegExp(r'\D'), '') ?? '';
+    return digits.isEmpty ? null : digits;
   }
 
   @override
@@ -253,7 +296,9 @@ class _PlayerCastSheetState extends State<PlayerCastSheet> {
           ),
           subtitle: Text(
             switch (receiver.kind) {
-              CastKind.airPlay => l10n.castAirPlayBody,
+              CastKind.airPlay when receiver is AirPlayReceiver =>
+                l10n.castAirPlayBody,
+              CastKind.airPlay => 'AirPlay', // l10n-ignore: a brand
               CastKind.googleCast => 'Chromecast', // l10n-ignore: a brand
               CastKind.dlna => 'Smart TV', // l10n-ignore: said the same
             },

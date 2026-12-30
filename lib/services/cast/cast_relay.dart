@@ -75,16 +75,40 @@ class CastRelay {
     return _uri(await _host(localAddress), _add(source));
   }
 
+  /// Whether Apple's players take [type], some of them after a conversion.
+  static bool isForApple(String type) => const {
+        'video/x-matroska',
+        'video/mp4',
+        'application/x-mpegurl',
+      }.contains(type);
+
+  /// An address for [media] that Apple's players can open.
+  Future<String> shareForApple(
+    CastMedia media,
+    String type, {
+    InternetAddress? localAddress,
+  }) async {
+    if (type == 'video/x-matroska') {
+      return '${await shareAsHls(media, localAddress: localAddress)}';
+    }
+    return isNeeded(media)
+        ? '${await share(media, type, localAddress: localAddress)}'
+        : media.url;
+  }
+
   /// An address where a Matroska [media] is an HLS stream, which is the way
   /// Apple's players take it. Throws [CastUnsupported] when what is inside is
   /// not for them either.
-  Future<Uri> shareAsHls(CastMedia media) async {
+  Future<Uri> shareAsHls(
+    CastMedia media, {
+    InternetAddress? localAddress,
+  }) async {
     final source = _Source.of(media);
     final converted = await MkvHls.open(
       (start, end) => _read(source, start, end),
       audioTrack: media.audioTrack,
     );
-    final host = await _host(null);
+    final host = await _host(localAddress);
     final id = 'c${_nextId++}';
     _converted[id] = converted;
     return _uri(host, '$id/index.m3u8');

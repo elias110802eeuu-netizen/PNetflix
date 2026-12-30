@@ -120,6 +120,9 @@ abstract final class TitleTranslations {
     return title;
   }
 
+  /// The translation of a title if there is one already, asking nobody.
+  static TitleTranslation? known(String id) => _byId[id]?.value;
+
   static void _pump() {
     final rest = _restUntil;
     if (rest != null && DateTime.now().isBefore(rest)) return;

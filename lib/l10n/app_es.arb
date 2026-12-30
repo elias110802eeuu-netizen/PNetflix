@@ -1214,5 +1214,12 @@
   "castForward": "Adelante 10 segundos",
   "castLouder": "Subir volumen",
   "castQuieter": "Bajar volumen",
-  "castMirrorAndroid": "Cualquier película sirve también duplicando la pantalla: en un Samsung, abre los ajustes rápidos y pulsa Smart View."
+  "castMirrorAndroid": "Cualquier película sirve también duplicando la pantalla: en un Samsung, abre los ajustes rápidos y pulsa Smart View.",
+  "similarNotFound": "Este título no está en el catálogo.",
+  "castCodeTitle": "Código de {name}",
+  "castCodeBody": "Escribe el código que acaba de salir en la tele. Solo se pide la primera vez.",
+  "castCodeDone": "Conectar",
+  "castCodeWrong": "Ese código no es correcto. Pulsa otra vez la tele para que salga uno nuevo.",
+  "streamingSearchIn": "Buscar en {service}",
+  "streamingNotFound": "No está entre los {count} títulos que se listan de {service}. Prueba en el buscador general."
 }

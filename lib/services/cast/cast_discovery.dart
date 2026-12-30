@@ -2,29 +2,29 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import 'airplay/network_air_play.dart';
 import 'cast_models.dart';
 import 'cast_relay.dart';
 import 'cast_service.dart';
 import 'dlna.dart';
 import 'google_cast.dart';
 
-/// A television that answers in two ways, shown as the one thing it is.
+/// A television that answers in several ways, shown as the one thing it is.
 class CombinedReceiver implements CastReceiver {
-  final CastReceiver google;
-  final CastReceiver dlna;
-  const CombinedReceiver({required this.google, required this.dlna});
+  final List<CastReceiver> ways;
+  const CombinedReceiver(this.ways);
 
   @override
-  String get id => google.id;
+  String get id => ways.first.id;
   @override
-  String get name => google.name;
+  String get name => ways.first.name;
   @override
-  CastKind get kind => google.kind;
+  CastKind get kind => ways.first.kind;
 
   @override
-  Future<CastSession> play(CastMedia media) async {
+  Future<CastSession> play(CastMedia media, {CodePrompt? askCode}) async {
     // Google's player is meant for these. The television's own opens nearly
-    // everything else.
+    // everything else. AirPlay comes last, for it may ask for a code.
     const forGoogle = {
       'video/mp4',
       'video/webm',
@@ -32,29 +32,38 @@ class CombinedReceiver implements CastReceiver {
       'application/dash+xml',
     };
     final type = await CastRelay.instance.typeOf(media);
-    final [first, second] =
-        forGoogle.contains(type) ? [google, dlna] : [dlna, google];
-    try {
-      return await first.play(media);
-    } catch (e) {
-      debugPrint('[Cast] ${first.kind.name} failed (${e.runtimeType})');
-      return second.play(media);
+    final order = forGoogle.contains(type)
+        ? const [CastKind.googleCast, CastKind.dlna, CastKind.airPlay]
+        : const [CastKind.dlna, CastKind.googleCast, CastKind.airPlay];
+    final sorted = [
+      for (final kind in order) ...ways.where((w) => w.kind == kind),
+    ];
+    for (final way in sorted.take(sorted.length - 1)) {
+      try {
+        return await way.play(media, askCode: askCode);
+      } catch (e) {
+        debugPrint('[Cast] ${way.kind.name} failed (${e.runtimeType})');
+      }
     }
+    return sorted.last.play(media, askCode: askCode);
   }
 }
 
-/// Every screen on the network that can be sent a video, of any make. AirPlay
-/// ones are not here: only the system knows them.
+/// Every screen on the network that can be sent a video, of any make. On
+/// Apple's devices, the AirPlay ones are not here: only the system knows them.
 class CastDiscovery {
   final ValueNotifier<List<CastReceiver>> receivers = ValueNotifier(const []);
 
   final DlnaDiscovery _dlna = DlnaDiscovery();
+  final NetworkAirPlayDiscovery _airPlay = NetworkAirPlayDiscovery();
   StreamSubscription<Object?>? _google;
   List<CastReceiver> _chromecasts = const [];
 
   void start() {
     _dlna.found.addListener(_gather);
     unawaited(_dlna.start());
+    _airPlay.found.addListener(_gather);
+    unawaited(_airPlay.start());
     if (!CastService.isSupported) return;
     // The list stays empty until something asks the plugin to scan.
     unawaited(CastService.startDiscovery());
@@ -65,32 +74,38 @@ class CastDiscovery {
   }
 
   void _gather() => receivers.value =
-      merge(receivers.value, _chromecasts, _dlna.found.value);
+      merge(receivers.value, [
+        _chromecasts,
+        _dlna.found.value,
+        _airPlay.found.value,
+      ]);
 
   /// One entry for each television. Those already [shown] keep their place, or
   /// a row would move from under the finger about to press it.
   @visibleForTesting
   static List<CastReceiver> merge(
     List<CastReceiver> shown,
-    List<CastReceiver> google,
-    List<CastReceiver> dlna,
+    List<List<CastReceiver>> byKind,
   ) {
     String key(CastReceiver r) => r.name.trim().toLowerCase();
     // Two of one kind with the same name are two televisions.
-    bool isOnly(CastReceiver r, List<CastReceiver> all) =>
-        all.where((o) => key(o) == key(r)).length == 1;
-    final rest = [...dlna];
+    final repeated = {
+      for (final kind in byKind)
+        for (final r in kind)
+          if (kind.where((o) => key(o) == key(r)).length > 1) key(r),
+    };
+    final groups = <String, List<CastReceiver>>{};
     final found = <CastReceiver>[];
-    for (final g in google) {
-      final twin = rest.where((d) => key(d) == key(g)).firstOrNull;
-      if (twin != null && isOnly(g, google) && isOnly(twin, dlna)) {
-        rest.remove(twin);
-        found.add(CombinedReceiver(google: g, dlna: twin));
+    for (final r in byKind.expand((kind) => kind)) {
+      if (repeated.contains(key(r))) {
+        found.add(r);
       } else {
-        found.add(g);
+        (groups[key(r)] ??= []).add(r);
       }
     }
-    found.addAll(rest);
+    for (final ways in groups.values) {
+      found.add(ways.length == 1 ? ways.single : CombinedReceiver(ways));
+    }
     final order = [for (final r in shown) key(r)];
     int place(CastReceiver r) {
       final i = order.indexOf(key(r));
@@ -109,6 +124,8 @@ class CastDiscovery {
   void stop() {
     _dlna.found.removeListener(_gather);
     _dlna.stop();
+    _airPlay.found.removeListener(_gather);
+    _airPlay.stop();
     unawaited(_google?.cancel());
     if (CastService.isSupported) unawaited(CastService.stopDiscovery());
   }

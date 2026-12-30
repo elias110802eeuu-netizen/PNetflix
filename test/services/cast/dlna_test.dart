@@ -107,7 +107,7 @@ class _Named implements CastReceiver {
   @override
   String get id => '${kind.name}-$name';
   @override
-  Future<CastSession> play(CastMedia media) async {
+  Future<CastSession> play(CastMedia media, {CodePrompt? askCode}) async {
     tries++;
     if (!works) throw const CastUnsupported('x');
     return _Quiet(id);
@@ -144,10 +144,15 @@ void main() {
 
   test('one row for each television, and rows stay where they are', () {
     final sala = _Named('Sala', CastKind.dlna);
-    var shown = CastDiscovery.merge(const [], const [], [sala]);
+    var shown = CastDiscovery.merge(const [], [
+      [sala],
+    ]);
     final salaGoogle = _Named('SALA', CastKind.googleCast);
     final cocina = _Named('Cocina', CastKind.googleCast);
-    shown = CastDiscovery.merge(shown, [cocina, salaGoogle], [sala]);
+    shown = CastDiscovery.merge(shown, [
+      [cocina, salaGoogle],
+      [sala],
+    ]);
     expect(shown.map((r) => r.name), ['SALA', 'Cocina']);
     expect(shown.first, isA<CombinedReceiver>());
   });
@@ -155,7 +160,7 @@ void main() {
   test('what one way does not manage, the other tries', () async {
     final google = _Named('tv', CastKind.googleCast, works: false);
     final dlna = _Named('tv', CastKind.dlna);
-    final session = await CombinedReceiver(google: google, dlna: dlna)
+    final session = await CombinedReceiver([google, dlna])
         .play(CastMedia(url: film.path, title: 't'));
     expect((google.tries, session.receiverName), (1, 'dlna-tv'));
   });

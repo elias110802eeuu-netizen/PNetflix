@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playtorriomov/l10n/app_localizations_en.dart';
+import 'package:playtorriomov/services/cast/airplay/hap.dart';
 import 'package:playtorriomov/services/cast/cast_discovery.dart';
 import 'package:playtorriomov/services/cast/cast_models.dart';
 import 'package:playtorriomov/widgets/player/player_cast_page.dart';
@@ -33,8 +34,24 @@ class _Receiver implements CastReceiver {
   @override
   CastKind get kind => CastKind.dlna;
   @override
-  Future<CastSession> play(CastMedia media) async =>
+  Future<CastSession> play(CastMedia media, {CodePrompt? askCode}) async =>
       result is CastSession ? result as CastSession : throw result;
+}
+
+/// Wants a code, and finds none right.
+class _Coded implements CastReceiver {
+  String? code;
+  @override
+  String get id => 'atv';
+  @override
+  String get name => 'Recámara';
+  @override
+  CastKind get kind => CastKind.airPlay;
+  @override
+  Future<CastSession> play(CastMedia media, {CodePrompt? askCode}) async {
+    code = await askCode!(name);
+    throw const HapRefused(2);
+  }
 }
 
 class _Discovery extends CastDiscovery {
@@ -80,6 +97,27 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(results.single, session);
     expect(discovery.isStopped, isTrue);
+  });
+
+  testWidgets('a code is asked for, and what is typed reaches the receiver',
+      (tester) async {
+    final receiver = _Coded();
+    await open(
+        tester,
+        () => Scaffold(
+            body: PlayerCastSheet(
+                media: media, discovery: _Discovery(receiver))));
+    await tester.tap(find.text('Recámara'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 50),
+        EnginePhase.sendSemanticsUpdate, const Duration(seconds: 1))
+        .then((_) {}, onError: (Object _) {});
+    expect(find.text(l10n.castCodeTitle('Recámara')), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '12 34');
+    await tester.tap(find.text(l10n.castCodeDone));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(receiver.code, '1234');
+    expect(find.text(l10n.castCodeWrong), findsOneWidget);
   });
 
   testWidgets('a format it does not take is explained, and it can be retried',

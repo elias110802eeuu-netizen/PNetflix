@@ -66,7 +66,7 @@ class DlnaReceiver implements CastReceiver {
   }
 
   @override
-  Future<CastSession> play(CastMedia media) async {
+  Future<CastSession> play(CastMedia media, {CodePrompt? askCode}) async {
     final relay = CastRelay.instance;
     final type = await relay.typeOf(media);
     var url = media.url;

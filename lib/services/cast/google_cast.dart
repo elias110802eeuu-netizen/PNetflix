@@ -19,7 +19,7 @@ class GoogleCastReceiver implements CastReceiver {
   CastKind get kind => CastKind.googleCast;
 
   @override
-  Future<CastSession> play(CastMedia media) async {
+  Future<CastSession> play(CastMedia media, {CodePrompt? askCode}) async {
     final relay = CastRelay.instance;
     final type = await relay.typeOf(media);
     final url = CastRelay.isNeeded(media)

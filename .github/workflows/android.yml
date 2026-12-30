@@ -52,6 +52,7 @@ jobs:
       # Every phone is one of these two. The third, x86, is for emulators.
       - run: >
           flutter build apk --release --dart-define-from-file=.env
+          --dart-define=UPDATE_REPO=${{ github.repository }}-descargas
           --target-platform android-arm,android-arm64
 
       # The plugin only warns when it finds no torrent engine, and the app

@@ -32,20 +32,11 @@ class AirPlayReceiver implements CastReceiver {
   static Future<void> cancel() => _channel.invokeMethod('cancel');
 
   @override
-  Future<CastSession> play(CastMedia media) async {
+  Future<CastSession> play(CastMedia media, {CodePrompt? askCode}) async {
     final relay = CastRelay.instance;
     final type = await relay.typeOf(media);
-    final String url;
-    switch (type) {
-      case 'video/x-matroska':
-        url = '${await relay.shareAsHls(media)}';
-      case 'video/mp4' || 'application/x-mpegurl':
-        url = CastRelay.isNeeded(media)
-            ? '${await relay.share(media, type)}'
-            : media.url;
-      default:
-        throw CastUnsupported(type);
-    }
+    if (!CastRelay.isForApple(type)) throw CastUnsupported(type);
+    final url = await relay.shareForApple(media, type);
     final session = _AirPlaySession();
     await session._start(url, media);
     return session;

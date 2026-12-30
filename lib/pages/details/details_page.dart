@@ -27,6 +27,8 @@ import '../../services/continue_watching/continue_watching_service.dart';
 import '../../models/continue_watching/continue_watching_item.dart';
 import '../../services/metadata/bestsimilar_scraper.dart';
 import '../../services/metadata/metadata_service.dart';
+import '../../services/metadata/similar_by_genre.dart';
+import '../../utils/search/relevance_scorer.dart';
 import '../../services/tmdb/tmdb_service.dart';
 import '../../services/tmdb/tmdb_settings.dart';
 import '../../utils/navigation/route_transitions.dart';
@@ -193,7 +195,6 @@ class _DetailsPageState extends State<DetailsPage>
   String? _tmdbOverview;
 
   String? _resolvedType;
-  String? _resolvedBaseUrl;
 
   bool get _isCollection {
     final t = _resolvedType ?? _detail?.type ?? widget.movie.type;
@@ -409,7 +410,6 @@ class _DetailsPageState extends State<DetailsPage>
         effectiveBaseUrl = resolved.addonBaseUrl;
         effectiveType = resolved.type;
         effectiveId = resolved.id;
-        _resolvedBaseUrl = effectiveBaseUrl;
         _resolvedType = effectiveType;
       }
     }
@@ -444,7 +444,6 @@ class _DetailsPageState extends State<DetailsPage>
         effectiveBaseUrl = resolved.addonBaseUrl;
         effectiveType = resolved.type;
         effectiveId = resolved.id;
-        _resolvedBaseUrl = effectiveBaseUrl;
         _resolvedType = effectiveType;
         meta = await MetadataService.fetchMeta(
           baseUrl: resolved.addonBaseUrl,
@@ -594,23 +593,24 @@ class _DetailsPageState extends State<DetailsPage>
           : null;
       final isTv = _isSeries;
 
+      if (SimilarByGenre.isTooNew(year, DateTime.now())) {
+        final byGenre = await _fetchSimilarByGenre();
+        if (!mounted) return;
+        if (byGenre.isNotEmpty) return _showSimilar(byGenre);
+      }
+
       final hit = await BestSimilarScraper.findBest(
         title: title,
         year: year,
         isTv: isTv,
       );
 
-      if (hit == null || !mounted) {
-        if (mounted) setState(() => _isFetchingSimilar = false);
-        return;
-      }
-
-      final details = await BestSimilarScraper.fetchDetails(
-        id: hit.id,
-        slug: hit.slug,
-      );
-
-      if (mounted) _showSimilar(details?.similar ?? []);
+      final details = hit == null
+          ? null
+          : await BestSimilarScraper.fetchDetails(id: hit.id, slug: hit.slug);
+      var similar = details?.similar ?? const <BSItem>[];
+      if (similar.isEmpty) similar = await _fetchSimilarByGenre();
+      if (mounted) _showSimilar(similar);
     } catch (e) {
       debugPrint('[Similar] fetch failed: $e');
       if (mounted) setState(() => _isFetchingSimilar = false);
@@ -658,16 +658,66 @@ class _DetailsPageState extends State<DetailsPage>
           title: item.title,
           type: item.isTv ? 'series' : (_resolvedType ?? widget.movie.type),
           year: item.year,
-          preferredBaseUrl: _resolvedBaseUrl ?? widget.movie.addonBaseUrl,
         ),
       );
 
+  /// The search answers with its best guess, which may be another film.
+  static bool _isSameTitle(Movie found, BSItem item) =>
+      RelevanceScorer.normalize(found.name) ==
+          RelevanceScorer.normalize(item.title) ||
+      (item.year != null && startYearOf(found.year) == item.year);
+
+  /// Titles of the same genres, as cards. They come from the catalog, so there
+  /// is nothing left to look up.
+  Future<List<BSItem>> _fetchSimilarByGenre() async {
+    final meta = _detail;
+    if (meta == null || meta.genres.isEmpty) return const [];
+    final found = await SimilarByGenre.load(
+      type: _isSeries ? 'series' : 'movie',
+      id: meta.id,
+      genres: meta.genres,
+    );
+    return [
+      for (final (i, movie) in found.indexed)
+        () {
+          final item = BSItem(
+            id: i,
+            slug: '',
+            title: movie.name,
+            year: startYearOf(movie.year),
+            rating: double.tryParse(movie.imdbRating ?? ''),
+            voteCount: null,
+            thumbUrl: movie.poster ?? '',
+            similarityPercent: null,
+            genre: movie.genres.firstOrNull,
+            country: null,
+            duration: null,
+            story: null,
+            styleTags: const [],
+            plotTags: const [],
+            audienceTags: const [],
+            timeTags: const [],
+            placeTags: const [],
+          )..tmdbMediaType = movie.type == 'series' ? 'tv' : 'movie';
+          _similarMovies[item] = Future.value(movie);
+          return item;
+        }(),
+    ];
+  }
+
   Future<void> _openSimilarItem(BSItem item) async {
     final resolved = await _resolveSimilar(item);
-
-    if (resolved != null && mounted) {
-      pushReplacementPage(context, DetailsPage(movie: resolved));
+    if (!mounted) return;
+    if (resolved == null || !_isSameTitle(resolved, item)) {
+      // It may have been the connection: the next tap asks again.
+      _similarMovies.remove(item);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.similarNotFound)),
+      );
+      return;
     }
+    // On top, so that going back returns to this title.
+    pushPage(context, DetailsPage(movie: resolved));
   }
 
   void _updateEpisodesForSeason() {

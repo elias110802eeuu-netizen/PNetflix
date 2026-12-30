@@ -5,6 +5,24 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.1+62] - 2026-12-30
+
+### Added
+
+- **AirPlay from Android**, Windows and Linux: to an Apple TV or a television
+  with AirPlay. The first time, the TV shows a code to type.
+- **Search inside each streaming service**, in any language, and **Hulu**.
+- **Updates from within the app** on Android, once there is a public place to
+  download them from.
+
+### Fixed
+
+- **Similar titles open.** Coming from a Streaming catalog, they were looked up
+  in that catalog, which cannot search, and the same page opened again. Going
+  back now returns to the title they were opened from.
+- **New releases get similar titles of their own genres**, instead of whatever
+  a site that does not know them yet makes up.
+
 ## [2.0.0+61] - 2026-12-29
 
 ### Changed

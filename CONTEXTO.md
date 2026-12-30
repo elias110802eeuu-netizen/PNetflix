@@ -53,8 +53,8 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
       puede omitir y se repite en Ajustes → Mis gustos.
 - [x] «Para ti», primer carrusel de Películas y Series, según lo elegido, lo que
       se ve y los favoritos. Los gustos se guardan solo en el dispositivo.
-- [x] Sección Streaming: Netflix, Prime Video, Disney+, HBO Max, Apple TV+ y
-      Paramount+. Los datos salen del addon público «Streaming Catalogs», unos
+- [x] Sección Streaming: Netflix, Prime Video, Disney+, HBO Max, Apple TV+,
+      Hulu y Paramount+, con buscador propio. Los datos salen del addon público «Streaming Catalogs», unos
       100 títulos de cine y 100 de series por servicio. Nombres en texto, no logos.
 - [x] La portada abre arriba del todo (antes se saltaba el banner).
 - [x] Revisión con Gemini: 27 avisos, comprobados uno a uno; corregidos los
@@ -99,6 +99,11 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
       - **AirPlay**, con el reproductor de Apple (`apple/AirPlay.swift`), porque el de
         la app solo podría enviar el sonido. Los `.mkv` se convierten al vuelo a HLS
         (`mkv_hls.dart`), sin recomprimir; el audio debe ser AAC, AC3 o E-AC3.
+      - **AirPlay desde Android** (`lib/services/cast/airplay/`): protocolo propio,
+        escrito a partir de pyatv (MIT). La primera vez la tele enseña un código. En
+        tvOS 26 el antiguo `/play` responde bien y no hace nada: hay que usar la cola
+        de reproducción (`insertPlayQueueItem`). Probado contra el receptor de pyatv;
+        falta con un Apple TV de verdad.
       - **Chromecast**, que ya estaba. Si una tele tiene los dos, sale una vez y se
         prueba el otro si el primero falla.
       - **Puente** (`cast_relay.dart`): sirve por la wifi los torrents, las descargas y
@@ -108,6 +113,9 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
       `scripts/sign_android.sh`. La clave está solo en el ordenador del dueño; sin ella
       no se pueden publicar actualizaciones. El motor de torrents se toma de la versión
       oficial de TorrServer (el plugin lo descarga de un repositorio que ya no existe).
+- [x] Actualizar desde la app (Android): el código ya estaba. Mira las versiones de
+      `UPDATE_REPO`, que `android.yml` pone en `PNetflix-descargas`. Tiene que ser
+      público, porque la app no lleva ninguna clave de GitHub. Falta crearlo.
 - [x] Instalador para iPhone (`instalar/`): firma con el Apple ID del usuario.
 - [x] Probada en el simulador de iPhone (iOS 27.3).
 
