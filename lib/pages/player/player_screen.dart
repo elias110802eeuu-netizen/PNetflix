@@ -125,7 +125,6 @@ class _PlayerScreenState extends State<PlayerScreen>
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
   Duration? _buffered;
-  bool _wasBuffering = false;
   /// The loading screen's status line, as a function of the language rather
   /// than a string: it is set from async code and field initializers, where
   /// there is no context to look a translation up with.
@@ -355,22 +354,6 @@ class _PlayerScreenState extends State<PlayerScreen>
       _player.stream.buffer.listen((buf) {
         _buffered = buf;
         _bufferNotifier.value = buf;
-      }),
-      _player.stream.buffering.listen((isBuffering) {
-        if (_wasBuffering &&
-            !isBuffering &&
-            PlayerSettings.autoResyncOnStall.value) {
-          try {
-            if (PlayerSettings.hardwareAudioClock.value) {
-              final np = _player.platform as dynamic;
-              np.setProperty('video-sync', 'audio');
-            }
-          } catch (_) {
-            // Not every libmpv build exposes 'video-sync'; the resync below
-            // happens either way.
-          }
-        }
-        _wasBuffering = isBuffering;
       }),
       _player.stream.tracks.listen((tracks) {
         _updateMediaTracks(tracks);

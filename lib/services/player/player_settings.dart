@@ -145,8 +145,6 @@ abstract final class PlayerSettings {
   static const _keyEnableDiskCache = 'player_enable_disk_cache';
   static const _keyEnableNetworkReconnect = 'player_enable_network_reconnect';
   static const _keyReconnectDelayMax = 'player_reconnect_delay_max';
-  static const _keyAutoResyncOnStall = 'player_auto_resync_on_stall';
-  static const _keyLowLatency = 'player_low_latency';
   static const _keyHardwareAudioClock = 'player_hardware_audio_clock';
   static const _keyAutoSubtitles = 'player_auto_subtitles';
   static const _keyAudioDelayDefault = 'player_audio_delay_default';
@@ -191,8 +189,6 @@ abstract final class PlayerSettings {
   static final ValueNotifier<bool> enableDiskCache = ValueNotifier<bool>(true);
   static final ValueNotifier<bool> enableNetworkReconnect = ValueNotifier<bool>(false);
   static final ValueNotifier<int> reconnectDelayMax = ValueNotifier<int>(5);
-  static final ValueNotifier<bool> autoResyncOnStall = ValueNotifier<bool>(true);
-  static final ValueNotifier<bool> lowLatency = ValueNotifier<bool>(false);
   static final ValueNotifier<bool> hardwareAudioClock = ValueNotifier<bool>(true);
   static final ValueNotifier<double> audioDelayDefault = ValueNotifier<double>(0.0);
   static final ValueNotifier<bool> autoNextEnabled = ValueNotifier<bool>(true);
@@ -365,8 +361,6 @@ abstract final class PlayerSettings {
     enableDiskCache.value = prefs.getBool(_keyEnableDiskCache) ?? true;
     enableNetworkReconnect.value = prefs.getBool(_keyEnableNetworkReconnect) ?? false;
     reconnectDelayMax.value = prefs.getInt(_keyReconnectDelayMax) ?? 5;
-    autoResyncOnStall.value = prefs.getBool(_keyAutoResyncOnStall) ?? true;
-    lowLatency.value = prefs.getBool(_keyLowLatency) ?? false;
     hardwareAudioClock.value = prefs.getBool(_keyHardwareAudioClock) ?? true;
     audioDelayDefault.value = prefs.getDouble(_keyAudioDelayDefault) ?? 0.0;
     autoNextEnabled.value = prefs.getBool(_keyAutoNextEnabled) ?? true;
@@ -1148,20 +1142,6 @@ abstract final class PlayerSettings {
     _notify();
   }
 
-  static Future<void> setAutoResyncOnStall(bool val) async {
-    autoResyncOnStall.value = val;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_keyAutoResyncOnStall, val);
-    _notify();
-  }
-
-  static Future<void> setLowLatency(bool val) async {
-    lowLatency.value = val;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_keyLowLatency, val);
-    _notify();
-  }
-
   static Future<void> setAutoSubtitles(bool val) async {
     autoSubtitles.value = val;
     final prefs = await SharedPreferences.getInstance();
@@ -1438,8 +1418,6 @@ abstract final class PlayerSettings {
     await prefs.remove(_keyEnableDiskCache);
     await prefs.remove(_keyEnableNetworkReconnect);
     await prefs.remove(_keyReconnectDelayMax);
-    await prefs.remove(_keyAutoResyncOnStall);
-    await prefs.remove(_keyLowLatency);
     await prefs.remove(_keyHardwareAudioClock);
     await prefs.remove(_keyAutoSubtitles);
     await prefs.remove(_keyAudioDelayDefault);
@@ -1457,8 +1435,6 @@ abstract final class PlayerSettings {
     enableDiskCache.value = true;
     enableNetworkReconnect.value = false;
     reconnectDelayMax.value = 5;
-    autoResyncOnStall.value = true;
-    lowLatency.value = false;
     hardwareAudioClock.value = true;
     audioDelayDefault.value = 0.0;
     autoNextEnabled.value = true;

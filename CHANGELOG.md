@@ -5,6 +5,16 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Video engine on phones is four options**, in plain words. The decoder,
+  filter, thread and clock ones made no difference there with the phone's own
+  decoder, and stay on computers.
+
+### Removed
+
+- **"Low latency" and "resync after a stall"**, two switches that did nothing.
+
 ## [2.0.1+62] - 2026-12-30
 
 ### Added
