@@ -61,14 +61,13 @@ Color _barColour(WidgetTester tester) {
         )
         .first,
   );
-  return (container.decoration! as BoxDecoration).color!;
+  return container.color!;
 }
 
 void main() {
   testWidgets('a const-built bar repaints when the theme changes',
       (tester) async {
-    // Wide enough to be a desktop tier: the section chips draw nothing on mobile,
-    // where the same sections live in the bottom tab bar instead.
+    // Wide enough to be a desktop tier, with the sections in the bar.
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);

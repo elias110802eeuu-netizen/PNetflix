@@ -333,7 +333,7 @@ class _ThemeModeSelector extends StatelessWidget {
 ///
 /// Range is [AppThemeService.minTextScale, AppThemeService.maxTextScale],
 /// not left open-ended: that ceiling is exactly what the high-traffic
-/// chrome this reaches (bottom tab bar, wordmark, library pill tabs,
+/// chrome this reaches (section tabs, wordmark, library pill tabs,
 /// details credit cards) was individually verified against. The rest of
 /// the app has not had the same pass yet -- see #69 in docs/ROADMAP.md.
 class _TextScaleSelector extends StatelessWidget {

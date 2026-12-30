@@ -13,10 +13,14 @@ class HubSection {
 
   final IconData icon;
 
+  /// Whether it is reached from the menu instead of having a tab.
+  final bool isSecondary;
+
   const HubSection({
     required this.id,
     required this.label,
     required this.icon,
+    this.isSecondary = false,
   });
 
   /// The label to render, translated (#68). [HubController.currentSections]
@@ -34,6 +38,7 @@ class HubSection {
     final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     if (l10n == null) return label;
     return switch (id) {
+      'home' => l10n.navAll,
       'movies' => l10n.navMovies,
       'series' => l10n.navSeries,
       'streaming' => l10n.navStreaming,
@@ -51,7 +56,7 @@ class HubController extends ChangeNotifier {
   static final HubController instance = HubController._internal();
   HubController._internal();
 
-  String _mediaSection = 'movies';
+  String _mediaSection = 'home';
 
   String get mediaSection => _mediaSection;
 
@@ -61,15 +66,16 @@ class HubController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The Media hub's sections, shown as chips on tablet/desktop
-  /// (SectionChips, inside TopBar) and as the bottom tab bar on mobile (AdaptiveNavShell).
+  /// The Media hub's sections: the main ones, which have a tab, and then the
+  /// secondary ones, which live in the menu. A TV lists them all.
   List<HubSection> get currentSections => const [
+        HubSection(id: 'home', label: 'All', icon: Icons.home_rounded),
         HubSection(id: 'movies', label: 'Films', icon: Icons.theaters_rounded),
         HubSection(id: 'series', label: 'Series', icon: Icons.tv_rounded),
         HubSection(id: 'streaming', label: 'Streaming', icon: Icons.grid_view_rounded),
-        HubSection(id: 'anime', label: 'Anime', icon: Icons.animation_rounded),
-        HubSection(id: 'iptv', label: 'Live TV', icon: Icons.live_tv_rounded),
-        HubSection(id: 'collection', label: 'Profile', icon: Icons.account_circle_rounded),
+        HubSection(id: 'anime', label: 'Anime', icon: Icons.animation_rounded, isSecondary: true),
+        HubSection(id: 'iptv', label: 'Live TV', icon: Icons.live_tv_rounded, isSecondary: true),
+        HubSection(id: 'collection', label: 'Profile', icon: Icons.account_circle_rounded, isSecondary: true),
       ];
 
   String get currentSectionId => _mediaSection;

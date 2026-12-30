@@ -69,15 +69,6 @@ class HeroActionButton extends StatelessWidget {
                     color: AppColors.onAccent.withValues(alpha: 0.18),
                     width: 1, // px: a hairline stays a hairline at any text size
                   ),
-            boxShadow: primary
-                ? [
-                    BoxShadow(
-                      color: fill.withValues(alpha: 0.45),
-                      blurRadius: context.rem(AppRem.lg),
-                      offset: Offset(0, context.rem(AppRem.xs)),
-                    ),
-                  ]
-                : null,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

@@ -143,6 +143,11 @@ class MovieCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     AppColors.dependOn(context);
+    final kind = switch (movie.type) {
+      'series' => context.l10n.navSeries,
+      'anime' => 'Anime',
+      _ => null,
+    };
     // A grid cell is a fixed box; its text is not. Capped so a
     // large system scale cannot paint outside the cell.
     return ClampedTextScale(
@@ -198,7 +203,8 @@ class MovieCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (movie.year != null && movie.year!.isNotEmpty)
+                // A film goes without saying; it is the rest that needs a word.
+                if (kind != null && (movie.year ?? '').isNotEmpty)
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: context.rem(_kDotGap)),
                     child: Container(
@@ -210,13 +216,10 @@ class MovieCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                Flexible(
+                if (kind != null)
+                  Flexible(
                   child: Text(
-                    switch (movie.type) {
-                      'series' => context.l10n.navSeries,
-                      'anime' => 'Anime',
-                      _ => context.l10n.continueMovie,
-                    },
+                    kind,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -264,7 +267,7 @@ class _PosterFrame extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: hovered ? 0.60 : 0.34),
+            color: Colors.black.withValues(alpha: hovered ? 0.50 : 0.12),
             blurRadius: context.rem(hovered ? AppRem.blurXl : AppRem.blurLg),
             offset: Offset(0, context.rem(hovered ? AppRem.posterHoverOffset : AppRem.posterRestOffset)),
           ),

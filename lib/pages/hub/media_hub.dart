@@ -9,16 +9,19 @@ import '../catalog/type_catalog_page.dart';
 import '../iptv/iptv_page.dart';
 import '../streaming/streaming_page.dart';
 
-/// Media hub: Movies, Series, Anime, Live TV, and the user's Profile tab.
+/// Media hub: everything together, Movies, Series, Streaming, and from the
+/// menu Anime, Live TV and the user's Profile.
 ///
-/// Sections are switched via the [SectionChips] — chips on tablet/desktop,
-/// a bottom tab bar on mobile. The active section is driven by the shared
+/// Sections are switched via [SectionTabs] and the menu beside it. The active section is driven by the shared
 /// [HubController] so navigation stays in sync.
 class MediaHub extends StatelessWidget {
   const MediaHub({super.key});
 
   static Widget _buildSection(String activeSection) {
     switch (activeSection) {
+      case 'home':
+        SearchScope.set(null);
+        return const TypeCatalogPage(key: ValueKey('home'));
       case 'movies':
         SearchScope.set('movie');
         return const TypeCatalogPage(key: ValueKey('movie'), type: 'movie');
@@ -38,8 +41,8 @@ class MediaHub extends StatelessWidget {
         SearchScope.set(null);
         return const CollectionPage();
       default:
-        SearchScope.set('movie');
-        return const TypeCatalogPage(key: ValueKey('movie'), type: 'movie');
+        SearchScope.set(null);
+        return const TypeCatalogPage(key: ValueKey('home'));
     }
   }
 

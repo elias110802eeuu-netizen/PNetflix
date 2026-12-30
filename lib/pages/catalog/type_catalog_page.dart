@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
@@ -55,17 +57,15 @@ List<BrowseRow<Movie>> distinctBrowseRows(List<BrowseRow<Movie>> rows) {
   return distinct;
 }
 
-/// A simple catalog page that shows all content of a given type
-/// (e.g. "movie" or "series") aggregated from the installed addons.
+/// A browse page of what the installed addons list: one type, or films and
+/// series together.
 ///
-/// Used by the Media hub's "Movies" and "Series" sections.
+/// Used by the Media hub's "All", "Movies" and "Series" sections.
 class TypeCatalogPage extends StatefulWidget {
-  final String type; // 'movie' | 'series'
+  /// `movie` or `series`. Null for both.
+  final String? type;
 
-  const TypeCatalogPage({
-    super.key,
-    required this.type,
-  });
+  const TypeCatalogPage({super.key, this.type});
 
   @override
   State<TypeCatalogPage> createState() => _TypeCatalogPageState();
@@ -73,6 +73,24 @@ class TypeCatalogPage extends StatefulWidget {
 
 class _TypeCatalogPageState extends State<TypeCatalogPage> {
   final _manager = AddonManager.instance;
+
+  late final List<String> _types = [
+    if (widget.type case final type?) type else ...['movie', 'series'],
+  ];
+
+  /// What [load] gives for each type, taking turns, so neither one buries the
+  /// other.
+  Future<List<T>> _forEachType<T>(
+    Future<List<T>> Function(String type) load,
+  ) async {
+    final found = await Future.wait(_types.map(load));
+    final longest = found.map((l) => l.length).reduce(math.max);
+    return [
+      for (var i = 0; i < longest; i++)
+        for (final list in found)
+          if (i < list.length) list[i],
+    ];
+  }
 
   /// The addon catalogs as fetched, each becoming one browse row. The flat
   /// [_items] list below is derived from these and is only used by the
@@ -137,7 +155,7 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
   /// page is whole without them.
   Future<void> _loadForYou() async {
     try {
-      final found = await TasteService.suggestions(widget.type);
+      final found = await _forEachType(TasteService.suggestions);
       if (!mounted) return;
       setState(() => _forYou = found);
     } catch (e) {
@@ -148,11 +166,11 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
   /// Silent on failure too: without it the page leads with the catalog's own.
   Future<void> _loadReleases() async {
     try {
-      final found = await ReleaseService.load(widget.type);
+      final found = await Future.wait(_types.map(ReleaseService.load));
       if (!mounted) return;
       setState(() {
-        _latest = found.latest;
-        _upcoming = found.upcoming;
+        _latest = ReleaseService.byRelease(found.expand((f) => f.latest));
+        _upcoming = ReleaseService.byDue(found.expand((f) => f.upcoming));
       });
       if (!_loading) _fetchHeroDetails(_heroItems);
     } catch (e) {
@@ -169,7 +187,7 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
       final seen = <String>{};
       final items = <Movie>[];
       for (final section in sections) {
-        if (section.contentType != widget.type) continue;
+        if (!_types.contains(section.contentType)) continue;
         for (final movie in section.movies) {
           final typed = Movie(
             id: movie.id,
@@ -177,7 +195,7 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
             poster: movie.poster,
             background: movie.background,
             year: movie.year,
-            type: widget.type,
+            type: section.contentType,
             addonBaseUrl: movie.addonBaseUrl,
             imdbRating: movie.imdbRating,
           );
@@ -199,7 +217,7 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
     });
     try {
       final extras = Future.wait([_loadForYou(), _loadReleases()]);
-      final sections = await _manager.fetchByType(widget.type);
+      final sections = await _forEachType(_manager.fetchByType);
       await extras.timeout(_extrasWait, onTimeout: () => const []);
       final seen = <String>{};
       final items = <Movie>[];
@@ -213,7 +231,7 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
             poster: movie.poster,
             background: movie.background,
             year: movie.year,
-            type: widget.type,
+            type: section.contentType,
             addonBaseUrl: movie.addonBaseUrl,
             imdbRating: movie.imdbRating,
           );
@@ -235,10 +253,14 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
       // New addon catalogs register their sections for the Home-rows store,
       // so a catalog installed later shows until hidden rather than hiding
       // until found in settings.
-      HomeRowsSettings.registerRows(
-        widget.type == 'series' ? HomeSection.series : HomeSection.movies,
-        _sections.map((s) => 'catalog:${s.title}'),
-      );
+      for (final type in _types) {
+        HomeRowsSettings.registerRows(
+          _homeSectionOf(type),
+          _sections
+              .where((s) => s.contentType == type)
+              .map((s) => 'catalog:${s.title}'),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -248,12 +270,18 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
     }
   }
 
+  static HomeSection _homeSectionOf(String type) =>
+      type == 'series' ? HomeSection.series : HomeSection.movies;
+
+  String _typeLabel(String type) =>
+      type == 'series' ? context.l10n.navSeries : context.l10n.navMovies;
+
   @override
   Widget build(BuildContext context) {
     AppColors.dependOn(context);
-    final label = widget.type == 'series'
-        ? context.l10n.navSeries
-        : context.l10n.navMovies;
+    final isMixed = _types.length > 1;
+    final label =
+        isMixed ? context.l10n.searchScopeAll : _typeLabel(_types.first);
     if (_error != null) {
       return ErrorView(
         title: context.l10n.catalogCouldNotLoadWhat(label),
@@ -262,18 +290,23 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
       );
     }
 
-    final section =
-        widget.type == 'series' ? HomeSection.series : HomeSection.movies;
-    return ValueListenableBuilder<List<String>>(
-      valueListenable: HomeRowsSettings.visibleFor(section),
-      builder: (context, visible, _) => BrowseScaffold<Movie>(
+    final visibleRows = [
+      for (final type in _types)
+        HomeRowsSettings.visibleFor(_homeSectionOf(type)),
+    ];
+    return ListenableBuilder(
+      listenable: Listenable.merge(visibleRows),
+      builder: (context, _) {
+        // Together, a row shows unless it is hidden on both pages.
+        final visible = {for (final rows in visibleRows) ...rows.value};
+        return BrowseScaffold<Movie>(
       contentLabel: label,
       belowHero: ContinueWatchingSlider(typeFilter: widget.type),
       // Sizes the hero to the rest of the viewport, so Continue Watching
       // is the one row on screen with it rather than a strip under a
       // hero that left room for the start of two more.
       belowHeroExtent: ContinueWatchingSlider.bandHeight,
-      afterRows: widget.type == 'series' && visible.contains('upcomingCalendar')
+      afterRows: _types.contains('series') && visible.contains('upcomingCalendar')
           ? const UpcomingCalendarRow()
           : null,
       isLoading: _loading,
@@ -301,6 +334,7 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
             BrowseRow<Movie>(
               id: 'catalog:${section.title}',
               title: localizedCatalogTitle(context, section.title),
+              subtitle: isMixed ? _typeLabel(section.contentType) : null,
               items: section.movies,
             ),
         if (_documentaries.isNotEmpty)
@@ -333,7 +367,9 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
           style: TextStyle(color: AppColors.inkSubtle, fontSize: AppType.bodyLg),
         ),
       ),
-    ));
+        );
+      },
+    );
   }
 
   Future<void> _fetchHeroDetails(List<Movie> heroItems) async {
@@ -507,7 +543,7 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
                       compact: isCompact,
                       onTap: () => openDetails(autoPlay: true),
                       icon: Icons.play_arrow_rounded,
-                      label: widget.type == 'series'
+                      label: movie.type == 'series'
                           ? context.l10n.catalogWatchNow
                           : context.l10n.detailsPlayMovie,
                     ),

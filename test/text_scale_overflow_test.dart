@@ -298,10 +298,10 @@ void main() {
   });
 
   testWidgets(
-    'the mobile bottom section tab bar does not overflow at 3x text scale',
+    'the mobile section tabs do not overflow at 3x text scale',
     (tester) async {
-      // AdaptiveNavShell picks the mobile tier (bottom tab bar, not the
-      // desktop chip row) below AppBreakpoints.tablet -- 360 is comfortably
+      // AdaptiveNavShell picks the mobile tier (tabs under the bar, not
+      // in it) below AppBreakpoints.tablet -- 360 is comfortably
       // under that. 'Live TV' and 'Profile' are HubController's longest
       // real labels, so this exercises the actual production strings, not
       // a friendlier stand-in.
@@ -313,8 +313,7 @@ void main() {
       expect(
         tester.takeException(),
         isNull,
-        reason: 'the bottom tab bar is a fixed AdaptiveNavShell.mobileBottomBarHeight; '
-            'a label that grows with text scale has to clamp, not push past it',
+        reason: 'the tabs scroll sideways instead of overflowing',
       );
     },
   );

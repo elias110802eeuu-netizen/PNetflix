@@ -7,7 +7,6 @@ import '../../widgets/common/nested_navigator.dart';
 import '../../widgets/common/universal_play_bar.dart';
 import '../../utils/hub_controller.dart';
 import '../../utils/navigation/route_transitions.dart';
-import '../../services/app_breakpoints.dart';
 import '../../widgets/common/adaptive_nav_shell.dart';
 import '../iptv/iptv_search_page.dart';
 import '../news/news_page.dart';
@@ -131,7 +130,6 @@ class _HubPageState extends State<HubPage> {
   @override
   Widget build(BuildContext context) {
     AppColors.dependOn(context);
-    final tier = AppBreakpoints.of(context);
 
     return KeyboardListener(
       focusNode: _focusNode,
@@ -140,11 +138,9 @@ class _HubPageState extends State<HubPage> {
         backgroundColor: AppColors.canvas,
         body: Stack(
           children: [
-            // Nav chrome + content: TopBar on tablet/desktop, a collapsed
-            // top bar + bottom tab bar on mobile. See AdaptiveNavShell.
+            // Nav chrome + content. See AdaptiveNavShell.
             Positioned.fill(
-              // On a TV the top bar and the phone's bottom tab bar give way
-              // to a side menu inside the content itself (see TvSideMenu for
+              // On a TV the top bar gives way to a side menu inside the content itself (see TvSideMenu for
               // why it has to be inside). Listened to, not read once: the
               // answer arrives from the platform channel and the first frame
               // may precede it.
@@ -156,13 +152,7 @@ class _HubPageState extends State<HubPage> {
                     onSettingsTap: _openSettings,
                     onSearchTap: _openSearch,
                     onNewsTap: _openNews,
-                    child: ClipRRect(
-                      borderRadius: isTv
-                          ? BorderRadius.zero
-                          : BorderRadius.only(
-                              topLeft: Radius.circular(context.rem(AppRem.radiusLg)),
-                            ),
-                      child: NestedNavigator(
+                    child: NestedNavigator(
                         // The initial route is built once, so a change of
                         // layout needs a fresh navigator.
                         key: ValueKey('$_rebuildKey-$isTv'),
@@ -177,18 +167,14 @@ class _HubPageState extends State<HubPage> {
                                 child: const MediaHub(),
                               )
                             : const MediaHub(),
-                      ),
                     ),
                   ),
                 ),
               ),
             ),
-            // Universal Play Bar. On desktop/tablet it sits 16px above the
-            // bottom; on mobile it clears AdaptiveNavShell's bottom tab bar.
+            // Universal Play Bar, clear of the phone's home indicator.
             Positioned(
-              bottom: tier == ScreenTier.mobile
-                  ? AdaptiveNavShell.mobileBottomBarInset(context) + 12
-                  : 16,
+              bottom: MediaQuery.paddingOf(context).bottom + context.rem(AppRem.ms),
               left: context.rem(AppRem.ms),
               right: context.rem(AppRem.ms),
               // UniversalPlayBar hides itself when nothing is playing.

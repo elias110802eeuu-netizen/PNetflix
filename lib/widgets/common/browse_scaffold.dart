@@ -335,7 +335,7 @@ class _BrowseScaffoldState<T> extends State<BrowseScaffold<T>>
   }) {
     // LayoutBuilder rather than MediaQuery: the hero is sized to the space
     // this scroll view actually got, which is the screen minus the top bar,
-    // the section chip row and (on a phone) the bottom tab bar and its safe
+    // the section tabs and (on a phone) its safe
     // area. Measuring the screen instead would overshoot by all of that and
     // push the row below the hero off the fold on exactly the small screens
     // where it matters most.

@@ -81,14 +81,9 @@ abstract final class AppRem {
   // A rail of chips (the season selector).
   static const double chipRail = 2.75;
 
-  // The phone's bottom tab bar.
-  static const double bottomBar = 4;
 
-  // The wordmark's mark and the film-strip rule under it, phone and wider.
-  static const double logoCompact = 1.625;
+  // The app icon in the header.
   static const double logo = 2;
-  static const double ruleWidthCompact = 2.125;
-  static const double ruleWidth = 2.5;
 
   // A poster card's width bounds and the text block (title and year) under
   // its poster; see MovieCardSizing.

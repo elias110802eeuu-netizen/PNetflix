@@ -5,6 +5,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **A cleaner look.** No bottom bar: All, Films, Series and Streaming are tabs at
+  the top, and Anime, Live TV, Profile and Settings live in a menu. Dark by
+  default, with fewer edges, shadows and glows.
+- **"All" is the first page**, films and series together.
+
 ### Added
 
 - **The app asks what you like the first time it opens.** Pick from 64 famous

@@ -22,34 +22,23 @@ Widget wrap({double width = 800}) => MaterialApp(
 );
 
 void main() {
-  testWidgets('shows the wordmark alongside the icon', (tester) async {
-    await tester.pumpWidget(wrap());
-    expect(find.text(AppInfo.name), findsOneWidget);
-    expect(find.byType(Image), findsOneWidget);
-  });
-
-  testWidgets('the film-strip accent is painted under the wordmark', (
+  testWidgets('shows the name, or the icon where there is no room for it', (
     tester,
   ) async {
     await tester.pumpWidget(wrap());
+    expect(find.text(AppInfo.name), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
 
-    final paint = find.descendant(
-      of: find.byType(SidebarLogo),
-      matching: find.byType(CustomPaint),
+    await tester.pumpWidget(
+      const MaterialApp(home: SidebarLogo(showWordmark: false)),
     );
-    expect(paint, findsWidgets);
-
-    // Under, not beside: the icon already owns the left, and a second mark
-    // there would crowd a phone header that also carries Settings.
-    expect(
-      tester.getCenter(paint.first).dy,
-      greaterThan(tester.getCenter(find.text(AppInfo.name)).dy),
-    );
+    expect(find.text(AppInfo.name), findsNothing);
+    expect(find.byType(Image), findsOneWidget);
   });
 
   testWidgets('survives a narrow header without overflowing', (tester) async {
     // 200px is narrower than the logo's natural width, so the wordmark has
-    // to ellipsize and the accent has to still fit beneath it.
+    // to ellipsize.
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);

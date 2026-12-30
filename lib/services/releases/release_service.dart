@@ -55,13 +55,19 @@ abstract final class ReleaseService {
         latest.add(m);
       }
     }
-    latest.sort((a, b) {
+    return (latest: byRelease(latest), upcoming: byDue(upcoming));
+  }
+
+  /// Dated titles, newest first.
+  static List<Movie> byRelease(Iterable<Movie> titles) => titles.toList()
+    ..sort((a, b) {
       final byDay = b.released!.compareTo(a.released!);
       return byDay != 0 ? byDay : b.popularity.compareTo(a.popularity);
     });
-    upcoming.sort((a, b) => _dueOf(a).compareTo(_dueOf(b)));
-    return (latest: latest, upcoming: upcoming);
-  }
+
+  /// Titles still to come, soonest first.
+  static List<Movie> byDue(Iterable<Movie> titles) =>
+      titles.toList()..sort((a, b) => _dueOf(a).compareTo(_dueOf(b)));
 
   /// Whether [m] has not come out yet. Without a day, its year decides.
   static bool isUpcoming(Movie m, DateTime now) =>

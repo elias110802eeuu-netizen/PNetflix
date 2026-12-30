@@ -63,12 +63,13 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
 - [x] Campanita con «Ya se puede ver» y «Próximamente». Comprueba al abrir la app,
       cada 6 horas como mucho; no puede avisar con la app cerrada. Si un addon no
       responde, no cambia nada, para no dar avisos falsos.
+- [x] Diseño limpio (opción D, elegida por el usuario): sin barra abajo; pestañas
+      Todo, Películas, Series y Streaming arriba; Anime, TV en vivo, Perfil y
+      Ajustes en el menú. Oscuro de fábrica. No volver a poner barra inferior.
 - [x] Probada en el simulador de iPhone (iOS 27.3).
 
 ## En obras (no lo des por fallo)
 
-- **Barra de abajo y aspecto general.** Se va a rediseñar más limpio, con Anime y
-  TV en vivo en segundo plano. Falta que el usuario elija entre varias propuestas.
 - **Próximos estrenos lejanos.** El catálogo solo da fechas del año en curso, así
   que a final de año la lista puede salir casi vacía.
 

@@ -1175,5 +1175,7 @@
   "newsReadyEmpty": "Cuando un estreno o algo de tu lista «Por ver» se pueda reproducir, aparecerá aquí.",
   "newsNeedsAddon": "Instala un addon de fuentes y te avisaremos aquí cuando cada estreno se pueda ver.",
   "newsSoonEmpty": "Ahora mismo no hay próximos estrenos.",
-  "newsReadySince": "Se puede ver desde el {date}"
+  "newsReadySince": "Se puede ver desde el {date}",
+  "navAll": "Todo",
+  "navMenu": "Menú"
 }

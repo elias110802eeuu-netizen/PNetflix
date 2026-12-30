@@ -1520,5 +1520,7 @@
   "newsNeedsAddon": "Install a source addon and we will tell you here when each release can be played.",
   "newsSoonEmpty": "No upcoming releases right now.",
   "newsReadySince": "Ready to watch since {date}",
-  "@newsReadySince": {"placeholders": {"date": {"type": "String"}}}
+  "@newsReadySince": {"placeholders": {"date": {"type": "String"}}},
+  "navAll": "All",
+  "navMenu": "Menu"
 }

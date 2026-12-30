@@ -22,74 +22,33 @@ void main() {
   });
 
   group('AdaptiveNavShell', () {
-    testWidgets('mobile bottom bar carries the five sections', (tester) async {
+    for (final width in [400.0, 700.0, 1200.0]) {
+      testWidgets('the sections sit above the content at $width',
+          (tester) async {
+        setSurfaceWidth(tester, width);
+        await tester.pumpWidget(wrap(const AdaptiveNavShell(
+          child: SizedBox.expand(key: Key('content')),
+        )));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(TopBar), findsOneWidget);
+        final content = tester.getRect(find.byKey(const Key('content')));
+        expect(tester.getBottomLeft(find.text('Films')).dy,
+            lessThanOrEqualTo(content.top));
+        expect(content.bottom, 800, reason: 'nothing is drawn at the bottom');
+      });
+    }
+
+    testWidgets('the menu shows only with somewhere for Settings to go',
+        (tester) async {
       setSurfaceWidth(tester, 400);
       await tester.pumpWidget(wrap(const AdaptiveNavShell(child: SizedBox.shrink())));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('adaptiveNavMobileBar')), findsOneWidget);
-      // Mobile uses the exact same TopBar as tablet/desktop now -- one
-      // definition, not a second copy that could drift the Settings icon's
-      // position out of sync (see the dedicated position test below).
-      expect(find.byType(TopBar), findsOneWidget);
-
-      expect(find.text('Films'), findsOneWidget);
-      expect(find.text('Series'), findsOneWidget);
-      expect(find.text('Anime'), findsOneWidget);
-      expect(find.text('Live TV'), findsOneWidget);
-      expect(find.text('Profile'), findsOneWidget);
-    });
-
-    testWidgets('mobile bottom bar tap switches section', (tester) async {
-      setSurfaceWidth(tester, 400);
-      await tester.pumpWidget(wrap(const AdaptiveNavShell(child: SizedBox.shrink())));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Anime'));
-      await tester.pumpAndSettle();
-
-      expect(HubController.instance.mediaSection, 'anime');
-    });
-
-    testWidgets('tablet tier shows TopBar, not the bottom tab bar', (tester) async {
-      setSurfaceWidth(tester, 700);
-      await tester.pumpWidget(wrap(const AdaptiveNavShell(child: SizedBox.shrink())));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(TopBar), findsOneWidget);
-      expect(find.byKey(const Key('adaptiveNavMobileBar')), findsNothing);
-    });
-
-    testWidgets('desktop tier shows TopBar, not the bottom tab bar', (tester) async {
-      setSurfaceWidth(tester, 1200);
-      await tester.pumpWidget(wrap(const AdaptiveNavShell(child: SizedBox.shrink())));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(TopBar), findsOneWidget);
-      expect(find.byKey(const Key('adaptiveNavMobileBar')), findsNothing);
-    });
-
-    testWidgets('mobile top bar hides settings icon when onSettingsTap is null', (tester) async {
-      setSurfaceWidth(tester, 400);
-      await tester.pumpWidget(wrap(const AdaptiveNavShell(child: SizedBox.shrink())));
-      await tester.pumpAndSettle();
-
-      expect(find.byIcon(Icons.settings_rounded), findsNothing);
-    });
-
-    testWidgets('mobile top bar shows settings icon and calls onSettingsTap', (tester) async {
-      setSurfaceWidth(tester, 400);
-      var tapped = false;
+      expect(find.byIcon(Icons.menu_rounded), findsNothing);
       await tester.pumpWidget(wrap(AdaptiveNavShell(
-        onSettingsTap: () => tapped = true,
+        onSettingsTap: () {},
         child: const SizedBox.shrink(),
       )));
-      await tester.pumpAndSettle();
-
-      expect(find.byIcon(Icons.settings_rounded), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.settings_rounded));
-      await tester.pump();
-      expect(tapped, true);
+      expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
     });
 
     testWidgets('mobile top bar hides search icon when onSearchTap is null', (tester) async {
@@ -116,14 +75,14 @@ void main() {
     });
 
     testWidgets(
-        'Settings icon sits at the same distance from the top-right corner on every tier',
+        'the menu sits at the same distance from the top-right corner on every tier',
         (tester) async {
       // Regression test for the icon drifting between tiers: same window
       // width for the "top" measurement is irrelevant since both tiers
       // right-align, so this checks the icon's offset from its own bar's
       // top-right corner, which must be identical everywhere since TopBar
       // is now one shared definition.
-      Future<Offset> settingsOffsetFromTopRight(double width) async {
+      Future<Offset> menuOffsetFromTopRight(double width) async {
         setSurfaceWidth(tester, width);
         await tester.pumpWidget(wrap(AdaptiveNavShell(
           onSettingsTap: () {},
@@ -131,8 +90,8 @@ void main() {
         )));
         await tester.pumpAndSettle();
 
-        final iconTopLeft = tester.getTopLeft(find.byIcon(Icons.settings_rounded));
-        final iconSize = tester.getSize(find.byIcon(Icons.settings_rounded));
+        final iconTopLeft = tester.getTopLeft(find.byIcon(Icons.menu_rounded));
+        final iconSize = tester.getSize(find.byIcon(Icons.menu_rounded));
         final barTopRight = tester.getTopRight(find.byType(TopBar));
         return Offset(
           barTopRight.dx - (iconTopLeft.dx + iconSize.width),
@@ -140,9 +99,9 @@ void main() {
         );
       }
 
-      final mobileOffset = await settingsOffsetFromTopRight(400);
-      final tabletOffset = await settingsOffsetFromTopRight(700);
-      final desktopOffset = await settingsOffsetFromTopRight(1200);
+      final mobileOffset = await menuOffsetFromTopRight(400);
+      final tabletOffset = await menuOffsetFromTopRight(700);
+      final desktopOffset = await menuOffsetFromTopRight(1200);
 
       expect(mobileOffset, tabletOffset);
       expect(mobileOffset, desktopOffset);
@@ -181,15 +140,15 @@ void main() {
               reason: 'no second bar between the top bar and the content');
         });
 
-        testWidgets('at $width sections and Settings share the logo row',
+        testWidgets('at $width sections and the menu share the logo row',
             (tester) async {
           await pumpShell(tester, width);
 
           final barCenter = tester.getCenter(find.byType(TopBar)).dy;
           for (final finder in [
             find.text('Films'),
-            find.text('Profile'),
-            find.byIcon(Icons.settings_rounded),
+            find.text('Streaming'),
+            find.byIcon(Icons.menu_rounded),
           ]) {
             expect((tester.getCenter(finder).dy - barCenter).abs(), lessThan(8));
           }
@@ -204,17 +163,6 @@ void main() {
 
         await pumpShell(tester, 1200);
         expect(find.text(AppInfo.name), findsOneWidget);
-      });
-
-      testWidgets('the sections sit centered between logo and Settings',
-          (tester) async {
-        await pumpShell(tester, 1400);
-
-        final films = tester.getCenter(find.text('Films')).dx;
-        final profile = tester.getCenter(find.text('Profile')).dx;
-        final mid = (films + profile) / 2;
-        expect((mid - 700).abs(), lessThan(120),
-            reason: 'roughly centered on the bar, not hugging the logo');
       });
 
       for (final width in [600.0, 700.0, 760.0, 900.0, 1280.0, 1920.0]) {
@@ -254,7 +202,7 @@ void main() {
     });
 
     testWidgets(
-        'the 5-section bar survives a page pushed through the nested navigator on desktop',
+        'the section row survives a page pushed through the nested navigator on desktop',
         (tester) async {
       // Regression test: the section bar used to live inside the hub content
       // that NestedNavigator wraps, so pushing a page there (Details,
@@ -285,7 +233,7 @@ void main() {
       expect(find.text('pushed details page'), findsOneWidget);
       expect(find.text('hub content'), findsNothing);
       expect(find.text('Films'), findsOneWidget,
-          reason: 'the 5-section bar must stay visible above pushed pages');
+          reason: 'the section row must stay visible above pushed pages');
     });
   });
 }

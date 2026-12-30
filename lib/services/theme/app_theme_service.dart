@@ -51,7 +51,7 @@ abstract final class AppThemeService {
   ///
   /// Capped at 1.3x on purpose, not left open-ended: that is the same
   /// ceiling the high-traffic chrome this control actually reaches
-  /// (AdaptiveNavShell's bottom tab bar, SidebarLogo's wordmark,
+  /// (AdaptiveNavShell, SidebarLogo's wordmark,
   /// PillTabRow, and the details page credit cards) was individually
   /// audited and clamped to, so this slider can never ask them to render
   /// past what has actually been verified not to overflow. The rest of the
@@ -147,7 +147,7 @@ abstract final class AppThemeService {
   /// their OS. It only becomes an explicit light or dark once they pick
   /// one in Appearance & Interface.
   static final ValueNotifier<ThemeMode> themeMode = ValueNotifier<ThemeMode>(
-    ThemeMode.system,
+    ThemeMode.dark,
   );
 
   /// In-app text zoom, on top of whatever the system's own accessibility
@@ -260,8 +260,8 @@ abstract final class AppThemeService {
   @visibleForTesting
   static ThemeMode decodeMode(String? stored) => switch (stored) {
     'light' => ThemeMode.light,
-    'dark' => ThemeMode.dark,
-    _ => ThemeMode.system,
+    'system' => ThemeMode.system,
+    _ => ThemeMode.dark,
   };
 
   /// The palette's surfaces for a given brightness.

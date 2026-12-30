@@ -12,11 +12,11 @@ void main() {
   });
 
   group('theme mode', () {
-    test('a fresh install follows the system', () async {
+    test('a fresh install is dark', () async {
       // The app has no business overriding a preference the user already
       // expressed to their OS.
       await AppThemeService.initialize();
-      expect(AppThemeService.themeMode.value, ThemeMode.system);
+      expect(AppThemeService.themeMode.value, ThemeMode.dark);
     });
 
     test('a choice survives a restart', () async {
@@ -36,11 +36,11 @@ void main() {
       expect(AppThemeService.encodeMode(ThemeMode.dark), 'dark');
     });
 
-    test('an unreadable stored value falls back to system', () {
-      expect(AppThemeService.decodeMode(null), ThemeMode.system);
-      expect(AppThemeService.decodeMode(''), ThemeMode.system);
-      expect(AppThemeService.decodeMode('sepia'), ThemeMode.system);
-      expect(AppThemeService.decodeMode('2'), ThemeMode.system);
+    test('an unreadable stored value falls back to dark', () {
+      expect(AppThemeService.decodeMode(null), ThemeMode.dark);
+      expect(AppThemeService.decodeMode(''), ThemeMode.dark);
+      expect(AppThemeService.decodeMode('sepia'), ThemeMode.dark);
+      expect(AppThemeService.decodeMode('2'), ThemeMode.dark);
     });
 
     test('every mode round-trips', () {

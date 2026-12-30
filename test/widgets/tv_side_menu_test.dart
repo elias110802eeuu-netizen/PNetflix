@@ -15,7 +15,7 @@ void setSurface(WidgetTester tester, double width) {
 
 void main() {
   setUp(() {
-    HubController.instance.setMediaSection('movies');
+    HubController.instance.setMediaSection('home');
   });
 
   testWidgets('the menu lists the sections, Search and Settings',
@@ -75,7 +75,7 @@ void main() {
       expect(card.hasPrimaryFocus, isFalse);
       expect(FocusManager.instance.primaryFocus, isNotNull);
 
-      // Wherever Left landed, Up to the top item (Films), then Down to Series.
+      // Wherever Left landed, Up to the top item (All), then Down to Films.
       for (var i = 0; i < 8; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
         await tester.pump();
@@ -84,7 +84,7 @@ void main() {
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
       await tester.pump();
-      expect(HubController.instance.mediaSection, 'series');
+      expect(HubController.instance.mediaSection, 'movies');
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump();
