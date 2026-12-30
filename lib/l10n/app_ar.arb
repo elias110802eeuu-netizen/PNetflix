@@ -706,7 +706,7 @@
   "shortcutsFocusHub": "تبديل القسم",
   "addonsInstalledSuccess": "تم تثبيت {name} بنجاح!",
   "addonsAddDialogTitle": "إضافة ملحق Stremio",
-  "addonsAddDialogBody": "الصق رابط manifest.json الخاص بملحق Stremio لتثبيت الكتالوجات والبيانات الوصفية والمصادر أو الترجمات.",
+  "addonsAddDialogBody": "الصق رابط الإضافة، أو الرسالة كاملة التي وصلتك.",
   "addonsCancel": "إلغاء",
   "addonsInstall": "تثبيت",
   "addonsRemoveConfirm": "إزالة {name}؟",
@@ -1265,5 +1265,12 @@
   "sportRugby": "الرغبي",
   "sportVolleyball": "الكرة الطائرة",
   "sportCycling": "ركوب الدراجات",
-  "sportEsports": "الرياضات الإلكترونية"
+  "sportEsports": "الرياضات الإلكترونية",
+  "addonsShare": "مشاركة",
+  "addonsShareTitle": "مشاركة {name}",
+  "addonsCopyLink": "نسخ الرابط",
+  "addonsCopied": "تم النسخ",
+  "addonsPaste": "لصق",
+  "addonsShareWarning": "يحتوي هذا الرابط على إعداداتك وربما مفتاح حسابك. من يستلمه قد يستخدمه. شاركه فقط مع من تثق بهم.",
+  "addonsShareMessage": "أرسل إليك إضافة {name} لتطبيق PNetflix. انسخ هذه الرسالة، وافتح الإعدادات ← {section} ← {add} والصقها:\n{link}"
 }

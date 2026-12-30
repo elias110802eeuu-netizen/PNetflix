@@ -883,7 +883,7 @@
     "placeholders": {"name": {"type": "String"}}
   },
   "addonsAddDialogTitle": "Add Stremio Addon",
-  "addonsAddDialogBody": "Paste the Stremio addon manifest.json URL to install catalogs, metadata, streams, or subtitles.",
+  "addonsAddDialogBody": "Paste the addon link, or the whole message someone sent you.",
   "addonsCancel": "Cancel",
   "addonsInstall": "Install",
   "addonsRemoveConfirm": "Remove {name}?",
@@ -1610,5 +1610,14 @@
   "sportRugby": "Rugby",
   "sportVolleyball": "Volleyball",
   "sportCycling": "Cycling",
-  "sportEsports": "Esports"
+  "sportEsports": "Esports",
+  "addonsShare": "Share",
+  "addonsShareTitle": "Share {name}",
+  "@addonsShareTitle": {"placeholders": {"name": {"type": "String"}}},
+  "addonsCopyLink": "Copy the link",
+  "addonsCopied": "Copied",
+  "addonsPaste": "Paste",
+  "addonsShareWarning": "This link has your settings in it, and maybe the key to your account. Whoever gets it could use it. Share it only with people you trust.",
+  "addonsShareMessage": "I am passing you the {name} addon for PNetflix. Copy this message, open Settings → {section} → {add}, and paste it:\n{link}",
+  "@addonsShareMessage": {"placeholders": {"name": {"type": "String"}, "section": {"type": "String"}, "add": {"type": "String"}, "link": {"type": "String"}}}
 }

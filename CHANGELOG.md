@@ -5,6 +5,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.8] - 2026-12-30
+
+### Added
+
+- **Share an addon** with someone from its card: a message with the link, sent
+  with any app or copied. It warns when the link carries its owner's settings.
+- **Adding an addon takes the whole message pasted**, with one link or several.
+
 ## [2.0.7] - 2026-12-30
 
 ### Added

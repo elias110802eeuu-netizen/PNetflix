@@ -17,6 +17,30 @@ import UIKit
 
     airPlay = AirPlay(messenger: engineBridge.applicationRegistrar.messenger())
 
+    // An addon passed to someone. See lib/services/addon/addon_share.dart.
+    let share = FlutterMethodChannel(
+      name: "com.pnetflix.app/share",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    share.setMethodCallHandler { call, result in
+      let window = UIApplication.shared.connectedScenes
+        .compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+      guard call.method == "text", let text = call.arguments as? String,
+        var top = window?.rootViewController
+      else {
+        result(false)
+        return
+      }
+      while let next = top.presentedViewController { top = next }
+      let sheet = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+      // An iPad hangs the menu from a point on the screen.
+      sheet.popoverPresentationController?.sourceView = top.view
+      sheet.popoverPresentationController?.sourceRect = CGRect(
+        x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
+      top.present(sheet, animated: true)
+      result(true)
+    }
+
     // The player's brightness gesture. See lib/services/player/player_brightness.dart.
     let channel = FlutterMethodChannel(
       name: "com.pnetflix.app/brightness",

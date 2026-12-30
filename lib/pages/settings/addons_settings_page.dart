@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import '../../l10n/l10n.dart';
 import '../../models/addon/addon.dart';
 import '../../services/addon/addon_manager.dart';
+import '../../services/addon/addon_share.dart';
+import '../../utils/navigation/adaptive_sheet.dart';
 import '../../widgets/settings/settings_scroll_view.dart';
 import '../../widgets/common/hover_button.dart';
 import '../../services/theme/app_colors.dart';
@@ -24,20 +26,22 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
   bool _isAdding = false;
 
   Future<void> _addAddon() async {
-    final url = await _showAddDialog();
-    if (url == null || url.trim().isEmpty) return;
+    final text = await _showAddDialog();
+    final links = AddonShare.linksIn(text ?? '');
+    if (links.isEmpty) return;
 
     setState(() => _isAdding = true);
 
     try {
-      final addon = await _manager.addAddon(url);
+      final names = <String>[];
+      for (final link in links) {
+        names.add((await _manager.addAddon(link)).manifest.name);
+      }
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            context.l10n.addonsInstalledSuccess(addon.manifest.name),
-          ),
+          content: Text(context.l10n.addonsInstalledSuccess(names.join(', '))),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF10B981),
         ),
@@ -95,6 +99,17 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                   hintStyle: TextStyle(
                     color: AppColors.inkAlpha(0.22),
                     fontSize: AppType.captionPlus,
+                  ),
+                  suffixIcon: IconButton(
+                    tooltip: l10n.addonsPaste,
+                    icon: Icon(
+                      Icons.content_paste_rounded,
+                      color: AppColors.accent,
+                    ),
+                    onPressed: () async {
+                      final data = await Clipboard.getData('text/plain');
+                      if (data?.text case final text?) controller.text = text;
+                    },
                   ),
                   filled: true,
                   fillColor: AppColors.bar,
@@ -155,6 +170,82 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
           ],
         );
       },
+    );
+  }
+
+  Future<void> _share(InstalledAddon addon) {
+    final l10n = context.l10n;
+    final name = addon.manifest.name;
+    final message = l10n.addonsShareMessage(
+      name,
+      l10n.settingsCategoryAddons,
+      l10n.addonsAdd,
+      AddonShare.linkOf(addon.baseUrl),
+    );
+
+    Future<void> copy(String text) async {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.addonsCopied),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+
+    return showAdaptiveSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(sheet.rem(AppRem.lg)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.addonsShareTitle(name),
+                style: TextStyle(
+                  fontSize: AppType.headline,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
+              if (AddonShare.carriesSettings(addon.baseUrl)) ...[
+                SizedBox(height: sheet.rem(AppRem.ms)),
+                Text(
+                  l10n.addonsShareWarning,
+                  style: const TextStyle(
+                    fontSize: AppType.small,
+                    color: Color(0xFFF59E0B),
+                    height: 1.35, // ratio: a line height, not a size
+                  ),
+                ),
+              ],
+              SizedBox(height: sheet.rem(AppRem.lg)),
+              FilledButton.icon(
+                autofocus: true,
+                onPressed: () async {
+                  Navigator.pop(sheet);
+                  if (!await AddonShare.send(message)) await copy(message);
+                },
+                icon: const Icon(Icons.share_rounded),
+                label: Text(l10n.addonsShare),
+              ),
+              SizedBox(height: sheet.rem(AppRem.sm)),
+              TextButton.icon(
+                onPressed: () {
+                  Navigator.pop(sheet);
+                  copy(AddonShare.linkOf(addon.baseUrl));
+                },
+                icon: const Icon(Icons.link_rounded),
+                label: Text(l10n.addonsCopyLink),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -330,6 +421,7 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                     setState(() {});
                   },
                   onRemove: () => _confirmRemove(addon),
+                  onShare: () => _share(addon),
                 ),
               ),
             ),
@@ -353,12 +445,14 @@ class _AddonCard extends StatelessWidget {
     bool? enableStreams,
   }) onUpdateFeature;
   final VoidCallback onRemove;
+  final VoidCallback onShare;
 
   const _AddonCard({
     required this.addon,
     required this.onToggle,
     required this.onUpdateFeature,
     required this.onRemove,
+    required this.onShare,
   });
 
   @override
@@ -578,6 +672,14 @@ class _AddonCard extends StatelessWidget {
                 ),
               ),
               const Spacer(),
+              IconButton(
+                icon: Icon(Icons.share_rounded, size: context.rem(AppRem.icon)),
+                color: AppColors.inkMuted,
+                onPressed: onShare,
+                tooltip: context.l10n.addonsShare,
+                padding: EdgeInsets.zero,
+                constraints: BoxConstraints(minWidth: context.rem(2.25), minHeight: context.rem(2.25)),
+              ),
               IconButton(
                 icon: Icon(Icons.delete_outline_rounded, size: context.rem(AppRem.icon)),
                 color: Colors.red.withValues(alpha: 0.6),

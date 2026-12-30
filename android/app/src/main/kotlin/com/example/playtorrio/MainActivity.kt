@@ -24,6 +24,7 @@ class MainActivity : AudioServiceActivity() {
     private val CHANNEL = "com.example.playtorrio/power"
     private val BRIGHTNESS_CHANNEL = "com.pnetflix.app/brightness"
     private val UPDATE_CHANNEL = "com.pnetflix.app/update"
+    private val SHARE_CHANNEL = "com.pnetflix.app/share"
     private val TV_MODE_CHANNEL = "com.example.playtorrio/tv_mode"
     private var wifiLock: WifiManager.WifiLock? = null
     private var wakeLock: PowerManager.WakeLock? = null
@@ -60,6 +61,21 @@ class MainActivity : AudioServiceActivity() {
                     val byFeature = pm.hasSystemFeature("android.software.leanback") ||
                         pm.hasSystemFeature("android.hardware.type.television")
                     result.success(byMode || byFeature)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SHARE_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "text" -> try {
+                    val send = Intent(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, call.arguments as String)
+                    startActivity(Intent.createChooser(send, null))
+                    result.success(true)
+                } catch (e: Exception) {
+                    result.success(false)
                 }
                 else -> result.notImplemented()
             }

@@ -706,7 +706,7 @@
   "shortcutsFocusHub": "Alternar seção",
   "addonsInstalledSuccess": "{name} foi instalado com sucesso!",
   "addonsAddDialogTitle": "Adicionar complemento do Stremio",
-  "addonsAddDialogBody": "Cole a URL do manifest.json do complemento do Stremio para instalar catálogos, metadados, fontes ou legendas.",
+  "addonsAddDialogBody": "Cole a ligação do addon, ou a mensagem inteira que lhe enviaram.",
   "addonsCancel": "Cancelar",
   "addonsInstall": "Instalar",
   "addonsRemoveConfirm": "Remover {name}?",
@@ -1265,5 +1265,12 @@
   "sportRugby": "Râguebi",
   "sportVolleyball": "Voleibol",
   "sportCycling": "Ciclismo",
-  "sportEsports": "Esports"
+  "sportEsports": "Esports",
+  "addonsShare": "Partilhar",
+  "addonsShareTitle": "Partilhar {name}",
+  "addonsCopyLink": "Copiar a ligação",
+  "addonsCopied": "Copiado",
+  "addonsPaste": "Colar",
+  "addonsShareWarning": "Esta ligação leva a sua configuração e talvez a chave da sua conta. Quem a receber poderá usá-la. Partilhe só com pessoas de confiança.",
+  "addonsShareMessage": "Envio-lhe o addon {name} para o PNetflix. Copie esta mensagem, abra Definições → {section} → {add} e cole-a:\n{link}"
 }
