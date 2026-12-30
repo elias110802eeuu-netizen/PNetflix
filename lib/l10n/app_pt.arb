@@ -1213,5 +1213,6 @@
   "castBack": "Recuar 10 segundos",
   "castForward": "Avançar 10 segundos",
   "castLouder": "Aumentar volume",
-  "castQuieter": "Baixar volume"
+  "castQuieter": "Baixar volume",
+  "castMirrorAndroid": "Qualquer filme também funciona duplicando o ecrã: num Samsung, abra as definições rápidas e toque em Smart View."
 }

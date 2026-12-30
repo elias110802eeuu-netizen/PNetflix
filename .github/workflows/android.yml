@@ -1,0 +1,67 @@
+# Builds PNetflix for Android phones and tablets. Run it by hand from the
+# Actions tab; the APK is under Artifacts when it finishes.
+#
+# It comes out signed with a throwaway key, which Android would refuse to update
+# from. scripts/sign_android.sh signs it again with the owner's, that never
+# leaves their computer.
+name: Android
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.0'
+          channel: stable
+          cache: true
+
+      - uses: ./.github/actions/dotenv
+        with:
+          contents: ${{ secrets.DOTENV_CONTENTS }}
+
+      - uses: ./.github/actions/torrserver-binaries
+        with:
+          platforms: android
+
+      - run: flutter pub get --enforce-lockfile
+
+      # Every phone is one of these two. The third, x86, is for emulators.
+      - run: >
+          flutter build apk --release --dart-define-from-file=.env
+          --target-platform android-arm,android-arm64
+
+      # The plugin only warns when it finds no torrent engine, and the app
+      # would then open and never play a torrent.
+      - name: Check that the engines are inside
+        run: |
+          set -euo pipefail
+          unzip -l build/app/outputs/flutter-apk/app-release.apk > contents.txt
+          for lib in libtorrserver.so libmpv.so libapp.so; do
+            for abi in arm64-v8a armeabi-v7a; do
+              grep -q "lib/$abi/$lib" contents.txt || {
+                echo "::error::$lib is missing for $abi"
+                exit 1
+              }
+            done
+          done
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: PNetflix-android-sin-firmar
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error

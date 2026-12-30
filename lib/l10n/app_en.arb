@@ -1554,5 +1554,6 @@
   "castBack": "Back 10 seconds",
   "castForward": "Forward 10 seconds",
   "castLouder": "Louder",
-  "castQuieter": "Quieter"
+  "castQuieter": "Quieter",
+  "castMirrorAndroid": "Any film also works by mirroring: on a Samsung, open the quick settings and tap Smart View."
 }

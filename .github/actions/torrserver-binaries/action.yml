@@ -9,7 +9,7 @@ description: >
 
 inputs:
   platforms:
-    description: 'Space-separated: any of linux, windows, darwin, ios.'
+    description: 'Space-separated: any of linux, windows, darwin, ios, android.'
     required: true
 
 runs:
@@ -40,6 +40,15 @@ runs:
           echo "$sum  $dest/$name" | sha256sum -c --quiet -
         }
 
+        # The project's own release has no Android build. TorrServer's has, of the
+        # same version, under names that differ in case from the plugin's.
+        fetch_official() {
+          local arch="$1" sum="$2"
+          curl -fsSL --retry 3 -o "$dest/torrserver-android-$arch" \
+            "https://github.com/YouROK/TorrServer/releases/download/MatriX.148/TorrServer-android-$arch"
+          echo "$sum  $dest/torrserver-android-$arch" | sha256sum -c --quiet -
+        }
+
         for platform in $PLATFORMS; do
           case "$platform" in
             linux)
@@ -53,6 +62,9 @@ runs:
               fetch TorrServerKit.xcframework.zip 20a26c413d850952cec10b235d504496d333bfb1b6aa738aad0e522573d635b3
               unzip -q "$dest/TorrServerKit.xcframework.zip" -d "$dest"
               rm "$dest/TorrServerKit.xcframework.zip" ;;
+            android)
+              fetch_official arm64 c8266a80cb12d37daf39202f9392e32ba7c9487feb6b02d7c935c99887a5142f
+              fetch_official arm7 352ee564e7539451912669f351ab538e428ed7e949c45c0e0675a8b7ab5abfb9 ;;
             *)
               echo "::error::unknown TorrServer platform '$platform'"
               exit 1 ;;

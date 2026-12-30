@@ -213,6 +213,7 @@ class _PlayerCastSheetState extends State<PlayerCastSheet> {
                 ),
                 note(l10n.castHelp),
                 if (Platform.isIOS) note(l10n.castMirror),
+                if (Platform.isAndroid) note(l10n.castMirrorAndroid),
               ],
             ),
           ),

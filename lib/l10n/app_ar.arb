@@ -1213,5 +1213,6 @@
   "castBack": "رجوع 10 ثوانٍ",
   "castForward": "تقديم 10 ثوانٍ",
   "castLouder": "رفع الصوت",
-  "castQuieter": "خفض الصوت"
+  "castQuieter": "خفض الصوت",
+  "castMirrorAndroid": "يعمل أي فيلم أيضًا بعكس الشاشة: على هاتف Samsung افتح الإعدادات السريعة واضغط على Smart View."
 }
