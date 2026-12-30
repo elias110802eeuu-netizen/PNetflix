@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n.dart';
 import '../../widgets/common/hover_button.dart';
+import '../../services/titles/title_translations.dart';
 import '../../services/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 
@@ -35,6 +37,7 @@ import '../../utils/fullscreen_navigator.dart';
 import '../../widgets/common/horizontal_slider_scroll.dart';
 import '../../widgets/player/performance_liquid_lens.dart';
 import '../../widgets/common/source_badges.dart';
+import '../../widgets/player/source_audio.dart';
 import '../settings/settings_page.dart';
 import '../details/details_page.dart';
 import '../../utils/navigation/route_transitions.dart';
@@ -130,6 +133,7 @@ class _WatchScreenState extends State<WatchScreen>
         );
 
     _animController.forward();
+    _translation.addListener(_onSourceFilterChanged);
     SourceFilterSettings.audioLanguages.addListener(_onSourceFilterChanged);
     SourceFilterSettings.qualities.addListener(_onSourceFilterChanged);
     VideoQualityPreference.tier.addListener(_onSourceFilterChanged);
@@ -140,6 +144,7 @@ class _WatchScreenState extends State<WatchScreen>
 
   @override
   void dispose() {
+    _translation.removeListener(_onSourceFilterChanged);
     SourceFilterSettings.audioLanguages.removeListener(_onSourceFilterChanged);
     SourceFilterSettings.qualities.removeListener(_onSourceFilterChanged);
     VideoQualityPreference.tier.removeListener(_onSourceFilterChanged);
@@ -729,7 +734,9 @@ class _WatchScreenState extends State<WatchScreen>
 
         // Genre pills
         if (meta.genres.isNotEmpty) ...[
-          _buildGenrePills(meta.genres),
+          _buildGenrePills([
+            for (final genre in meta.genres) localizedGenre(context, genre),
+          ]),
           const SizedBox(height: _S.lg),
         ],
 
@@ -765,13 +772,17 @@ class _WatchScreenState extends State<WatchScreen>
     if (ep != null && ep.overview != null && ep.overview!.isNotEmpty) {
       return ep.overview;
     }
-    return widget.detail.description;
+    final translated = _translation.value?.overview ?? '';
+    return translated.isNotEmpty ? translated : widget.detail.description;
   }
+
+  late final ValueListenable<TitleTranslation?> _translation =
+      TitleTranslations.of(widget.detail.type, widget.detail.id);
 
   Widget _buildLogoOrTitle(MovieDetail meta, bool isDesktop) {
     return TitleOrLogo(
       logoUrl: meta.logo,
-      name: meta.name,
+      name: _translation.value?.name ?? meta.name,
       maxLogoWidth: context.rem(isDesktop ? 23.75 : 16.25),
       maxLogoHeight: context.rem(isDesktop ? 7.5 : 5),
       fontSize: isDesktop ? AppType.displayMd : AppType.displaySm,
@@ -1902,36 +1913,7 @@ class _SourceCardState extends State<_SourceCard> {
       );
     }
 
-    // Audio Language / Dub badge
-    final audioBadge = s.getAudioBadge(mediaTitle: widget.detail.name);
-    if (audioBadge != null) {
-      Color audioBadgeColor;
-      if (audioBadge.contains('MULTI')) {
-        audioBadgeColor = const Color(0xFFB197FC);
-      } else if (audioBadge.contains('HINDI') ||
-          audioBadge.contains('TELUGU') ||
-          audioBadge.contains('TAMIL') ||
-          audioBadge.contains('MALAYALAM') ||
-          audioBadge.contains('KANNADA') ||
-          audioBadge.contains('PUNJABI')) {
-        audioBadgeColor = const Color(0xFFFF922B);
-      } else if (audioBadge.contains('GER')) {
-        audioBadgeColor = const Color(0xFFFFD43B);
-      } else if (audioBadge.contains('FRE')) {
-        audioBadgeColor = const Color(0xFF4DABF7);
-      } else if (audioBadge.contains('SPA')) {
-        audioBadgeColor = const Color(0xFFFAB005);
-      } else if (audioBadge.contains('RUS')) {
-        audioBadgeColor = const Color(0xFF22B8CF);
-      } else if (audioBadge.contains('JPN')) {
-        audioBadgeColor = const Color(0xFFFF8787);
-      } else if (audioBadge.contains('ITA')) {
-        audioBadgeColor = const Color(0xFF69DB7C);
-      } else {
-        audioBadgeColor = _C.textTertiary;
-      }
-      badges.add(_badge(audioBadge, audioBadgeColor));
-    }
+    final audio = s.statedAudio(mediaTitle: widget.detail.name);
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -2074,6 +2056,8 @@ class _SourceCardState extends State<_SourceCard> {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ],
+                          SizedBox(height: context.rem(AppRem.sm)),
+                          SourceAudioLine(languages: audio),
                           if (badges.isNotEmpty) ...[
                             SizedBox(height: context.rem(AppRem.sm)),
                             Wrap(spacing: context.rem(AppRem.xs), runSpacing: context.rem(AppRem.xs), children: badges),

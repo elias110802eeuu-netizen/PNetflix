@@ -210,7 +210,7 @@ class _TastePoster extends StatelessWidget {
     AppColors.dependOn(context);
     final color = AppThemeService.currentPalette.value.primaryColor;
     final radius = BorderRadius.circular(context.rem(AppRem.radiusMd));
-    final name = title.nameIn(Localizations.localeOf(context).languageCode);
+    final name = title.nameIn(Localizations.localeOf(context));
     return Semantics(
       label: '$name, ${title.year}',
       button: true,

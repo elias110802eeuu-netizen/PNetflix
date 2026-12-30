@@ -1,3 +1,4 @@
+import '../common/translated_title.dart';
 import '../common/clamped_text_scale.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
@@ -731,14 +732,18 @@ class ContinueWatchingCardState extends State<ContinueWatchingCard> with FocusCu
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          item.title,
+                        TranslatedTitle(
+                          type: item.type,
+                          id: item.id,
+                          builder: (context, translation) => Text(
+                          translation?.name ?? item.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: AppType.small,
                             fontWeight: FontWeight.w700,
                             color: AppColors.ink,
+                          ),
                           ),
                         ),
                         SizedBox(height: context.rem(0.1875)),

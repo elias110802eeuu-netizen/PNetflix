@@ -31,6 +31,10 @@ class PlayerTopBar extends StatelessWidget {
   /// platforms where the window cannot go fullscreen.
   final VoidCallback? onToggleFullscreen;
 
+  /// Locks the screen against stray touches. Null hides the button, where
+  /// there is no touch to guard against.
+  final VoidCallback? onLock;
+
   const PlayerTopBar({
     super.key,
     required this.title,
@@ -43,6 +47,7 @@ class PlayerTopBar extends StatelessWidget {
     this.onOpenQuality,
     this.onDownload,
     this.onToggleFullscreen,
+    this.onLock,
   });
 
   @override
@@ -158,6 +163,16 @@ class PlayerTopBar extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (onLock != null) ...[
+                PlayerIconButton(
+                  size: buttonSize,
+                  iconSize: context.rem(AppRem.icon),
+                  icon: const Icon(Icons.lock_open_rounded),
+                  tooltip: context.l10n.playerLock,
+                  onPressed: onLock,
+                ),
+                gap,
+              ],
               if (onToggleEpisodes != null) ...[
                 Tooltip(
                   message: context.l10n.detailsEpisodes,

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../../models/addon/addon.dart';
@@ -271,6 +272,16 @@ class MetadataService {
 
   // ── Meta (full details) ───────────────────────────────────────────────
 
+  /// Some names reach the catalog already escaped for a web page, and
+  /// "Judith O&apos;Dea" was shown as is. Works on the JSON text, so a quote
+  /// comes out escaped for it.
+  @visibleForTesting
+  static String withoutEntities(String json) => json
+      .replaceAll('&apos;', "'")
+      .replaceAll('&#39;', "'")
+      .replaceAll('&quot;', r'\"')
+      .replaceAll('&amp;', '&');
+
   /// Fetch detailed metadata (background, description, rating, genres, etc.)
   static Future<MovieDetail?> fetchMeta({
     required String baseUrl,
@@ -357,7 +368,7 @@ class MetadataService {
 
     if (response == null || response.statusCode != 200) return null;
     
-    final bodyStr = response.body.trim();
+    final bodyStr = withoutEntities(response.body.trim());
     if (bodyStr.isEmpty) return null;
 
     try {

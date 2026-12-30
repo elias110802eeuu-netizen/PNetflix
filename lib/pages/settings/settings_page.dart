@@ -9,6 +9,7 @@ import '../../services/debrid/debrid_service.dart';
 import 'appearance_settings_page.dart';
 import 'debrid_settings_page.dart';
 import 'addons_settings_page.dart';
+import 'language_settings_page.dart';
 import '../taste/taste_picker_page.dart';
 import '../../services/taste/taste_service.dart';
 import 'backup_settings_page.dart';
@@ -115,6 +116,12 @@ class _SettingsPageState extends State<SettingsPage> {
             : l10n.settingsBadgeDisabled,
         badgeColor: _useDebrid ? const Color(0xFF00E5FF) : AppColors.inkDisabled,
         onTap: () => _navigateTo(const DebridSettingsPage()),
+      ),
+      _SettingsCategoryTile(
+        icon: Icons.translate_rounded,
+        iconColor: const Color(0xFF3B82F6),
+        title: l10n.languageSettings,
+        onTap: () => _navigateTo(const LanguageSettingsPage()),
       ),
       _SettingsCategoryTile(
         icon: Icons.favorite_rounded,

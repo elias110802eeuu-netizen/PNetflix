@@ -259,8 +259,8 @@ void main() {
           url: 'https://example.com',
         );
         expect(source.hasAudioLanguage('spanish'), isTrue);
-        expect(source.hasAudioLanguage('spanish_castilian'), isFalse);
-        expect(source.hasAudioLanguage('spanish_latino'), isFalse);
+        expect(source.getAudioLanguages(), isNot(contains('spanish_castilian')));
+        expect(source.getAudioLanguages(), isNot(contains('spanish_latino')));
         expect(source.getAudioBadge(), '🇪🇸 SPA');
       });
 

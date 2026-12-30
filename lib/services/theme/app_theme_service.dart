@@ -43,6 +43,7 @@ abstract final class AppThemeService {
   static const List<Locale> supportedAppLocales = [
     Locale('en'),
     Locale('es'),
+    Locale('es', '419'),
     Locale('ar'),
     Locale('pt'),
   ];
@@ -198,7 +199,7 @@ abstract final class AppThemeService {
     final storedLocale = prefs.getString(_localeStorageKey);
     if (storedLocale != null) {
       for (final candidate in supportedAppLocales) {
-        if (candidate.languageCode == storedLocale) {
+        if (candidate.toLanguageTag() == storedLocale) {
           locale.value = candidate;
           break;
         }
@@ -221,6 +222,20 @@ abstract final class AppThemeService {
     await prefs.setBool(_nativeTitlesStorageKey, value);
   }
 
+  /// Which of [supported] a device set to [wanted] gets. Spanish has two: every
+  /// country but Spain reads the Latin American one.
+  static Locale resolveLocale(Locale? wanted, Iterable<Locale> supported) {
+    if (wanted == null) return supported.first;
+    if (wanted.languageCode == 'es') {
+      final country = wanted.countryCode ?? 'ES';
+      return country == 'ES' ? const Locale('es') : const Locale('es', '419');
+    }
+    return supported.firstWhere(
+      (l) => l.languageCode == wanted.languageCode,
+      orElse: () => supported.first,
+    );
+  }
+
   /// Pass null to go back to following the device's language.
   static Future<void> setLocale(Locale? newLocale) async {
     if (locale.value == newLocale) return;
@@ -229,7 +244,7 @@ abstract final class AppThemeService {
     if (newLocale == null) {
       await prefs.remove(_localeStorageKey);
     } else {
-      await prefs.setString(_localeStorageKey, newLocale.languageCode);
+      await prefs.setString(_localeStorageKey, newLocale.toLanguageTag());
     }
   }
 

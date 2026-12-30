@@ -28,6 +28,8 @@ import '../../services/browse/home_rows_settings.dart';
 import '../../services/taste/taste_service.dart';
 import '../../services/releases/release_service.dart';
 import '../../widgets/movie/release_badge.dart';
+import '../../services/titles/title_translations.dart';
+import '../../widgets/common/translated_title.dart';
 import '../../services/theme/app_colors.dart';
 
 /// One title, one row.
@@ -396,8 +398,22 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
     });
   }
 
-  Widget _buildHeroSlide(BuildContext context, Movie movie) {
+  Widget _buildHeroSlide(BuildContext context, Movie movie) => TranslatedTitle(
+        type: movie.type,
+        id: movie.id,
+        builder: (context, translation) =>
+            _buildTranslatedSlide(context, movie, translation),
+      );
+
+  Widget _buildTranslatedSlide(
+    BuildContext context,
+    Movie movie,
+    TitleTranslation? translation,
+  ) {
     final detail = _heroDetails[movie.id];
+    final translated = translation?.overview ?? '';
+    final overview =
+        translated.isNotEmpty ? translated : detail?.description ?? '';
     // Upstream's own Home hero (home_page.dart:1000) uses exactly this --
     // detail?.background ?? movie.poster -- the per-item enriched
     // MetadataService fetch's background, not the raw catalog list's own
@@ -503,7 +519,7 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
                 ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: context.rem(32.5)),
                   child: Text(
-                    movie.name,
+                    translation?.name ?? movie.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -514,13 +530,12 @@ class _TypeCatalogPageState extends State<TypeCatalogPage> {
                     ),
                   ),
                 ),
-                if (detail != null &&
-                    (detail.description ?? '').isNotEmpty) ...[
+                if (overview.isNotEmpty) ...[
                   SizedBox(height: context.rem(0.625)),
                   ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: context.rem(32.5)),
                     child: Text(
-                      detail.description!,
+                      overview,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

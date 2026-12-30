@@ -14,6 +14,7 @@ import '../../widgets/common/glass_back_button.dart';
 import '../../widgets/common/poster_skeleton.dart';
 import '../../widgets/common/setting_choice_chip.dart';
 import '../../widgets/movie/release_badge.dart';
+import '../../widgets/common/translated_title.dart';
 import '../details/details_page.dart';
 import '../settings/addons_settings_page.dart';
 
@@ -231,14 +232,18 @@ class _TitleList extends StatelessWidget {
                     ),
             ),
           ),
-          title: Text(
-            movie.name,
+          title: TranslatedTitle(
+            type: movie.type,
+            id: movie.id,
+            builder: (context, translation) => Text(
+            translation?.name ?? movie.name,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: AppColors.ink,
               fontSize: AppType.bodyLg,
               fontWeight: FontWeight.w700,
+            ),
             ),
           ),
           subtitle: Text(

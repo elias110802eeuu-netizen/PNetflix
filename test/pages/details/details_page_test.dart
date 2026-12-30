@@ -147,7 +147,7 @@ void main() {
     test('has no genre tags to land on before Play', () {
       expect(source, isNot(contains('GenreTagRow')));
       // The genres are still on the page, as the metadata line.
-      expect(source, contains("meta.genres.take(3).join(' · ')"));
+      expect(source, contains('in meta.genres.take(3)'));
     });
 
     test('Play asks for focus on a TV', () {

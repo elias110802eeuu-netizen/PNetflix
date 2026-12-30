@@ -21,6 +21,19 @@ class Video {
     this.streams = const [],
   });
 
+  /// The same episode with other words for its name and description, where
+  /// there are any.
+  Video withTexts({String? title, String? overview}) => Video(
+        id: id,
+        title: (title ?? '').isEmpty ? this.title : title!,
+        season: season,
+        episode: episode,
+        released: released,
+        thumbnail: thumbnail,
+        overview: (overview ?? '').isEmpty ? this.overview : overview,
+        streams: streams,
+      );
+
   factory Video.fromJson(Map<String, dynamic> json) {
     int? parseNum(dynamic val) {
       if (val == null) return null;

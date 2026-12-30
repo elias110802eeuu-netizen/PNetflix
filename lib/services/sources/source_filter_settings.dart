@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../models/stream/stream_model.dart';
 import '../../models/subtitle/subtitle_model.dart';
 import '../locale/system_language.dart';
 
@@ -19,8 +20,10 @@ import '../locale/system_language.dart';
 /// A key the detector has no pattern for would hide every source, since a
 /// language it cannot see is absent from all of them.
 const List<String> kAudioFilterKeys = [
-  'multi',
+  'spanish_latino',
+  'spanish_castilian',
   'english',
+  'multi',
   'hindi',
   'german',
   'french',
@@ -94,6 +97,8 @@ String audioFilterLabel(AppLocalizations l10n, String key) => switch (key) {
   'german' => l10n.sourceFilterGerman,
   'french' => l10n.sourceFilterFrench,
   'spanish' => l10n.sourceFilterSpanish,
+  'spanish_latino' => l10n.audioLatino,
+  'spanish_castilian' => l10n.audioCastilian,
   'russian' => l10n.sourceFilterRussian,
   'japanese' => l10n.sourceFilterJapanese,
   'italian' => l10n.sourceFilterItalian,
@@ -161,8 +166,13 @@ abstract final class SourceFilterSettings {
   static List<String> effectiveAudioRank() {
     final chosen = audioLanguages.value;
     if (chosen.isNotEmpty) return chosen;
-    final system = systemAudioKey;
-    return system == null ? const <String>[] : <String>[system];
+    // Spanish speakers hear one of two dubs, so theirs comes first, then one
+    // that does not say which, then the other.
+    return switch (SystemLanguage.metadataTag) {
+      'es-ES' => const ['spanish_castilian', 'spanish', 'spanish_latino'],
+      'es-MX' => const ['spanish_latino', 'spanish', 'spanish_castilian'],
+      _ => [if (systemAudioKey case final key?) key],
+    };
   }
 
   /// Loads the saved filters. A stored key this build no longer knows is
@@ -337,15 +347,33 @@ abstract final class SourceFilterSettings {
 /// Returns null when there is no ranking -- a device language the detector
 /// cannot see -- or when no track carries a ranked language, in which case
 /// the muxer's default is the honest answer.
-int? preferredAudioTrackIndex(List<String?> trackLanguages) {
+///
+/// [trackTitles], when given, are where a file tells its two Spanish dubs
+/// apart: both are often tagged plain `spa`.
+int? preferredAudioTrackIndex(
+  List<String?> trackLanguages, [
+  List<String?>? trackTitles,
+]) {
   final rank = SourceFilterSettings.effectiveAudioRank();
   if (rank.isEmpty) return null;
+  final keys = [
+    for (final (i, language) in trackLanguages.indexed)
+      switch (preferredAudioKeyForTrackLanguage(language)) {
+        'spanish' => StreamSource.spanishDubIn(
+              '$language ${trackTitles?[i] ?? ''}',
+            ) ??
+            'spanish',
+        final key => key,
+      },
+  ];
   for (final wanted in rank) {
-    for (var i = 0; i < trackLanguages.length; i++) {
-      if (preferredAudioKeyForTrackLanguage(trackLanguages[i]) == wanted) {
-        return i;
-      }
-    }
+    final i = keys.indexOf(wanted);
+    if (i >= 0) return i;
+  }
+  // Any Spanish is closer to what was asked than another language.
+  if (rank.any((key) => key.startsWith('spanish'))) {
+    final i = keys.indexWhere((key) => key?.startsWith('spanish') ?? false);
+    if (i >= 0) return i;
   }
   return null;
 }

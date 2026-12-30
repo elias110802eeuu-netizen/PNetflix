@@ -12,6 +12,7 @@ import '../../services/theme/app_theme_service.dart';
 import '../../utils/navigation/route_transitions.dart';
 import '../common/interactive_card_shell.dart';
 import '../common/poster_skeleton.dart';
+import '../common/translated_title.dart';
 import '../../services/theme/app_colors.dart';
 import '../../services/tv_type.dart';
 
@@ -171,8 +172,11 @@ class MovieCard extends StatelessWidget {
 
             // ── Title ───────────────────────────────────────────────
             SizedBox(height: context.rem(AppRem.posterInset)),
-            Text(
-              movie.name,
+            TranslatedTitle(
+              type: movie.type,
+              id: movie.id,
+              builder: (context, translation) => Text(
+              translation?.name ?? movie.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -180,6 +184,7 @@ class MovieCard extends StatelessWidget {
                 height: 1.15, // ratio: a line height, not a size
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.25, // px: tracking, not a layout size
+              ),
               ),
             ),
 

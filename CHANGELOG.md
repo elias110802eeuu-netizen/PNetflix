@@ -18,6 +18,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   films and series, or skip. Settings → My tastes changes the answer.
 - **A starter addon of public-domain films**, so there is something to play from
   the first launch. Remove it and it stays removed.
+- **Swipes in the player**: up and down on the right for volume, to 250%, and on
+  the left for brightness, to 200%. Both hold for a moment at 100%.
+- **A padlock in the player** that shuts out stray touches until it is held.
+- **Languages**: English, Spanish of Spain and Latin American Spanish, for the
+  app and for the titles and descriptions of what it lists.
+- **Every source says its audio in full words**, Latin American and Castilian
+  Spanish apart, or that it does not say. Yours is listed and played first.
 - **A Streaming section** with Netflix, Prime Video, Disney+, HBO Max, Apple TV+
   and Paramount+, each opening only its own films, series and documentaries.
 - **Films and Series lead with real releases**, by the day they came out, and

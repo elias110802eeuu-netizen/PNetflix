@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../services/titles/title_translations.dart';
 import '../../services/locale/system_language.dart';
 import '../../services/tv_mode_service.dart';
 import '../../services/theme/app_colors.dart';
@@ -272,6 +274,7 @@ class _DetailsPageState extends State<DetailsPage>
 
   @override
   void dispose() {
+    _translation?.removeListener(_onTranslated);
     _animController.dispose();
     for (final c in _episodeControllers.values) {
       c.dispose();
@@ -473,6 +476,7 @@ class _DetailsPageState extends State<DetailsPage>
           }
         }
       });
+      _followTranslation();
       _animController.forward();
 
       if (widget.autoPlay && meta != null) {
@@ -1173,7 +1177,7 @@ class _DetailsPageState extends State<DetailsPage>
   Widget _buildLogoOrTitle(MovieDetail meta, {required bool isDesktop}) {
     return TitleOrLogo(
       logoUrl: meta.logo,
-      name: meta.name,
+      name: _translation?.value?.name ?? meta.name,
       maxLogoWidth: context.rem(
         isDesktop ? DetailsDim.logoWidthDesktop : DetailsDim.logoWidthMobile,
       ),
@@ -1261,7 +1265,10 @@ class _DetailsPageState extends State<DetailsPage>
     if (meta.genres.isNotEmpty) {
       items.add(
         Text(
-          meta.genres.take(3).join(' · '),
+          [
+            for (final genre in meta.genres.take(3))
+              localizedGenre(context, genre),
+          ].join(' · '),
           style: const TextStyle(color: Colors.white70, fontSize: AppType.body),
         ),
       );
@@ -1423,10 +1430,36 @@ class _DetailsPageState extends State<DetailsPage>
     return LibraryActionsRow(itemBuilder: _buildMyListItem, expanded: true);
   }
 
+  /// The title in the viewer's language, once it is known.
+  ValueListenable<TitleTranslation?>? _translation;
+
+  void _onTranslated() {
+    if (mounted) setState(() {});
+  }
+
+  void _followTranslation() {
+    final detail = _detail;
+    if (detail == null) return;
+    _translation?.removeListener(_onTranslated);
+    _translation = TitleTranslations.of(detail.type, detail.id)
+      ..addListener(_onTranslated);
+    TitleTranslations.episodes(detail).then((videos) {
+      if (videos == null || !mounted || _detail != detail) return;
+      detail.videos.setAll(0, videos);
+      if (_selectedSeason != null) {
+        _updateEpisodesForSeason();
+      } else {
+        setState(() => _currentSeasonEpisodes = List.of(videos));
+      }
+    });
+  }
+
   /// What the synopsis block shows: TMDB's copy in the viewer's language
   /// when it arrived, else the addon's own text. Empty when neither has
   /// anything, which is when the block hides itself.
   String _synopsisText(MovieDetail meta) {
+    final translated = _translation?.value?.overview ?? '';
+    if (translated.isNotEmpty) return translated;
     final tmdb = _tmdbOverview;
     if (tmdb != null && tmdb.isNotEmpty) return tmdb;
     return meta.description ?? '';

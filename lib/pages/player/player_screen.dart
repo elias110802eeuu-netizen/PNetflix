@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import '../../services/titles/title_translations.dart';
 import '../../services/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
@@ -51,6 +52,10 @@ import '../../widgets/player/subtitle_overlay.dart';
 import '../../widgets/player/player_skip_button.dart';
 import '../../widgets/player/player_episodes_panel.dart';
 import '../../widgets/player/player_sources_panel.dart';
+import '../../services/player/player_brightness.dart';
+import '../../services/player/swipe_level.dart';
+import '../../widgets/player/player_level_hud.dart';
+import '../../widgets/player/player_lock.dart';
 import '../../widgets/player/player_volume_control.dart';
 import '../../widgets/player/sub_sync_bar.dart';
 import '../../widgets/player/text_sync_overlay.dart';
@@ -58,7 +63,6 @@ import '../../widgets/player/player_cast_sheet.dart';
 import '../../widgets/player/player_loading_title.dart';
 import '../../widgets/player/player_stats_menu.dart';
 import '../../services/cast/cast_service.dart';
-import '../../services/tv_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n.dart';
 import '../../utils/download/download_launcher.dart';
@@ -264,7 +268,17 @@ class _PlayerScreenState extends State<PlayerScreen>
   final Map<String, List<StreamSource>> _cachedSourcesByEpisode = {};
 
   // ── Gesture state (volume / brightness swipes) ──
+  final PlayerBrightness _brightness = PlayerBrightness();
+  bool _showBrightnessHud = false;
+  Timer? _brightnessHudTimer;
 
+  /// The drag in progress, or null when it is not one to follow.
+  SwipeLevel? _swipe;
+  bool _swipesVolume = false;
+  double _swipeStartY = 0;
+
+  /// Whether touches are shut out, by the padlock.
+  bool _isLocked = false;
 
   // ── Auto-next episode state ──
   bool _autoNextShown = false;
@@ -292,6 +306,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     // clicks. Observing the lifecycle re-arms them on resume.
     WidgetsBinding.instance.addObserver(this);
     HardwareKeyboard.instance.addHandler(_keepControlsUpOnKey);
+    _brightness.start();
     _healthTimer = Timer.periodic(const Duration(seconds: 1), (_) => _tickHealth());
     _wasFullscreenBeforeEntering = WindowService.instance.isFullscreen;
     // The sleep timer pauses playback when its countdown ends. The service
@@ -404,6 +419,9 @@ class _PlayerScreenState extends State<PlayerScreen>
     // after the screen locked" was.
     if (state == AppLifecycleState.resumed && mounted) {
       _focusNode.requestFocus();
+      _brightness.resume();
+    } else if (state == AppLifecycleState.inactive) {
+      _brightness.release();
     }
   }
 
@@ -1066,7 +1084,12 @@ class _PlayerScreenState extends State<PlayerScreen>
       final codecLabel = t.codec?.trim().isNotEmpty == true
           ? t.codec!.trim().toUpperCase()
           : null;
-      final title = cleaned.isNotEmpty
+      // Two Spanish dubs under one "Spanish" is the choice that matters most
+      // to who speaks it, so the dub is the name whenever the file tells.
+      final dub = StreamSource.spanishDubIn('${t.language} $containerTitle');
+      final title = dub != null
+          ? audioFilterLabel(context.l10n, dub)
+          : cleaned.isNotEmpty
           ? cleaned
           : (containerTitle ??
                 sourceAudioHint ??
@@ -1183,6 +1206,7 @@ class _PlayerScreenState extends State<PlayerScreen>
       _audioPreferenceApplied = true;
       final preferredIdx = preferredAudioTrackIndex(
         audioTracks.map((t) => t.language).toList(growable: false),
+        keptAudio.map((t) => t.title).toList(growable: false),
       );
       if (preferredIdx != null) {
         activeIdx = audioTracks[preferredIdx].index;
@@ -1429,6 +1453,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// (see the [PopScope] in `build`), which only goes through when
   /// [_backAction] says [BackAction.exit].
   void _applyBackAction(BackAction action) {
+    if (_isLocked) return;
     switch (action) {
       case BackAction.closeOverlay:
         setState(() {
@@ -1510,8 +1535,45 @@ class _PlayerScreenState extends State<PlayerScreen>
     }
   }
 
-  // ── Gesture handlers: vertical swipe left = volume, right = brightness ──
+  // ── Gesture handlers: vertical swipe left = brightness, right = volume ──
 
+  void _startSwipe(DragStartDetails details) {
+    _swipe = null;
+    if (_isLocked) return;
+    if (_activeMenu != null || _showTextSyncOverlay || _showSourcesPanel) return;
+    final size = MediaQuery.sizeOf(context);
+    final at = details.globalPosition;
+    // The system's own gestures start at the top and bottom edges.
+    final edge = size.height * 0.1;
+    if (at.dy < edge || at.dy > size.height - edge) return;
+    _swipesVolume = at.dx > size.width / 2;
+    _swipeStartY = at.dy;
+    _swipe = _swipesVolume
+        ? SwipeLevel(
+            start: _isMuted ? 0 : _volume,
+            max: PlayerVolumeControl.maxVolume,
+          )
+        : SwipeLevel(start: _brightness.level.value, max: PlayerBrightness.max);
+  }
+
+  void _updateSwipe(DragUpdateDetails details) {
+    final swipe = _swipe;
+    if (swipe == null) return;
+    final level = swipe.after(
+      _swipeStartY - details.globalPosition.dy,
+      MediaQuery.sizeOf(context).height,
+    );
+    if (_swipesVolume) {
+      _applyVolume(level, showHud: true);
+      return;
+    }
+    _brightness.set(level);
+    _brightnessHudTimer?.cancel();
+    _brightnessHudTimer = Timer(const Duration(milliseconds: 1300), () {
+      if (mounted) setState(() => _showBrightnessHud = false);
+    });
+    if (!_showBrightnessHud) setState(() => _showBrightnessHud = true);
+  }
 
   /// The language of the audio track currently playing, which is what the
   /// CC button matches a subtitle against: subtitles are there to put in
@@ -2027,6 +2089,14 @@ class _PlayerScreenState extends State<PlayerScreen>
       return;
     }
 
+    // The picture plays on without sound. Its "could not open" reads like a
+    // dead stream further down, and it sent a working film to the error page.
+    if (lower.contains('audio device')) {
+      debugPrint('[PlayerScreen] No sound: $errorMsg');
+      _showAudioHudToast(context.l10n.playerNoSound);
+      return;
+    }
+
     // 2. Ignore non-fatal MPV/FFmpeg network and demuxer warnings (e.g. "tcp: ffurl_read returned 0xffffff99")
     if (PlayerSettings.isNonFatalError(err)) {
       debugPrint('[PlayerScreen] Ignored non-fatal player warning: $errorMsg');
@@ -2517,6 +2587,8 @@ class _PlayerScreenState extends State<PlayerScreen>
     _seeks.dispose();
     _progressSaveTimer?.cancel();
     _volumeHudTimer?.cancel();
+    _brightnessHudTimer?.cancel();
+    _brightness.dispose();
     _audioHudTimer?.cancel();
     _exitArmTimer?.cancel();
     _savePlaybackProgress();
@@ -2557,7 +2629,8 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   DateTime? _lastScreenTapTime;
 
-  void _handleScreenTap(TapDownDetails details) {
+  void _handleScreenTap(TapUpDetails details) {
+    if (_isLocked) return;
     if (_showTextSyncOverlay || _activeMenu != null) return;
     final now = DateTime.now();
     if (_lastScreenTapTime != null &&
@@ -2600,7 +2673,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     return PopScope(
       // Back peels one layer at a time (see [decideBackPress]): the route only
       // pops once there is nothing left to close.
-      canPop: _backAction == BackAction.exit,
+      canPop: !_isLocked && _backAction == BackAction.exit,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
           _applyBackAction(_backAction);
@@ -2803,14 +2876,11 @@ class _PlayerScreenState extends State<PlayerScreen>
               onHover: (_) => _handlePointerActivity(),
               child: GestureDetector(
                 behavior: HitTestBehavior.translucent,
-                onTapDown: _handleScreenTap,
-                // No swipe-to-adjust. It was desktop-only by the end --
-                // mobile had already lost it, because hardware volume keys
-                // and the OS brightness control do the same job reliably
-                // and an accidental swipe changed either one mid-watch. On
-                // desktop the same argument holds: there is a volume slider
-                // in the bar, and the screen's brightness is the display's
-                // business, not a video player's.
+                // On release: a finger going down may be starting a swipe, and
+                // that must not flash the controls.
+                onTapUp: _handleScreenTap,
+                onVerticalDragStart: _startSwipe,
+                onVerticalDragUpdate: _updateSwipe,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -2855,6 +2925,9 @@ class _PlayerScreenState extends State<PlayerScreen>
                       final video = mk.Video(
                         controller: _videoController,
                         fit: _videoFit,
+                        // Clear, over the black below: the bars are not part
+                        // of the picture, and brightness must not gray them.
+                        fill: Colors.transparent,
                         controls: mk.NoVideoControls,
                         subtitleViewConfiguration:
                             const mk.SubtitleViewConfiguration(visible: false),
@@ -2875,7 +2948,19 @@ class _PlayerScreenState extends State<PlayerScreen>
                       return Stack(
                         fit: StackFit.expand,
                         children: [
-                          picture,
+                          const ColoredBox(color: Colors.black),
+                          // The picture alone: lifted subtitles would glare.
+                          ValueListenableBuilder(
+                            valueListenable: _brightness.level,
+                            child: picture,
+                            builder: (context, level, child) {
+                              final filter = _brightness.filterFor(level);
+                              return ColorFiltered(
+                                colorFilter: filter ?? _asIs,
+                                child: child,
+                              );
+                            },
+                          ),
                           SubtitleOverlay(
                             lines: _player.stream.subtitle,
                             initialLines: _player.state.subtitle,
@@ -2922,7 +3007,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// the release's filename.
   Widget _buildLoadingContent() {
     final episode = _currentEpisode;
-    final name = widget.detail?.name ?? widget.title;
+    final name = _shownName ?? widget.title;
     // Scaled down rather than clipped when the title block, the logo and the
     // status line do not all fit a short screen.
     return FittedBox(
@@ -3033,7 +3118,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     }
     PlayerCastSheet.show(
       context,
-      title: widget.detail?.name ?? _currentTitle,
+      title: _shownName ?? _currentTitle,
       streamUrl: url,
       posterUrl: widget.detail?.poster,
       startPosition: CastService.startPositionFor(
@@ -3142,7 +3227,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                   _startHideControlsTimer();
                 },
                 child: PlayerTopBar(
-                  title: widget.detail?.name ?? _currentTitle,
+                  title: _shownName ?? _currentTitle,
                   subtitle: episodeSubtitle,
                   quality: _currentSource.name,
                   // Shown whenever the platform has a Cast SDK at all --
@@ -3155,6 +3240,16 @@ class _PlayerScreenState extends State<PlayerScreen>
                   onCast: (_isLoading || !CastService.isSupported)
                       ? null
                       : _handleCast,
+                  onLock: (_isLoading ||
+                          WindowService.instance.isDesktop ||
+                          TvModeService.isTv.value)
+                      ? null
+                      : () => setState(() {
+                            _isLocked = true;
+                            _showControls = false;
+                            _showEpisodesPanel = false;
+                            _showSourcesPanel = false;
+                          }),
                   onDownload: (_isLoading || !_canDownload) ? null : _handleDownload,
                   // The quality badge doubles as the Sources shortcut --
                   // the gear's Quality row, without the gear.
@@ -3583,9 +3678,11 @@ class _PlayerScreenState extends State<PlayerScreen>
             ),
           ),
 
-        // Center Heads-Up Volume Display (HUD)
         if (_showVolumeHud)
           Positioned.fill(child: IgnorePointer(child: _buildVolumeHud())),
+
+        if (_showBrightnessHud && !_showVolumeHud)
+          Positioned.fill(child: IgnorePointer(child: _buildBrightnessHud())),
 
         // Center Heads-Up Audio Display (HUD)
         if (_showAudioHud)
@@ -3594,143 +3691,37 @@ class _PlayerScreenState extends State<PlayerScreen>
     );
   }
 
+  /// Changes nothing. The filter stays in the tree at every level, because
+  /// adding and removing it would rebuild the video underneath.
+  static const _asIs = ColorFilter.mode(Colors.transparent, BlendMode.dst);
+
   Widget _buildVolumeHud() {
-    final effectiveVol = _isMuted ? 0.0 : _volume;
-    final isBoosting = !_isMuted && _volume > 1.001;
-    final pct = (effectiveVol * 100).round();
-    final boostColor = _volume > 1.75
-        ? const Color(0xFFFF3D00)
-        : (_volume > 1.0 ? const Color(0xFFFF8A00) : Colors.white);
-
-    IconData volIcon;
-    if (_isMuted || _volume == 0) {
-      volIcon = Icons.volume_off_rounded;
-    } else if (_volume > 1.0) {
-      volIcon = Icons.volume_up_rounded;
-    } else if (_volume < 0.5) {
-      volIcon = Icons.volume_down_rounded;
-    } else {
-      volIcon = Icons.volume_up_rounded;
-    }
-
-    return Center(
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: context.rem(AppRem.lg), vertical: context.rem(AppRem.md)),
-        decoration: BoxDecoration(
-          color: const Color(0xFF0F1117).withValues(alpha: 0.88),
-          borderRadius: BorderRadius.circular(context.rem(1.25)),
-          border: Border.all(
-            color: isBoosting
-                ? boostColor.withValues(alpha: 0.45)
-                : Colors.white.withValues(alpha: 0.15),
-            width: 1.2, // px: a hairline, not a layout size
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: isBoosting
-                  ? boostColor.withValues(alpha: 0.28)
-                  : Colors.black54,
-              blurRadius: context.rem(1.875),
-              spreadRadius: context.rem(AppRem.xxs),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  volIcon,
-                  color: isBoosting ? boostColor : Colors.white,
-                  size: context.rem(1.75),
-                ),
-                SizedBox(width: context.rem(AppRem.ms)),
-                Text(
-                  _isMuted ? context.l10n.playerMuted : '$pct%',
-                  style: TextStyle(
-                    color: isBoosting ? boostColor : Colors.white,
-                    fontSize: AppType.titleMd,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-                if (isBoosting) ...[
-                  SizedBox(width: context.rem(AppRem.sm)),
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: context.rem(AppRem.sm),
-                      vertical: context.rem(0.1875),
-                    ),
-                    decoration: BoxDecoration(
-                      color: boostColor.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(context.rem(AppRem.radiusSm)),
-                      border: Border.all(
-                        color: boostColor.withValues(alpha: 0.4),
-                        width: 0.8, // px: a hairline, not a layout size
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.bolt_rounded, size: context.rem(0.8125), color: boostColor),
-                        SizedBox(width: context.rem(AppRem.xxs)),
-                        Text(
-                          _volume > 1.75 ? 'MAX BOOST' : 'BOOST',
-                          style: TextStyle(
-                            color: boostColor,
-                            fontSize: TvType.scale(AppType.microPlus),
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            SizedBox(height: context.rem(AppRem.ms)),
-            SizedBox(
-              width: context.rem(8.75),
-              height: context.rem(AppRem.snug),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(context.rem(0.1875)),
-                child: Stack(
-                  children: [
-                    Container(color: Colors.white.withValues(alpha: 0.15)),
-                    FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor:
-                          (effectiveVol / PlayerVolumeControl.maxVolume).clamp(
-                            0.0,
-                            1.0,
-                          ),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: isBoosting
-                              ? LinearGradient(
-                                  colors: [
-                                    Colors.white,
-                                    const Color(0xFFFF8A00),
-                                    if (_volume > 1.75) const Color(0xFFFF3D00),
-                                  ],
-                                )
-                              : null,
-                          color: isBoosting ? null : Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    final volume = _isMuted ? 0.0 : _volume;
+    return PlayerLevelHud(
+      icon: volume == 0
+          ? Icons.volume_off_rounded
+          : volume < 0.5
+              ? Icons.volume_down_rounded
+              : Icons.volume_up_rounded,
+      level: volume,
+      max: PlayerVolumeControl.maxVolume,
+      label: volume == 0
+          ? context.l10n.playerMuted
+          : '${(volume * 100).round()}%',
     );
   }
+
+  Widget _buildBrightnessHud() => ValueListenableBuilder(
+        valueListenable: _brightness.level,
+        builder: (context, level, _) => PlayerLevelHud(
+          icon: level < 0.5
+              ? Icons.brightness_low_rounded
+              : Icons.brightness_high_rounded,
+          level: level,
+          max: PlayerBrightness.max,
+          label: '${(level * 100).round()}%',
+        ),
+      );
 
   void _showAudioHudToast(String text) {
     _audioHudTimer?.cancel();
@@ -3786,12 +3777,30 @@ class _PlayerScreenState extends State<PlayerScreen>
     );
   }
 
+  /// The title as the viewer reads it. Everything that looks a title up keeps
+  /// using the detail's own name.
+  String? get _shownName {
+    final detail = widget.detail;
+    if (detail == null) return null;
+    return TitleTranslations.of(detail.type, detail.id).value?.name ??
+        detail.name;
+  }
+
   Widget _buildPlayerBody() {
     return Stack(
       fit: StackFit.expand,
       children: [
         RepaintBoundary(child: _buildBackgroundStack()),
         RepaintBoundary(child: _buildControlsOverlay()),
+        // Not over an error: its buttons are the only way on.
+        if (_isLocked && _fatalError == null)
+          PlayerLock(
+            onUnlock: () => setState(() {
+              _isLocked = false;
+              _showControls = true;
+              _startHideControlsTimer();
+            }),
+          ),
       ],
     );
   }

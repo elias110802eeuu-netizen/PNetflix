@@ -12,5 +12,24 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+
+    // The player's brightness gesture. See lib/services/player/player_brightness.dart.
+    let channel = FlutterMethodChannel(
+      name: "com.pnetflix.app/brightness",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "get":
+        result(Double(UIScreen.main.brightness))
+      case "set":
+        if let value = call.arguments as? Double {
+          UIScreen.main.brightness = CGFloat(value)
+        }
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
   }
 }

@@ -651,7 +651,8 @@ abstract final class PlayerSettings {
 
       // 1. Audio Filter & Volume
       await platform.setProperty('af', 'scaletempo2=max-speed=8');
-      await platform.setProperty('volume-max', '200');
+      // The same ceiling as the player's own volume control.
+      await platform.setProperty('volume-max', '250');
 
       // 2. Hardware Decoder selection
       final effectiveHwdec = getEffectiveHwdecString();

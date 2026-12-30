@@ -438,13 +438,6 @@ class _TextScaleSelector extends StatelessWidget {
 class _LanguageSelector extends StatelessWidget {
   const _LanguageSelector();
 
-  static const _nativeNames = <String, String>{
-    'en': 'English',
-    'es': 'Español',
-    'ar': 'العربية',
-    'pt': 'Português',
-  };
-
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<AppThemePalette>(
@@ -489,32 +482,6 @@ class _LanguageSelector extends StatelessWidget {
                       ),
                     ],
                   ),
-                  SizedBox(height: context.rem(0.875)),
-                  Wrap(
-                    spacing: context.rem(AppRem.sm),
-                    runSpacing: context.rem(AppRem.sm),
-                    children: [
-                      _LanguageChip(
-                        label: l10n.appearanceLanguageSystem,
-                        selected: activeLocale == null,
-                        color: palette.primaryColor,
-                        onTap: () => AppThemeService.setLocale(null),
-                      ),
-                      for (final locale in AppThemeService.supportedAppLocales)
-                        _LanguageChip(
-                          label: _nativeNames[locale.languageCode] ?? locale.languageCode,
-                          selected: activeLocale == locale,
-                          color: palette.primaryColor,
-                          onTap: () => AppThemeService.setLocale(locale),
-                        ),
-                    ],
-                  ),
-                  // In this card rather than its own: it is a question about
-                  // language, and the answer to the *other* language question
-                  // does not decide it. Someone reading the app in Spanish may
-                  // still want a show's English title, because that is the one
-                  // they will recognize and the one they would search for.
-                  Divider(height: context.rem(1.625)),
                   ValueListenableBuilder<bool>(
                     valueListenable: AppThemeService.preferNativeTitles,
                     builder: (context, native, _) => SwitchListTile.adaptive(
@@ -546,56 +513,6 @@ class _LanguageSelector extends StatelessWidget {
           },
         );
       },
-    );
-  }
-}
-
-class _LanguageChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _LanguageChip({
-    required this.label,
-    required this.selected,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final onSurface = Theme.of(context).colorScheme.onSurface;
-
-    return Material(
-      color: Colors.transparent,
-      child: FocusFill(
-        radius: context.rem(AppRem.radiusPill),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            padding: EdgeInsets.symmetric(horizontal: context.rem(0.875), vertical: context.rem(0.5625)),
-            decoration: BoxDecoration(
-              color: selected ? color.withValues(alpha: 0.18) : onSurface.withValues(alpha: 0.04),
-              borderRadius: BorderRadius.circular(context.rem(AppRem.radiusPill)),
-              border: Border.all(
-                color: selected ? color.withValues(alpha: 0.7) : onSurface.withValues(alpha: 0.10),
-                width: 1.2, // px: a hairline, not a layout size
-              ),
-            ),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: AppType.small,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? onSurface : onSurface.withValues(alpha: 0.6),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

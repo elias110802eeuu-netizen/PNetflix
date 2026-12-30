@@ -161,6 +161,15 @@ class StreamSource {
     caseSensitive: false,
   );
 
+  /// Which Spanish dub [text] names, as an audio key, or null when it does not
+  /// tell. For an audio track's own tag and title.
+  static String? spanishDubIn(String text) {
+    final isLatino = _latinoRegex.hasMatch(text);
+    final isCastilian = _castilianRegex.hasMatch(text);
+    if (isLatino == isCastilian) return null;
+    return isLatino ? 'spanish_latino' : 'spanish_castilian';
+  }
+
   static final RegExp _spanishRegex = RegExp(
     r'\b(spanish|espanol|español|cancun|latino|latina|latam|castellano|castellana|castilian|spa|esp|es[-_](?:es|la|419|mx|ar|co|cl))\b(?![- ]?(?:sub|subbed|subs|subtitles))|(?<=[^a-z0-9]|^)lat(?=[^a-z0-9]|$)(?![- ]?(?:sub|subbed|subs|subtitles))|\[cast\]|\(cast\)',
     caseSensitive: false,
@@ -289,6 +298,28 @@ class StreamSource {
     return tags;
   }
 
+  /// The languages the source says it carries, for showing. Empty when it says
+  /// nothing, where [getAudioLanguages] would guess English. A Spanish that is
+  /// known to be from Spain or from Latin America is only named as such.
+  List<String> statedAudio({String? mediaTitle}) {
+    final tags = getAudioLanguages(mediaTitle: mediaTitle);
+    if (tags.contains('spanish_latino') || tags.contains('spanish_castilian')) {
+      tags.remove('spanish');
+    }
+    if (tags.length == 1 &&
+        tags.contains('english') &&
+        !_englishRegex.hasMatch(_textWithoutMediaTitle(mediaTitle: mediaTitle))) {
+      return const [];
+    }
+    const order = ['spanish_latino', 'spanish_castilian', 'spanish', 'english'];
+    int place(String tag) {
+      final i = order.indexOf(tag);
+      return i < 0 ? order.length : i;
+    }
+
+    return tags.toList()..sort((a, b) => place(a).compareTo(place(b)));
+  }
+
   /// Whether this stream source matches the selected audio filter key.
   ///
   /// A source tagged `multi` matches *every* concrete language, not only the
@@ -303,6 +334,15 @@ class StreamSource {
     if (filterKey == 'all') return true;
     final langs = getAudioLanguages(mediaTitle: mediaTitle);
     if (langs.contains(filterKey)) return true;
+    // "Spanish" and no more could be either one; it is only left out when the
+    // source says it is the other.
+    if (filterKey == 'spanish_latino' || filterKey == 'spanish_castilian') {
+      if (langs.contains('spanish') &&
+          !langs.contains('spanish_latino') &&
+          !langs.contains('spanish_castilian')) {
+        return true;
+      }
+    }
     return filterKey != 'multi' && langs.contains('multi');
   }
 

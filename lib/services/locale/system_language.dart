@@ -36,4 +36,19 @@ abstract final class SystemLanguage {
   /// device's.
   static String get code =>
       AppThemeService.locale.value?.languageCode.toLowerCase() ?? deviceCode;
+
+  /// [code] with the country TMDB files its texts under. Spain and Latin
+  /// America give the same film different titles, so the language alone is not
+  /// enough; Mexico is where TMDB keeps the Latin American ones.
+  static String get metadataTag {
+    final chosen = AppThemeService.locale.value ??
+        debugDeviceLocale ??
+        PlatformDispatcher.instance.locale;
+    return switch (chosen.languageCode) {
+      'es' => (chosen.countryCode ?? 'ES') == 'ES' ? 'es-ES' : 'es-MX',
+      'en' => 'en-US',
+      'pt' => chosen.countryCode == 'BR' ? 'pt-BR' : 'pt-PT',
+      final other => other,
+    };
+  }
 }

@@ -146,7 +146,11 @@ class _HubPageState extends State<HubPage> {
               // may precede it.
               child: ValueListenableBuilder<bool>(
                 valueListenable: TvModeService.isTv,
-                builder: (context, isTv, _) => TvFocusBridge(
+                // Sideways, a phone's camera sits over one of the edges.
+                builder: (context, isTv, _) => SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: TvFocusBridge(
                   child: AdaptiveNavShell(
                     tvLayout: isTv,
                     onSettingsTap: _openSettings,
@@ -168,6 +172,7 @@ class _HubPageState extends State<HubPage> {
                               )
                             : const MediaHub(),
                     ),
+                  ),
                   ),
                 ),
               ),

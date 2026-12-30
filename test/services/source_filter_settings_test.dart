@@ -122,13 +122,56 @@ void main() {
       // The invariant that keeps the merged list honest: a key with no
       // pattern would filter the list down to nothing.
       for (final key in kAudioFilterKeys) {
-        final s = _source('Movie $key 1080p');
+        // The two dubs go by their own words, not by the key.
+        final word = const {
+          'spanish_latino': 'Latino',
+          'spanish_castilian': 'Castellano',
+        }[key];
+        final s = _source('Movie ${word ?? key} 1080p');
         expect(
           s.hasAudioLanguage(key),
           isTrue,
           reason: '$key is offered but not detectable',
         );
       }
+    });
+  });
+
+  group('the two Spanish dubs', () {
+    StreamSource source(String title) =>
+        StreamSource(title: title, addonName: 'x', url: 'https://x');
+
+    test('are named apart, and silence is not taken for English', () {
+      expect(source('Film 1080p Latino English').statedAudio(),
+          ['spanish_latino', 'english']);
+      expect(source('Film 1080p Castellano').statedAudio(),
+          ['spanish_castilian']);
+      expect(source('Film 1080p').statedAudio(), isEmpty);
+      expect(source('Film 1080p English').statedAudio(), ['english']);
+    });
+
+    test('an unspecified Spanish passes for either, the other dub does not',
+        () {
+      expect(source('Film Spanish').hasAudioLanguage('spanish_latino'), isTrue);
+      expect(
+          source('Film Castellano').hasAudioLanguage('spanish_latino'), isFalse);
+    });
+
+    test('the track of the viewer comes first, told apart by its title', () {
+      SourceFilterSettings.audioLanguages.value = ['spanish_latino'];
+      addTearDown(() => SourceFilterSettings.audioLanguages.value = []);
+      expect(
+        preferredAudioTrackIndex(
+          ['eng', 'spa', 'spa'],
+          ['English', 'Castellano', 'Español Latino'],
+        ),
+        2,
+      );
+      expect(
+        preferredAudioTrackIndex(['eng', 'spa'], ['English', 'Castellano']),
+        1,
+        reason: 'the other Spanish is closer than English',
+      );
     });
   });
 
@@ -159,7 +202,8 @@ void main() {
     test('the device language is a preference, never a filter', () {
       SystemLanguage.debugDeviceLocale = const Locale('es');
       expect(SourceFilterSettings.audioLanguages.value, isEmpty);
-      expect(SourceFilterSettings.effectiveAudioRank(), ['spanish']);
+      expect(SourceFilterSettings.effectiveAudioRank(),
+          ['spanish_castilian', 'spanish', 'spanish_latino']);
 
       SourceFilterSettings.audioLanguages.value = const ['german', 'english'];
       expect(SourceFilterSettings.effectiveAudioRank(), ['german', 'english']);

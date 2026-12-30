@@ -17,6 +17,7 @@ import 'package:window_manager/window_manager.dart';
 
 import './pages/taste/taste_gate.dart';
 import './services/taste/taste_service.dart';
+import './services/titles/title_translations.dart';
 import './services/releases/release_alerts.dart';
 import './services/addon/addon_manager.dart';
 import './services/cast/cast_service.dart';
@@ -106,7 +107,7 @@ void main() async {
   await PlayerSettings.initialize();
   await Future.wait([
     AddonManager.instance.initialize(),
-    AppThemeService.initialize(),
+    AppThemeService.initialize().then((_) => TitleTranslations.initialize()),
     CastService.initialize(),
     CloudBackupSettings.initialize(),
     DropboxBackupService.initialize(),
@@ -253,6 +254,7 @@ class _PlayTorrioAppState extends State<PlayTorrioApp>
                       // first in the list) otherwise -- MaterialApp's
                       // ordinary locale resolution.
                       locale: locale,
+                      localeResolutionCallback: AppThemeService.resolveLocale,
                       supportedLocales: AppLocalizations.supportedLocales,
                       localizationsDelegates: const [
                         AppLocalizations.delegate,

@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.provider.Settings
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -18,6 +19,7 @@ import io.flutter.plugin.common.MethodChannel
 // the running app instead of starting a second copy of it.
 class MainActivity : AudioServiceActivity() {
     private val CHANNEL = "com.example.playtorrio/power"
+    private val BRIGHTNESS_CHANNEL = "com.pnetflix.app/brightness"
     private val TV_MODE_CHANNEL = "com.example.playtorrio/tv_mode"
     private var wifiLock: WifiManager.WifiLock? = null
     private var wakeLock: PowerManager.WakeLock? = null
@@ -54,6 +56,28 @@ class MainActivity : AudioServiceActivity() {
                     val byFeature = pm.hasSystemFeature("android.software.leanback") ||
                         pm.hasSystemFeature("android.hardware.type.television")
                     result.success(byMode || byFeature)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        // The player's brightness gesture. It sets this window only, so the
+        // rest of the phone never changes.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, BRIGHTNESS_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "get" -> {
+                    val own = window.attributes.screenBrightness
+                    val system = Settings.System.getInt(
+                        contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128
+                    ) / 255.0
+                    result.success(if (own >= 0) own.toDouble() else system.coerceIn(0.0, 1.0))
+                }
+                "set" -> {
+                    val value = (call.arguments as? Double)?.toFloat()
+                    if (value != null) {
+                        window.attributes = window.attributes.apply { screenBrightness = value }
+                    }
+                    result.success(null)
                 }
                 else -> result.notImplemented()
             }

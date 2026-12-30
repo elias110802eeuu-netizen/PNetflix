@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'app_localizations.dart';
 import 'app_localizations_en.dart';
 import '../services/locale/system_language.dart';
+import '../services/theme/app_theme_service.dart';
 
 /// The app's strings, falling back to English when no delegate is in scope.
 ///
@@ -29,7 +30,11 @@ extension AppLocalizationsX on BuildContext {
 /// The app's strings where there is no [BuildContext]: a service that reports
 /// its own status. Follows the language the viewer chose, else the device's.
 AppLocalizations get currentL10n {
-  final locale = Locale(SystemLanguage.code);
+  final locale = AppThemeService.locale.value ??
+      AppThemeService.resolveLocale(
+        Locale(SystemLanguage.code),
+        AppLocalizations.supportedLocales,
+      );
   return AppLocalizations.delegate.isSupported(locale)
       ? lookupAppLocalizations(locale)
       : AppLocalizationsEn();
@@ -68,4 +73,29 @@ String localizedLiveTvRow(BuildContext context, String id) => switch (id) {
       'Russian TV' => context.l10n.liveTvRowRussian,
       'Chinese TV' => context.l10n.liveTvRowChinese,
       _ => id,
+    };
+
+/// A genre in the viewer's language. [name] is the catalog's own English name.
+String localizedGenre(BuildContext context, String name) => switch (name) {
+      'Action' => context.l10n.genreNameAction,
+      'Adventure' => context.l10n.genreNameAdventure,
+      'Animation' => context.l10n.genreNameAnimation,
+      'Biography' => context.l10n.genreNameBiography,
+      'Comedy' => context.l10n.genreNameComedy,
+      'Crime' => context.l10n.genreNameCrime,
+      'Documentary' => context.l10n.genreNameDocumentary,
+      'Drama' => context.l10n.genreNameDrama,
+      'Family' => context.l10n.genreNameFamily,
+      'Fantasy' => context.l10n.genreNameFantasy,
+      'History' => context.l10n.genreNameHistory,
+      'Horror' => context.l10n.genreNameHorror,
+      'Music' => context.l10n.genreNameMusic,
+      'Mystery' => context.l10n.genreNameMystery,
+      'Romance' => context.l10n.genreNameRomance,
+      'Sci-Fi' => context.l10n.genreNameSciFi,
+      'Sport' => context.l10n.genreNameSport,
+      'Thriller' => context.l10n.genreNameThriller,
+      'War' => context.l10n.genreNameWar,
+      'Western' => context.l10n.genreNameWestern,
+      _ => name,
     };

@@ -68,10 +68,25 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
 - [x] Diseño limpio (opción D, elegida por el usuario): sin barra abajo; pestañas
       Todo, Películas, Series y Streaming arriba; Anime, TV en vivo, Perfil y
       Ajustes en el menú. Oscuro de fábrica. No volver a poner barra inferior.
+- [x] Gestos en el reproductor: volumen a la derecha (hasta 250 %) y brillo a la
+      izquierda (hasta 200 %), con una pausa al llegar al 100 %. Candado para
+      bloquear toques; se quita manteniéndolo pulsado.
+- [x] Idioma en Ajustes: inglés de EE. UU., español de España y español latino.
+      Cambia la app y también títulos, descripciones y episodios. Los textos son de
+      TMDB, sin clave, por el addon público `tmdb.elfhosted.com`; con clave propia
+      se consulta TMDB directamente. Solo para mostrar: por dentro se sigue usando
+      el nombre en inglés.
+- [x] Audio de cada fuente en una línea propia («Latino», «Castellano», «Inglés» o
+      «sin indicar»). Va primero el del usuario, también entre las pistas de un
+      mismo archivo. Que haya fuente en un idioma depende de los addons.
+- [x] Reproducción vista en el simulador con el addon de dominio público. El motor
+      del simulador no trae sonido; el del iPhone real sí.
 - [x] Probada en el simulador de iPhone (iOS 27.3).
 
 ## En obras (no lo des por fallo)
 
+- **Ajustes.** Se va a simplificar: unas seis cosas a la vista y el resto en
+  «Avanzado». Falta el visto bueno del usuario.
 - **Próximos estrenos lejanos.** El catálogo solo da fechas del año en curso, así
   que a final de año la lista puede salir casi vacía.
 
@@ -83,8 +98,7 @@ Prioridad: **películas y series**. La TV en vivo queda como está por ahora.
 - `.dmg`: generado; la firma es válida, abre y el motor de torrents responde.
   Falta revisar sus pantallas a mano.
 - `.ipa`: generado, sin instalar todavía en un iPhone de verdad.
-- Falta ver una película entera dentro de la app. El motor sí se probó aparte con
-  *La noche de los muertos vivientes* y entregó vídeo válido.
+- Falta comprobar el sonido en un iPhone de verdad.
 
 ### 2. Pendiente de decidir
 - Icono propio (sigue el de PlayTorrio, con la marca «MOV»).
@@ -119,6 +133,9 @@ flutter test test/search_films_network_test.dart
 | Fuentes de reproducción | `lib/services/stream/stream_service.dart` |
 | Fuentes de anime | `lib/services/anime/anime_stream_service.dart` |
 | Addons y búsqueda | `lib/services/addon/addon_manager.dart` |
+| Títulos traducidos | `lib/services/titles/title_translations.dart` |
+| Audio de las fuentes | `lib/widgets/player/source_audio.dart` |
+| Gestos del reproductor | `lib/services/player/player_brightness.dart`, `swipe_level.dart` |
 | Búsqueda inteligente | `lib/utils/search/smart_search.dart` |
 | Estrenos por fecha | `lib/services/releases/release_service.dart` |
 | Avisos | `lib/services/releases/release_alerts.dart` |
