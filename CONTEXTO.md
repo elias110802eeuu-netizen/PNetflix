@@ -114,7 +114,9 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
         escrito a partir de pyatv (MIT). La primera vez la tele enseña un código. En
         tvOS 26 el antiguo `/play` responde bien y no hace nada: hay que usar la cola
         de reproducción (`insertPlayQueueItem`). Probado contra el receptor de pyatv;
-        falta con un Apple TV de verdad.
+        falta con un Apple TV de verdad. La dirección del móvil sale de
+        `HomeNetwork.towards`, nunca de `Socket.address`, que es la del otro lado.
+        Los Apple TV se buscan por mDNS: los nuevos responden 403 a `/info`.
       - **Chromecast**, que ya estaba. Si una tele tiene los dos, sale una vez y se
         prueba el otro si el primero falla.
       - **Puente** (`cast_relay.dart`): sirve por la wifi los torrents, las descargas y

@@ -5,6 +5,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.10] - 2026-12-31
+
 ### Fixed
 
 - **The keyboard no longer closes while typing a search.** Results that arrive
