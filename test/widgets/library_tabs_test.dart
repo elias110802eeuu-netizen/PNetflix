@@ -10,8 +10,6 @@ void main() {
       await tester.pumpWidget(
         wrap(
           LibraryTabs(
-            title: 'Library',
-            titleIcon: Icons.video_library_rounded,
             tabs: [
               LibraryTab(
                 label: 'Saved',
@@ -44,8 +42,6 @@ void main() {
       await tester.pumpWidget(
         wrap(
           LibraryTabs(
-            title: 'Library',
-            titleIcon: Icons.video_library_rounded,
             tabs: [
               LibraryTab(
                 label: 'Saved',

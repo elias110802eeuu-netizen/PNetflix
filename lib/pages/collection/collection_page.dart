@@ -268,8 +268,6 @@ class _CollectionPageState extends State<CollectionPage> {
   Widget build(BuildContext context) {
     AppColors.dependOn(context);
     return LibraryTabs(
-      title: context.l10n.navProfile,
-      titleIcon: Icons.account_circle_rounded,
       initialIndex: widget.initialTabIndex,
       tabs: [
         for (final section in LibrarySection.values)

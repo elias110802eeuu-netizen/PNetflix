@@ -567,10 +567,14 @@ class _WatchScreenState extends State<WatchScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    // The count goes below when both do not fit on a line.
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: _S.xs,
                       children: [
                         Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
                               Icons.stream_rounded,
@@ -578,12 +582,14 @@ class _WatchScreenState extends State<WatchScreen>
                               size: context.rem(AppRem.icon),
                             ),
                             const SizedBox(width: _S.xs),
-                            Text(
-                              context.l10n.watchSources,
-                              style: const TextStyle(
-                                color: _C.textPrimary,
-                                fontSize: AppType.lead,
-                                fontWeight: FontWeight.w700,
+                            Flexible(
+                              child: Text(
+                                context.l10n.watchSources,
+                                style: const TextStyle(
+                                  color: _C.textPrimary,
+                                  fontSize: AppType.lead,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],

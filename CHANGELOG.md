@@ -14,6 +14,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   is now always asked too, without installing it and without repeating titles.
   The notice that asked for that one is gone.
 - An addon shows the "Search" feature only when it can search.
+- Profile no longer shows its title and back arrow twice.
+- The number of sources found no longer runs off a phone's screen.
 
 ## [2.0.10] - 2026-12-31
 

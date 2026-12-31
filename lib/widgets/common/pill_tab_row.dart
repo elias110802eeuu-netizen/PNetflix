@@ -126,10 +126,8 @@ class _SubTabButton extends StatelessWidget {
               SizedBox(width: context.rem(AppRem.snug)),
               Text(
                 tab.label,
-                // Clamped: LibraryTabs hosts this row in AppBar.bottom, a
-                // PreferredSize fixed at 52 tall. Unclamped, a large
-                // accessibility text size grows this label past that fixed
-                // height and overflows it (#69).
+                // Clamped: these are short labels in a row that scrolls, and at
+                // a large accessibility text size one would fill it (#69).
                 textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
                 style: TextStyle(
                   color: selected ? AppColors.onAccent : AppColors.inkAlpha(0.60),
