@@ -57,10 +57,10 @@ class AddonManager {
 
   /// The catalogs a search asks, of one [contentType] or of all.
   ///
-  /// Films and series no installed addon can search are asked of the default
-  /// catalog, without installing it: many addons only list what is popular,
-  /// and with nothing but those the search found nothing, whatever was typed.
-  /// What a title can be played with is another matter, asked on its page.
+  /// The default catalog is always asked for films and series, installed or
+  /// not: many addons only list what is popular or search a small collection,
+  /// and with nothing but those a well-known film was not found. What a title
+  /// can be played with is another matter, asked on its page.
   List<({String baseUrl, String name, AddonCatalog catalog})> searchCatalogs({
     String? contentType,
   }) {
@@ -79,7 +79,9 @@ class AddonManager {
       ...found,
       for (final type in const ['movie', 'series'])
         if ((contentType == null || contentType == type) &&
-            !found.any((f) => f.catalog.type == type))
+            !found.any(
+              (f) => f.baseUrl == defaultAddonUrl && f.catalog.type == type,
+            ))
           (
             baseUrl: defaultAddonUrl,
             name: 'Cinemeta',
@@ -607,7 +609,7 @@ class AddonManager {
           in searchCatalogs(contentType: contentType))
         searchCatalog(baseUrl, name, catalog),
     ]);
-    final sections = results.nonNulls.toList();
+    final sections = _withoutRepeats(results.nonNulls.toList());
     if (sections.isEmpty && lastError != null) throw lastError!;
 
     // Films or series lead by which of the two was more likely meant, and
@@ -632,6 +634,39 @@ class AddonManager {
         return byScore != 0 ? byScore : a.index.compareTo(b.index);
       });
     return [for (final entry in scored) entry.section];
+  }
+
+  /// Leaves out of the default catalog's rows what an addon of the viewer's
+  /// already found, unless they installed that catalog too.
+  List<MovieSection> _withoutRepeats(List<MovieSection> sections) {
+    if (activeSearchAddons.any((a) => a.baseUrl == defaultAddonUrl)) {
+      return sections;
+    }
+    final own = {
+      for (final section in sections)
+        if (section.addonBaseUrl != defaultAddonUrl)
+          for (final movie in section.movies) (section.contentType, movie.id),
+    };
+    if (own.isEmpty) return sections;
+    final kept = <MovieSection>[];
+    for (final section in sections) {
+      final movies = section.addonBaseUrl == defaultAddonUrl
+          ? [
+              for (final movie in section.movies)
+                if (!own.contains((section.contentType, movie.id))) movie,
+            ]
+          : section.movies;
+      if (movies.isEmpty) continue;
+      kept.add(MovieSection(
+        title: section.title,
+        subtitle: section.subtitle,
+        contentType: section.contentType,
+        addonBaseUrl: section.addonBaseUrl,
+        catalog: section.catalog,
+        movies: movies,
+      ));
+    }
+    return kept;
   }
 
   /// Whether a search meant a film or a series, judged by the best answer of

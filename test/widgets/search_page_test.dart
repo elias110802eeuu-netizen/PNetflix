@@ -32,11 +32,14 @@ http.Client _catalog() => MockClient((request) async {
     );
   }
   if (path.contains('/catalog/movie/')) {
+    // The default catalog knows one more than the addon.
+    final isDefault = request.url.host == 'v3-cinemeta.strem.io';
     return http.Response(
       jsonEncode({
         'metas': [
           {'id': 'tt1', 'type': 'movie', 'name': 'Good One'},
           {'id': 'tt2', 'type': 'movie', 'name': 'Bad One'},
+          if (isDefault) {'id': 'tt3', 'type': 'movie', 'name': 'Famous One'},
         ],
       }),
       200,
@@ -154,6 +157,19 @@ void main() {
       await tester.tap(find.text('Clear filters'));
       await _settle(tester);
       expect(find.text('Bad One'), findsOneWidget);
+    }, _catalog);
+  });
+
+  testWidgets('an addon with a small collection does not hide the rest', (
+    tester,
+  ) async {
+    await http.runWithClient(() async {
+      await _pumpPage(tester);
+      await tester.enterText(find.byType(TextField), 'one');
+      await _settle(tester);
+      expect(find.text('Famous One'), findsOneWidget);
+      // What the addon found is not repeated.
+      expect(find.text('Good One'), findsOneWidget);
     }, _catalog);
   });
 
