@@ -30,34 +30,62 @@ foreach ($key in $links.Keys) {
     if (-not (Get-EnvValue $key)) { Write-Warning $links[$key] }
 }
 
-# TorrServer for the Windows build: the plugin's own download is gone, so the
-# pinned binary comes from our release. The checksum must match before use.
-$tsTag = 'torrserver-MatriX.148'
-$tsSha = '2173e118f551f7a0b192afa5bfcac00dba3c845d8edd1f590a5d1ea539773019'
+# TorrServer, for every platform built here: the plugin's own download is gone,
+# and it only warns when it finds none, so an app without it would open and
+# never play a torrent. The same files as .github/actions/torrserver-binaries,
+# and the checksum must match before use.
+$tsTag = 'MatriX.148'
+$tsOurs = "https://github.com/MediaHub-Org/PlayTorrioMov/releases/download/torrserver-$tsTag"
+$tsOfficial = "https://github.com/YouROK/TorrServer/releases/download/$tsTag"
+$tsFiles = @(
+    @{ Name = 'torrserver-windows-amd64.exe'; Url = "$tsOurs/torrserver-windows-amd64.exe"
+        Sha = '2173e118f551f7a0b192afa5bfcac00dba3c845d8edd1f590a5d1ea539773019' }
+    @{ Name = 'torrserver-android-arm64'; Url = "$tsOfficial/TorrServer-android-arm64"
+        Sha = 'c8266a80cb12d37daf39202f9392e32ba7c9487feb6b02d7c935c99887a5142f' }
+    @{ Name = 'torrserver-android-arm7'; Url = "$tsOfficial/TorrServer-android-arm7"
+        Sha = '352ee564e7539451912669f351ab538e428ed7e949c45c0e0675a8b7ab5abfb9' }
+)
 $tsDir = Join-Path $env:TEMP 'torrserver-stage'
-$tsBin = Join-Path $tsDir 'torrserver-windows-amd64.exe'
 New-Item -ItemType Directory -Force -Path $tsDir | Out-Null
 function Get-FileSha([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path)) { return '' }
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLower()
 }
-# An older TorrServer may sit here from a previous build: replace it unless it
-# is the pinned file already.
-if ((Get-FileSha $tsBin) -ne $tsSha) {
-    gh release download $tsTag -R MediaHub-Org/PlayTorrioMov -p 'torrserver-windows-amd64.exe' -D $tsDir --clobber
-}
-$got = Get-FileSha $tsBin
-if ($got -ne $tsSha) {
-    throw "TorrServer checksum mismatch ($got). Expected $tsSha from $tsTag."
+foreach ($ts in $tsFiles) {
+    $path = Join-Path $tsDir $ts.Name
+    # An older one may sit here from a previous build: replace it unless it is
+    # the pinned file already.
+    if ((Get-FileSha $path) -ne $ts.Sha) {
+        curl.exe -fsSL --retry 3 -o $path $ts.Url
+        if ($LASTEXITCODE -ne 0) { throw "Could not download $($ts.Url)" }
+    }
+    $got = Get-FileSha $path
+    if ($got -ne $ts.Sha) {
+        throw "TorrServer checksum mismatch in $($ts.Name) ($got). Expected $($ts.Sha)."
+    }
 }
 $env:TORRSERVER_FLUTTER_LOCAL_BINARIES = $tsDir
+
+# Whose releases these builds update from, as android.yml says it. Without it
+# the app never looks for a new version.
+$updates = @()
+if ((git remote get-url origin) -match 'github\.com[:/]([^/]+/[^/]+?)(\.git)?/?$') {
+    $updates = @("--dart-define=UPDATE_REPO=$($Matches[1])")
+} else {
+    Write-Warning 'No GitHub remote named origin: these builds will not look for updates.'
+}
+if (-not (Test-Path -LiteralPath (Join-Path $root 'android\key.properties'))) {
+    Write-Warning ('No android\key.properties: the APKs get this computer''s debug key. ' +
+        'Android refuses them over the published app, and the published app over them, ' +
+        'unless scripts/sign_android.sh signs them with the owner''s key.')
+}
 
 $version = (Select-String -Path (Join-Path $root 'pubspec.yaml') -Pattern '^version:\s*(\S+)').Matches[0].Groups[1].Value.Split('+')[0]
 $out = Join-Path ([Environment]::GetFolderPath('Desktop')) "PNetflix-$version-local"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
 Write-Host "== Windows app ($version)"
-flutter build windows --release --dart-define-from-file=.env
+flutter build windows --release --dart-define-from-file=.env @updates
 if ($LASTEXITCODE -ne 0) { throw "flutter build windows failed ($LASTEXITCODE)" }
 
 Write-Host '== Windows installer'
@@ -74,13 +102,23 @@ Copy-Item -LiteralPath (Join-Path $installerOut 'PNetflix-Windows-Setup.exe') `
     -Destination (Join-Path $out "PNetflix-$version-Windows-Setup.exe") -Force
 
 Write-Host '== Android APKs (arm64 for phones, arm32 for TV)'
-flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --dart-define-from-file=.env
-if ($LASTEXITCODE -ne 0) { throw "flutter build apk failed ($LASTEXITCODE)" }
-$apk = Join-Path $root 'build\app\outputs\flutter-apk'
-Copy-Item -LiteralPath (Join-Path $apk 'app-arm64-v8a-release.apk') `
-    -Destination (Join-Path $out "PNetflix-$version-arm64-v8a.apk") -Force
-Copy-Item -LiteralPath (Join-Path $apk 'app-armeabi-v7a-release.apk') `
-    -Destination (Join-Path $out "PNetflix-$version-armeabi-v7a.apk") -Force
+# One build each and not --split-per-abi, which adds a thousand or two to the
+# version number: Android would then refuse every published update as older.
+$apk = Join-Path $root 'build\app\outputs\flutter-apk\app-release.apk'
+foreach ($abi in @(
+        @{ Platform = 'android-arm64'; Name = 'arm64-v8a' }
+        @{ Platform = 'android-arm'; Name = 'armeabi-v7a' })) {
+    flutter build apk --release --target-platform $abi.Platform --dart-define-from-file=.env @updates
+    if ($LASTEXITCODE -ne 0) { throw "flutter build apk failed ($LASTEXITCODE)" }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($apk)
+    $inside = @($zip.Entries | ForEach-Object { $_.FullName })
+    $zip.Dispose()
+    foreach ($lib in 'libtorrserver.so', 'libmpv.so', 'libapp.so') {
+        if ($inside -notcontains "lib/$($abi.Name)/$lib") { throw "$lib is missing for $($abi.Name)" }
+    }
+    Copy-Item -LiteralPath $apk -Destination (Join-Path $out "PNetflix-$version-$($abi.Name).apk") -Force
+}
 
 Write-Host "== Done: $out"
 Get-ChildItem -LiteralPath $out | Select-Object Name, @{ n = 'MB'; e = { [math]::Round($_.Length / 1MB, 1) } } | Format-Table -AutoSize
