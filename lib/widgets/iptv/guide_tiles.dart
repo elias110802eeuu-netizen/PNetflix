@@ -228,8 +228,9 @@ String themeLabel(AppLocalizations l10n, String theme) => switch (theme) {
   _ => l10n.themeGeneral,
 };
 
-class _OnAir extends StatelessWidget {
-  const _OnAir();
+/// "NOW", in the red of a live broadcast.
+class GuideOnAir extends StatelessWidget {
+  const GuideOnAir({super.key});
 
   @override
   Widget build(BuildContext context) => Text(
@@ -372,7 +373,7 @@ class GuideResults extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (program.isOnAt(now))
-                          const _OnAir()
+                          const GuideOnAir()
                         else
                           Text(
                             guideTime(context, program.start),
@@ -441,7 +442,7 @@ Future<void> showGuideSchedule(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (program.isOnAt(DateTime.now()))
-                      const _OnAir()
+                      const GuideOnAir()
                     else
                       Text(
                         guideTime(sheet, program.start),

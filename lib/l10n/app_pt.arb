@@ -1272,5 +1272,15 @@
   "addonsCopied": "Copiado",
   "addonsPaste": "Colar",
   "addonsShareWarning": "Esta ligação leva a sua configuração e talvez a chave da sua conta. Quem a receber poderá usá-la. Partilhe só com pessoas de confiança.",
-  "addonsShareMessage": "Envio-lhe o addon {name} para o PNetflix. Copie esta mensagem, abra Definições → {section} → {add} e cole-a:\n{link}"
+  "addonsShareMessage": "Envio-lhe o addon {name} para o PNetflix. Copie esta mensagem, abra Definições → {section} → {add} e cole-a:\n{link}",
+  "matchesTitle": "Jogos",
+  "matchesSearchHint": "Equipa ou competição",
+  "matchesToday": "Hoje",
+  "matchesNoHour": "Hora por confirmar",
+  "matchesNone": "Não há jogos assim nos próximos dias.",
+  "matchesFailed": "Não foi possível carregar os jogos. Verifique a ligação à internet.",
+  "matchesNoFree": "Nenhum canal grátis o anuncia. Deve dar num canal pago.",
+  "matchesChannelLater": "Canal por confirmar",
+  "matchesWatchOn": "Ver em {channel}",
+  "matchesWillBeOn": "Vai dar em {channel}"
 }

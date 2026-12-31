@@ -22,6 +22,7 @@ import 'iptv_channel_sheet.dart';
 import 'iptv_multiview_page.dart';
 import 'iptv_sources_page.dart';
 import 'live_channels_page.dart';
+import 'live_matches_page.dart';
 
 /// Live TV, like a television: by theme and by country, with what is on now.
 class LiveTvPage extends StatefulWidget {
@@ -120,6 +121,11 @@ class _LiveTvPageState extends State<LiveTvPage> {
           ),
         ),
         _Tiles([
+          (
+            Icon(Icons.event_rounded, color: AppColors.accent),
+            l10n.matchesTitle,
+            () => pushPage(context, const LiveMatchesPage()),
+          ),
           for (final MapEntry(key: theme, value: icon) in liveThemes.entries)
             if (byTheme.containsKey(theme))
               (

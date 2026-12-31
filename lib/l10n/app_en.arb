@@ -1619,5 +1619,17 @@
   "addonsPaste": "Paste",
   "addonsShareWarning": "This link has your settings in it, and maybe the key to your account. Whoever gets it could use it. Share it only with people you trust.",
   "addonsShareMessage": "I am passing you the {name} addon for PNetflix. Copy this message, open Settings → {section} → {add}, and paste it:\n{link}",
-  "@addonsShareMessage": {"placeholders": {"name": {"type": "String"}, "section": {"type": "String"}, "add": {"type": "String"}, "link": {"type": "String"}}}
+  "@addonsShareMessage": {"placeholders": {"name": {"type": "String"}, "section": {"type": "String"}, "add": {"type": "String"}, "link": {"type": "String"}}},
+  "matchesTitle": "Matches",
+  "matchesSearchHint": "Team or competition",
+  "matchesToday": "Today",
+  "matchesNoHour": "Time to be confirmed",
+  "matchesNone": "There are no matches like that in the next days.",
+  "matchesFailed": "The matches could not be loaded. Check your internet connection.",
+  "matchesNoFree": "No free channel announces it. It is probably on a pay channel.",
+  "matchesChannelLater": "Channel not known yet",
+  "matchesWatchOn": "Watch on {channel}",
+  "@matchesWatchOn": {"placeholders": {"channel": {"type": "String"}}},
+  "matchesWillBeOn": "It will be on {channel}",
+  "@matchesWillBeOn": {"placeholders": {"channel": {"type": "String"}}}
 }

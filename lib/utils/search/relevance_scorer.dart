@@ -106,8 +106,9 @@ class RelevanceScorer {
   /// The addon's first answer stays first. It matches titles in every
   /// language and we only see one of them: for "El padrino" it answers *The
   /// Godfather*, which shares no word with the query, so ranking by the
-  /// visible title buried the very film that was asked for. Exact titles
-  /// follow, for addons whose own order is poor, then the rest as sent.
+  /// visible title buried the very film that was asked for. The best exact
+  /// title follows, for addons whose own order is poor, then the rest as sent:
+  /// a name can be shared by a dozen films, most of them forgotten.
   static List<T> rank<T>(
     List<T> items, {
     required String query,
@@ -122,10 +123,11 @@ class RelevanceScorer {
     final wanted = bare(query);
     bool isExact(T item) => bare(titleOf(item)) == wanted;
     final rest = items.skip(1);
+    final exact = rest.where(isExact).take(1).toList();
     return [
       items.first,
-      ...rest.where(isExact),
-      ...rest.where((item) => !isExact(item)),
+      ...exact,
+      ...rest.where((item) => exact.isEmpty || !identical(item, exact.first)),
     ];
   }
 }

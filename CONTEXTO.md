@@ -66,6 +66,12 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
       reales (arranque sin red, cuentas Xtream que se borraban sin conexión,
       peticiones que seguían tras salir de la pantalla).
 - [x] Búsqueda inteligente: 97 pruebas contra el catálogo real.
+- [x] Búsqueda: «prime time» encuentra *Primetime*; las películas viejas que solo
+      comparten nombre ya no tapan a la buena; si no hay nada, prueba con menos palabras.
+- [x] «Partidos» en TV en vivo (`live_matches.dart`, `scripts/partidos.py`): los
+      partidos salen de TheSportsDB y el canal, de nuestra guía. Sin escudos: su
+      licencia no está confirmada. El acceso gratis es para desarrollar y probar;
+      para una tienda de apps haría falta su plan de pago.
 - [x] Segunda revisión con Gemini (15 avisos sobre `44bd3ea`). Corregidos los
       reales. Descartados tras comprobarlos: portugués y árabe fuera del selector
       (así se pidió), menú que no se actualiza (sus secciones son fijas), addons

@@ -66,4 +66,42 @@ void main() {
     );
     expect(found.single.name, 'Shrek 2');
   });
+
+  test('a title written in one word is not buried under its namesakes',
+      () async {
+    final found = await SmartSearch.run('prime time', (_) async => [
+          _movie('Prime Time', 2021),
+          _movie('Primetime', 2026),
+          for (final year in [1977, 2008, 1960, 2015]) _movie('Prime Time', year),
+        ]);
+    expect(found.take(2).map((m) => m.year), ['2021', '2026']);
+    expect(found, hasLength(6));
+  });
+
+  test('a late sequel goes before old films of the same name', () async {
+    final found = await SmartSearch.run('avatar', (_) async => [
+          _movie('Avatar', 2009),
+          _movie('Avatar: Fire and Ash', 2025),
+          _movie('Avatar: The Way of Water', 2022),
+          _movie('Tomorrow Never Dies', 1997),
+          _movie('Avatar', 1916),
+        ]);
+    expect(found.take(3).map((m) => m.year), ['2009', '2025', '2022']);
+  });
+
+  test('words the catalog does not know are let go, not the search', () async {
+    final found = await SmartSearch.run(
+      'prime time robert pattinson',
+      (q) async => switch (q) {
+        'prime time robert' => [_movie('Robert', 2015)],
+        'prime time' => [_movie('Primetime', 2026)],
+        _ => [],
+      },
+    );
+    expect(found.single.name, 'Primetime');
+    expect(
+      await SmartSearch.run('zzzz yyyy', (_) async => []),
+      isEmpty,
+    );
+  });
 }

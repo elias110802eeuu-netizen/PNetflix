@@ -29,15 +29,18 @@ abstract final class SmartSearch {
         ask(text).catchError((Object _) => const <Movie>[]);
 
     final (:base, :part, :saysPart) = splitPart(query);
+    var best = const <String>{};
     final [direct, whole] = await Future.wait([
-      ask(query).then((found) => _ranked(found, query)),
-      if (part == null)
-        Future.value(const <Movie>[])
-      else
-        tryAsk(base).then((found) => _ranked(found, base)),
-    ]);
+      ask(query),
+      if (part == null) Future.value(const <Movie>[]) else tryAsk(base),
+    ]).then((answers) {
+      // As the catalog sent them, before exact titles are brought forward.
+      final sent = answers.last.isEmpty ? answers.first : answers.last;
+      best = {for (final m in sent.take(_bestCount)) m.id};
+      return [_ranked(answers.first, query), _ranked(answers.last, base)];
+    });
     final known = whole.isEmpty ? direct : whole;
-    if (known.isEmpty) return direct;
+    if (known.isEmpty) return _withFewerWords(query, tryAsk);
 
     final name = sagaName([for (final m in known.take(6)) m.name]);
     final byName = name.isEmpty || name == _key(base)
@@ -46,13 +49,46 @@ abstract final class SmartSearch {
     return arrange(
       found: _distinct([...direct, ...whole, ...byName]),
       lead: known.first,
-      best: {for (final m in known.take(_bestCount)) m.id},
+      best: best,
       name: name,
       query: query,
       base: base,
       part: part,
       saysPart: saysPart,
     );
+  }
+
+  /// How many words may be let go of a query that finds nothing.
+  static const _spareWords = 3;
+
+  /// The catalog knows titles, not who is in them: "prime time robert
+  /// pattinson" answers nothing until the actor is left out.
+  static Future<List<Movie>> _withFewerWords(
+    String query,
+    Future<List<Movie>> Function(String query) ask,
+  ) async {
+    final words = query.trim().split(RegExp(r'\s+'));
+    // One word alone says too little to stand for all that was typed.
+    final shorter = [
+      for (var spare = 1; spare <= _spareWords; spare++)
+        if (words.length - spare >= 2)
+          words.take(words.length - spare).join(' '),
+    ];
+    final answers = await Future.wait(shorter.map(ask));
+    // The longest one that is a title: the catalog also answers "prime time
+    // robert", with whatever comes near. Failing that, the fewest words.
+    String? chosen;
+    for (final (i, kept) in shorter.indexed) {
+      if (answers[i].isEmpty) continue;
+      chosen = kept;
+      final asked = _key(kept).replaceAll(' ', '');
+      if (answers[i].any(
+        (m) => _key(m.name).replaceAll(' ', '').startsWith(asked),
+      )) {
+        break;
+      }
+    }
+    return chosen == null ? const [] : run(chosen, ask);
   }
 
   static List<Movie> _ranked(List<Movie> found, String query) =>
@@ -285,7 +321,14 @@ abstract final class SmartSearch {
       ...first,
       if (saga.contains(head)) head,
       ...saga,
-      ...found.where((m) => _belongs(m, name, best)),
+      // Later parts and remakes. Of the films that share the bare name, only
+      // the ones the catalog thinks much of: a 1916 *Avatar* went before *Fire
+      // and Ash*, and five called *Prime Time* before *Primetime*.
+      ...found.where(
+        (m) => bare(m.name) == bare(name)
+            ? best.contains(m.id)
+            : _belongs(m, name, best),
+      ),
       ...found,
     ]);
   }

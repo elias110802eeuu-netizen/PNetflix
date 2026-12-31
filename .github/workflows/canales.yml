@@ -20,13 +20,19 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-      - run: python3 scripts/test_canales.py
+      - run: python3 scripts/test_canales.py && python3 scripts/test_partidos.py
       - name: What the last checks saw
         run: |
           git fetch -q --depth 1 origin guia 2>/dev/null \
             && mkdir -p "$RUNNER_TEMP/antes" \
             && git show FETCH_HEAD:estado.json > "$RUNNER_TEMP/antes/estado.json" || true
+          git show FETCH_HEAD:partidos.json > "$RUNNER_TEMP/antes/partidos.json" 2>/dev/null \
+            || rm -f "$RUNNER_TEMP/antes/partidos.json"
       - run: python3 scripts/canales.py "$RUNNER_TEMP/guia" --previous "$RUNNER_TEMP/antes"
+      # On its own: without matches there are still channels to publish.
+      - run: |
+          python3 scripts/partidos.py "$RUNNER_TEMP/guia" --previous "$RUNNER_TEMP/antes" \
+            || cp "$RUNNER_TEMP/antes/partidos.json" "$RUNNER_TEMP/guia/" || true
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

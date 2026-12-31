@@ -1272,5 +1272,15 @@
   "addonsCopied": "تم النسخ",
   "addonsPaste": "لصق",
   "addonsShareWarning": "يحتوي هذا الرابط على إعداداتك وربما مفتاح حسابك. من يستلمه قد يستخدمه. شاركه فقط مع من تثق بهم.",
-  "addonsShareMessage": "أرسل إليك إضافة {name} لتطبيق PNetflix. انسخ هذه الرسالة، وافتح الإعدادات ← {section} ← {add} والصقها:\n{link}"
+  "addonsShareMessage": "أرسل إليك إضافة {name} لتطبيق PNetflix. انسخ هذه الرسالة، وافتح الإعدادات ← {section} ← {add} والصقها:\n{link}",
+  "matchesTitle": "المباريات",
+  "matchesSearchHint": "فريق أو بطولة",
+  "matchesToday": "اليوم",
+  "matchesNoHour": "الوقت غير مؤكد",
+  "matchesNone": "لا توجد مباريات كهذه في الأيام القادمة.",
+  "matchesFailed": "تعذر تحميل المباريات. تحقق من اتصالك بالإنترنت.",
+  "matchesNoFree": "لا تعلن عنها أي قناة مجانية. على الأرجح ستكون على قناة مدفوعة.",
+  "matchesChannelLater": "القناة غير معروفة بعد",
+  "matchesWatchOn": "شاهد على {channel}",
+  "matchesWillBeOn": "ستُعرض على {channel}"
 }

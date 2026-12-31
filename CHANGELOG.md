@@ -5,6 +5,21 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.9] - Unreleased
+
+### Added
+
+- **Matches** in Live TV: football, basketball, NFL, hockey, motor racing and
+  UFC of the next days, at the viewer's own time, with a search by team. When a
+  free channel of the app announces a match, it opens from there.
+
+### Fixed
+
+- **Searching "prime time" shows *Primetime***, and "avatar" its sequels, before
+  old films that merely share the name.
+- A search that finds nothing is tried again with fewer words, for the ones with
+  an actor after the title.
+
 ## [2.0.8] - 2026-12-30
 
 ### Added

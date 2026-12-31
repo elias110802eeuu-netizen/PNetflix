@@ -112,6 +112,19 @@ abstract final class LiveGuide {
     return null;
   }
 
+  /// Every programme of [channel], with the words it is searched by.
+  static void forEachProgram(
+    LiveChannel channel,
+    void Function(GuideProgram program, String key) visit,
+  ) {
+    final programs = _schedules[channel.id];
+    final keys = _keys[channel.id];
+    if (programs == null || keys == null) return;
+    for (var i = 0; i < programs.length; i++) {
+      visit(programs[i], keys[i]);
+    }
+  }
+
   /// The sport of [program]: its own, or else its channel's.
   static String sportOf(GuideProgram program, LiveChannel channel) =>
       program.sport.isNotEmpty ? program.sport : channel.sport;
