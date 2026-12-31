@@ -24,6 +24,13 @@ def main():
     assert partidos.in_time(row, row[1] + 60) and not partidos.in_time(row, row[1] + 300)
     assert not partidos.in_time(row, row[1] - 30 * 24 * 60)
 
+    partidos.BUDGET = -1
+    try:
+        partidos.ask("x")
+        raise AssertionError("asked with no time left")
+    except partidos.Unavailable as problem:
+        assert "out of time" in str(problem)
+
     asked = []
     partidos.ask = lambda path: asked.append(path) or [{**GAME, "strSeason": "2026-2027", "intRound": "18"}]
     partidos.events_of(4335, None)

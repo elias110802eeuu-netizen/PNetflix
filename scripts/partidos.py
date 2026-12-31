@@ -24,6 +24,7 @@ KEY = os.environ.get("SPORTSDB_KEY") or "123"
 API = f"https://www.thesportsdb.com/api/v1/json/{KEY}"
 PAUSE = 4  # seconds: quicker than this is answered with "too many requests"
 DAYS = 10
+BUDGET = 12 * 60  # seconds: the channels wait for this to be published
 
 # Our sport, its number there, its name here.
 LEAGUES = [
@@ -59,8 +60,14 @@ class Unavailable(Exception):
     pass
 
 
+started = time.monotonic()
+
+
 def ask(path):
+    problem = "out of time"
     for wait in (0, 25, 45):
+        if time.monotonic() - started + wait > BUDGET:
+            break
         time.sleep(wait + PAUSE)
         try:
             request = urllib.request.Request(f"{API}/{path}", headers={"User-Agent": "Mozilla/5.0"})
@@ -130,7 +137,9 @@ def main():
     now = int(time.time() // 60)
     today = datetime.datetime.now(datetime.timezone.utc).date()
     matches, answered = {}, 0
-    for sport, number, league in LEAGUES:
+    # Not always the same ones last, where the time may run out.
+    turn = now // (4 * 60) * 7 % len(LEAGUES)
+    for sport, number, league in LEAGUES[turn:] + LEAGUES[:turn]:
         try:
             events, is_whole = events_of(number, today)
             answered += 1
