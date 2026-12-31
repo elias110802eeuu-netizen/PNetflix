@@ -97,7 +97,9 @@ class TorrentStreamService {
     try {
       await _killOrphanedProcess();
       _log('Starting TorrServer engine with native defaults...');
-      await _controller.start();
+      // By itself it listens to the whole network, with no password: anyone on
+      // the same Wi-Fi could use it. What is cast goes through CastRelay.
+      await _controller.start(extraArgs: const ['--ip', '127.0.0.1']);
       final version = await _controller.echo();
       _setState(EngineState.ready);
       _log(

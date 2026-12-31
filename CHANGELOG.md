@@ -24,6 +24,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A download over a poor connection keeps going while it advances, however many
   times it drops, and one that ends does not turn the screen off on a film.
 - The app opens without waiting for Trakt or Simkl.
+- **The torrent engine answers this device only.** It was open, without a
+  password, to everyone on the same Wi-Fi.
 
 ## [2.0.9] - 2026-12-31
 
