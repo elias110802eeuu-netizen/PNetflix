@@ -1109,8 +1109,6 @@
   "searchFailed": "لم يستجب الكتالوج. تحقق من اتصالك وحاول مرة أخرى.",
   "searchAllFiltered": "عوامل التصفية تخفي كل النتائج.",
   "searchClearFilters": "مسح عوامل التصفية",
-  "searchNoAddon": "لا توجد إضافة مثبتة تدعم البحث. فعّل البحث في Cinemeta أو ثبّتها من جديد: v3-cinemeta.strem.io",
-  "searchOpenAddons": "فتح الإضافات",
   "liveTvRowFeatured": "أبرز البث المباشر",
   "liveTvRowEspn": "ESPN وكرة السلة الجامعية (NCAA)",
   "liveTvRowUsSports": "الدوريات الأمريكية الكبرى",

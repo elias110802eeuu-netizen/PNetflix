@@ -1444,8 +1444,6 @@
   "searchFailed": "The catalog did not answer. Check your connection and try again.",
   "searchAllFiltered": "The filters hide every result.",
   "searchClearFilters": "Clear filters",
-  "searchNoAddon": "No installed addon can search. Turn on search for Cinemeta, or install it again: v3-cinemeta.strem.io",
-  "searchOpenAddons": "Open addons",
   "liveTvRowFeatured": "Premier live broadcasts",
   "liveTvRowEspn": "ESPN & college basketball (NCAA)",
   "liveTvRowUsSports": "US major leagues",

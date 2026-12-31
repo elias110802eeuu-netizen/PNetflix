@@ -1109,8 +1109,6 @@
   "searchFailed": "El catálogo no respondió. Revisa tu conexión e inténtalo de nuevo.",
   "searchAllFiltered": "Los filtros esconden todos los resultados.",
   "searchClearFilters": "Quitar filtros",
-  "searchNoAddon": "Ningún addon instalado sirve para buscar. Activa la búsqueda de Cinemeta o vuelve a instalarlo: v3-cinemeta.strem.io",
-  "searchOpenAddons": "Abrir addons",
   "liveTvRowFeatured": "Grandes eventos en directo",
   "liveTvRowEspn": "ESPN y baloncesto universitario (NCAA)",
   "liveTvRowUsSports": "Grandes ligas de EE. UU.",

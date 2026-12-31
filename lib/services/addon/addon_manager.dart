@@ -55,6 +55,39 @@ class AddonManager {
   List<InstalledAddon> get activeSearchAddons =>
       _addons.where((a) => a.isSearchActive).toList();
 
+  /// The catalogs a search asks, of one [contentType] or of all.
+  ///
+  /// Films and series no installed addon can search are asked of the default
+  /// catalog, without installing it: many addons only list what is popular,
+  /// and with nothing but those the search found nothing, whatever was typed.
+  /// What a title can be played with is another matter, asked on its page.
+  List<({String baseUrl, String name, AddonCatalog catalog})> searchCatalogs({
+    String? contentType,
+  }) {
+    final found = [
+      for (final addon in activeSearchAddons)
+        for (final catalog in addon.manifest.catalogs)
+          if (catalog.supportsSearch &&
+              (contentType == null || catalog.type == contentType))
+            (
+              baseUrl: addon.baseUrl,
+              name: addon.manifest.name,
+              catalog: catalog,
+            ),
+    ];
+    return [
+      ...found,
+      for (final type in const ['movie', 'series'])
+        if ((contentType == null || contentType == type) &&
+            !found.any((f) => f.catalog.type == type))
+          (
+            baseUrl: defaultAddonUrl,
+            name: 'Cinemeta',
+            catalog: AddonCatalog(type: type, id: 'top', supportsSearch: true),
+          ),
+    ];
+  }
+
   List<InstalledAddon> get activeSubtitleAddons =>
       _addons.where((a) => a.isSubtitlesActive).toList();
 
@@ -525,7 +558,7 @@ class AddonManager {
     return list;
   }
 
-  /// Search across all active addons that support search.
+  /// Search across every catalog of [searchCatalogs].
   ///
   /// If [contentType] is provided (e.g. 'movie', 'series', 'anime'), only
   /// catalogs of that type are searched, scoping results to a section.
@@ -537,11 +570,12 @@ class AddonManager {
     Object? lastError;
 
     Future<MovieSection?> searchCatalog(
-      InstalledAddon addon,
+      String baseUrl,
+      String addonName,
       AddonCatalog catalog,
     ) async {
       Future<List<Movie>> ask(String text) => MetadataService.search(
-            baseUrl: addon.baseUrl,
+            baseUrl: baseUrl,
             type: catalog.type,
             catalogId: catalog.id,
             query: text,
@@ -555,25 +589,23 @@ class AddonManager {
         if (movies.isEmpty) return null;
         return MovieSection(
           title: _catalogDisplayName(catalog),
-          subtitle: addon.manifest.name,
+          subtitle: addonName,
           contentType: catalog.type,
-          addonBaseUrl: addon.baseUrl,
+          addonBaseUrl: baseUrl,
           catalog: catalog,
           movies: movies,
         );
       } catch (e) {
-        debugPrint('[AddonManager] ${addon.manifest.name} search failed: $e');
+        debugPrint('[AddonManager] $addonName search failed: $e');
         lastError = e;
         return null;
       }
     }
 
     final results = await Future.wait([
-      for (final addon in activeSearchAddons)
-        for (final catalog in addon.manifest.catalogs)
-          if (catalog.supportsSearch &&
-              (contentType == null || catalog.type == contentType))
-            searchCatalog(addon, catalog),
+      for (final (:baseUrl, :name, :catalog)
+          in searchCatalogs(contentType: contentType))
+        searchCatalog(baseUrl, name, catalog),
     ]);
     final sections = results.nonNulls.toList();
     if (sections.isEmpty && lastError != null) throw lastError!;

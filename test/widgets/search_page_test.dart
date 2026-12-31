@@ -45,10 +45,12 @@ http.Client _catalog() => MockClient((request) async {
   return http.Response('{}', 404);
 });
 
-Future<void> _pumpPage(WidgetTester tester, {bool canSearch = true}) async {
+Future<void> _pumpPage(
+  WidgetTester tester, {
+  bool listsOnly = false,
+}) async {
   final addon = InstalledAddon(
     baseUrl: 'https://addon.test',
-    enableSearch: canSearch,
     manifest: AddonManifest(
       id: 'test',
       name: 'Test',
@@ -57,7 +59,7 @@ Future<void> _pumpPage(WidgetTester tester, {bool canSearch = true}) async {
       types: const ['movie'],
       idPrefixes: const [],
       catalogs: [
-        AddonCatalog(type: 'movie', id: 'top', supportsSearch: true),
+        AddonCatalog(type: 'movie', id: 'top', supportsSearch: !listsOnly),
       ],
     ),
   );
@@ -155,13 +157,28 @@ void main() {
     }, _catalog);
   });
 
-  testWidgets('without an addon that searches, it says so', (tester) async {
-    await http.runWithClient(() async {
-      await _pumpPage(tester, canSearch: false);
-      await tester.enterText(find.byType(TextField), 'good');
-      await _settle(tester);
-      expect(find.textContaining('No installed addon can search'), findsOneWidget);
-      expect(find.text('Open addons'), findsOneWidget);
-    }, _catalog);
+  testWidgets('addons that only list leave the search to the default catalog', (
+    tester,
+  ) async {
+    final asked = <String>{};
+    final catalog = _catalog();
+    await http.runWithClient(
+      () async {
+        await _pumpPage(tester, listsOnly: true);
+        await tester.enterText(find.byType(TextField), 'good');
+        await _settle(tester);
+        expect(find.text('Good One'), findsOneWidget);
+        expect(asked, {'v3-cinemeta.strem.io'});
+        // Asked, not installed.
+        expect(AddonManager.instance.addons, hasLength(1));
+        expect(AddonManager.instance.activeSearchAddons, isEmpty);
+      },
+      () => MockClient((request) async {
+        if (request.url.path.contains('/catalog/')) asked.add(request.url.host);
+        return http.Response.fromStream(
+          await catalog.send(http.Request(request.method, request.url)),
+        );
+      }),
+    );
   });
 }

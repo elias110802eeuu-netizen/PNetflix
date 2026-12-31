@@ -462,7 +462,7 @@ class _AddonCard extends StatelessWidget {
     final m = addon.manifest;
 
     final hasCatalogs = m.supportsCatalog || m.catalogs.isNotEmpty;
-    final hasSearch = m.catalogs.any((c) => c.supportsSearch) || m.supportsCatalog;
+    final hasSearch = m.supportsSearch;
     final hasStreams = m.supportsStream;
     final hasSubtitles = m.supportsSubtitles;
     final hasAnyFeature = hasCatalogs || hasSearch || hasStreams || hasSubtitles;

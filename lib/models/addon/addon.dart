@@ -25,6 +25,7 @@ class AddonManifest {
 
   bool get supportsMeta => resources.contains('meta');
   bool get supportsCatalog => resources.contains('catalog');
+  bool get supportsSearch => catalogs.any((c) => c.supportsSearch);
   bool get supportsStream => resources.contains('stream');
   bool get supportsSubtitles => resources.contains('subtitles');
 
@@ -308,7 +309,7 @@ class InstalledAddon {
       enabled && enableCatalogs && (manifest.supportsCatalog || manifest.catalogs.isNotEmpty);
 
   bool get isSearchActive =>
-      enabled && enableSearch && (manifest.catalogs.any((c) => c.supportsSearch) || manifest.supportsCatalog);
+      enabled && enableSearch && manifest.supportsSearch;
 
   bool get isSubtitlesActive =>
       enabled && enableSubtitles && manifest.supportsSubtitles;

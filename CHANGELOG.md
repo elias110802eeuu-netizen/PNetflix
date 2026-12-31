@@ -5,6 +5,15 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.11] - 2026-12-31
+
+### Fixed
+
+- **The search finds films and series with any set of addons.** Many only list
+  what is popular; when none can search, the default catalog (Cinemeta) is
+  asked, without installing it. The notice that asked for that one is gone.
+- An addon shows the "Search" feature only when it can search.
+
 ## [2.0.10] - 2026-12-31
 
 ### Fixed

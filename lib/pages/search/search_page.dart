@@ -23,7 +23,6 @@ import '../../widgets/movie/movie_slider_section.dart';
 import '../anime/anime_details_page.dart';
 import '../../widgets/search/magnet_files_view.dart';
 import '../player/player_screen.dart';
-import '../settings/addons_settings_page.dart';
 import '../../services/theme/app_colors.dart';
 import '../../services/app_units.dart';
 
@@ -588,17 +587,6 @@ class _SearchPageState extends State<SearchPage> {
         onAction: () => _performSearch(_lastQuery),
       );
     }
-    // "No results" would send the viewer looking for another spelling, when
-    // nothing was asked in the first place.
-    if (_lastQuery.isNotEmpty && _typeFilter.searchesAddons && !_canSearch) {
-      return _buildDeadEnd(
-        Icons.extension_off_rounded,
-        context.l10n.searchNoAddon,
-        actionIcon: Icons.extension_rounded,
-        actionLabel: context.l10n.searchOpenAddons,
-        onAction: _openAddons,
-      );
-    }
     if (_lastQuery.isNotEmpty) {
       return _buildPlaceholder(
         Icons.search_off_rounded,
@@ -615,21 +603,11 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  /// Whether any addon in use has a catalog that takes a search.
-  static bool get _canSearch => AddonManager.instance.activeSearchAddons.any(
-        (addon) => addon.manifest.catalogs.any((c) => c.supportsSearch),
-      );
-
   void _clearFilters() => setState(() {
         _decade = null;
         _minRating = null;
         _genre = null;
       });
-
-  Future<void> _openAddons() async {
-    await pushPage(context, const AddonsSettingsPage());
-    if (mounted && _lastQuery.isNotEmpty) _performSearch(_lastQuery);
-  }
 
   /// Nothing to show, why, and the way out of it.
   Widget _buildDeadEnd(
