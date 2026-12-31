@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -26,7 +27,9 @@ abstract final class MyListService {
         items.value = [];
       }
     }
-    await syncAll();
+    // Not waited for: `main()` waits for this before the first frame, and a
+    // slow network held the app on a blank screen.
+    unawaited(syncAll());
   }
 
   static Future<void> syncAll() async {
