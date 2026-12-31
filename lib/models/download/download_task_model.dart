@@ -35,6 +35,9 @@ class DownloadTask {
   final String? magnet;
   final String? infoHash;
   final int? fileIdx;
+
+  /// The file inside the torrent, which [fileIdx] alone can get wrong.
+  final String? filename;
   final Map<String, String>? headers;
 
   /// The resolution the source advertised, as `StreamSource.quality` reads
@@ -82,6 +85,7 @@ class DownloadTask {
     this.magnet,
     this.infoHash,
     this.fileIdx,
+    this.filename,
     this.headers,
     this.quality,
     this.audioLanguages = const [],
@@ -183,6 +187,7 @@ class DownloadTask {
       magnet: magnet ?? this.magnet,
       infoHash: infoHash ?? this.infoHash,
       fileIdx: fileIdx,
+      filename: filename,
       headers: headers,
       quality: quality,
       audioLanguages: audioLanguages,
@@ -218,6 +223,7 @@ class DownloadTask {
       'magnet': magnet,
       'infoHash': infoHash,
       'fileIdx': fileIdx,
+      'filename': filename,
       'headers': headers,
       'quality': quality,
       'audioLanguages': audioLanguages,
@@ -253,6 +259,7 @@ class DownloadTask {
       magnet: json['magnet'] as String?,
       infoHash: json['infoHash'] as String?,
       fileIdx: json['fileIdx'] as int?,
+      filename: json['filename'] as String?,
       headers: (json['headers'] as Map<String, dynamic>?)?.map(
         (k, v) => MapEntry(k, v.toString()),
       ),

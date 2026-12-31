@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -11,6 +12,7 @@ import '../../models/stream/stream_model.dart';
 import '../../utils/download/download_path_helper.dart';
 import '../../utils/platform/storage_space_helper.dart';
 import '../debrid/debrid_service.dart';
+import '../playback_coordinator.dart';
 import '../stream/torrent_stream_service.dart';
 import 'hls_download_engine.dart';
 
@@ -33,12 +35,23 @@ class DownloadService {
   bool _isInitialized = false;
 
   // Active HTTP download clients/subscriptions keyed by taskId
-  final Map<String, HttpClientRequest> _httpRequests = {};
-  final Map<String, StreamSubscription<List<int>>> _httpSubscriptions = {};
+  final Map<String, HttpClient> _httpClients = {};
   final Map<String, IOSink> _httpFileSinks = {};
 
-  // Flag for coordinated pause/cancellation
-  final Set<String> _canceledOrPausedTaskIds = {};
+  /// The attempt each task is on. Pausing, canceling and resuming all start a
+  /// new number, so an attempt still waiting for an answer finds out it was
+  /// left behind, instead of writing to the same file as the next one.
+  final Map<String, int> _runs = {};
+
+  int _startRun(String taskId) => _runs[taskId] = (_runs[taskId] ?? 0) + 1;
+  bool _isCurrent(String taskId, int run) => _runs[taskId] == run;
+
+  /// How many times in a row a transfer may fail without a single new byte.
+  static const _maxAttempts = 5;
+
+  /// The wait before a new try, multiplied by how many have failed.
+  @visibleForTesting
+  static Duration retryUnit = const Duration(seconds: 2);
 
   // ── Initialization ────────────────────────────────────────────────────────
   Future<void> initialize() async {
@@ -115,13 +128,20 @@ class DownloadService {
     _updateWakelockState();
   }
 
+  bool _holdsWakelock = false;
+
   void _updateWakelockState() {
     final hasActive = tasksNotifier.value.any((t) => t.status == DownloadStatus.downloading);
-    if (hasActive) {
-      WakelockPlus.enable();
-    } else {
-      WakelockPlus.disable();
-    }
+    if (hasActive == _holdsWakelock) return;
+    _holdsWakelock = hasActive;
+    // The lock is one for the whole app: a download that ends must not turn
+    // the screen off on the film being watched.
+    if (!hasActive && PlaybackCoordinator.isPlaying) return;
+    unawaited(
+      WakelockPlus.toggle(enable: hasActive).catchError(
+        (Object e) => debugPrint('[DownloadService] wakelock: $e'),
+      ),
+    );
   }
 
   // ── Public API: Start Download ─────────────────────────────────────────────
@@ -196,7 +216,30 @@ class DownloadService {
       }
     }
 
-    final targetPath = p.join(downloadDir, '$baseFilename$targetExt');
+    final existing = tasksNotifier.value
+        .where((t) =>
+            t.mediaId == mediaId && t.season == season && t.episode == episode)
+        .firstOrNull;
+    if (existing != null &&
+        (existing.isDownloading ||
+            existing.isCompleted ||
+            existing.status == DownloadStatus.queued)) {
+      return existing;
+    }
+
+    final targetPath = _freePath(
+      [
+        p.join(downloadDir, '$baseFilename$targetExt'),
+        if (year != null && year.isNotEmpty)
+          p.join(
+            downloadDir,
+            '$baseFilename (${DownloadPathHelper.sanitizeFilename(year)})$targetExt',
+          ),
+        for (var n = 2; n < 100; n++)
+          p.join(downloadDir, '$baseFilename ($n)$targetExt'),
+      ],
+      except: existing,
+    );
 
     final task = DownloadTask(
       id: taskId,
@@ -222,6 +265,7 @@ class DownloadService {
       magnet: fullMagnet,
       infoHash: infoHash,
       fileIdx: source.fileIdx,
+      filename: source.filename,
       headers: source.headers,
       // Read off the source now, because the source object is gone by the
       // time the Downloads row is drawn -- and these are the two things a
@@ -236,21 +280,23 @@ class DownloadService {
       createdAt: now,
     );
 
-    // Deduplicate against existing tasks
-    final current = List<DownloadTask>.from(tasksNotifier.value);
-    final existingIdx = current.indexWhere((t) =>
-        t.id == taskId ||
-        (t.mediaId == mediaId && t.season == season && t.episode == episode));
-
-    if (existingIdx != -1) {
-      final existing = current[existingIdx];
-      if (existing.isDownloading) return existing;
-      if (existing.isCompleted) return existing;
-      current.removeAt(existingIdx);
+    // It takes the place of a stopped one, and goes on from what that one had
+    // only when both are the same file: the end of one release after the
+    // start of another is a film that breaks halfway.
+    if (existing != null) {
+      _startRun(existing.id);
+      await _cleanupHttpTask(existing.id);
+    }
+    if (existing == null || !_isSameFile(existing, task)) {
+      if (existing != null) await _deletePartials(existing.targetFilePath);
+      await _deletePartials(targetPath);
     }
 
-    current.insert(0, task);
-    tasksNotifier.value = current;
+    tasksNotifier.value = [
+      task,
+      for (final t in tasksNotifier.value)
+        if (t.id != existing?.id) t,
+    ];
     await _persistTasks();
 
     // Begin download in background without blocking caller/player
@@ -258,22 +304,59 @@ class DownloadService {
     return task;
   }
 
+  /// The first of [paths] no other download writes to: two films may share a
+  /// title.
+  String _freePath(List<String> paths, {DownloadTask? except}) {
+    final taken = {
+      for (final t in tasksNotifier.value)
+        if (t.id != except?.id && t.status != DownloadStatus.canceled)
+          t.targetFilePath,
+    };
+    return paths.firstWhere(
+      (path) => !taken.contains(path),
+      orElse: () => paths.last,
+    );
+  }
+
+  static bool _isSameFile(DownloadTask a, DownloadTask b) {
+    if (a.sourceType != b.sourceType || a.targetFilePath != b.targetFilePath) {
+      return false;
+    }
+    final hash = a.infoHash?.toLowerCase();
+    return hash == null
+        ? a.rawUrl == b.rawUrl
+        : hash == b.infoHash?.toLowerCase() &&
+            a.fileIdx == b.fileIdx &&
+            a.filename == b.filename;
+  }
+
+  static Future<void> _deletePartials(String targetPath) async {
+    for (final ending in const ['.part', '.hls_meta.json']) {
+      final file = File('$targetPath$ending');
+      try {
+        if (await file.exists()) await file.delete();
+      } catch (e) {
+        debugPrint('[DownloadService] leftover not deleted: $e');
+      }
+    }
+  }
+
   Future<void> _executeDownload(DownloadTask task) async {
-    _canceledOrPausedTaskIds.remove(task.id);
+    final run = _startRun(task.id);
     _updateTask(task.copyWith(status: DownloadStatus.downloading, error: null));
 
     switch (task.sourceType) {
       case DownloadSourceType.p2p:
-        await _executeP2PDownload(task);
+        await _executeP2PDownload(task, run);
         break;
       case DownloadSourceType.debrid:
-        await _executeDebridDownload(task);
+        await _executeDebridDownload(task, run);
         break;
       case DownloadSourceType.http:
         if (HlsDownloadEngine.isHlsUrl(task.rawUrl)) {
-          await _executeHlsDownload(task);
+          await _executeHlsDownload(task, run);
         } else {
-          await _executeHttpDownload(task);
+          await _executeHttpDownload(task, run);
         }
         break;
     }
@@ -281,7 +364,7 @@ class DownloadService {
 
   // ── Engine 1: TorrServer P2P Swarm Download ───────────────────────────────
 
-  Future<void> _executeP2PDownload(DownloadTask task) async {
+  Future<void> _executeP2PDownload(DownloadTask task, int run) async {
     try {
       final tss = TorrentStreamService();
       if (!tss.controller.isRunning || tss.state != EngineState.ready) {
@@ -300,7 +383,10 @@ class DownloadService {
         season: task.season,
         episode: task.episode,
         fileIdx: task.fileIdx,
+        filename: task.filename,
       );
+      // Finding the file can take most of a minute: time to change one's mind.
+      if (!_isCurrent(task.id, run)) return;
 
       if (streamUrl == null || streamUrl.isEmpty) {
         throw Exception('TorrServer could not resolve media stream URL');
@@ -312,9 +398,9 @@ class DownloadService {
       // Stream torrent from TorrServer over loopback directly to destination file
       final p2pTask = task.copyWith(rawUrl: streamUrl, infoHash: hash);
       _updateTask(p2pTask);
-      await _executeHttpDownload(p2pTask);
+      await _executeHttpDownload(p2pTask, run);
     } catch (e) {
-      if (!_canceledOrPausedTaskIds.contains(task.id)) {
+      if (_isCurrent(task.id, run)) {
         _updateTask(task.copyWith(
           status: DownloadStatus.failed,
           error: e.toString(),
@@ -325,7 +411,7 @@ class DownloadService {
 
   // ── Engine 2: Cloud Debrid Resolve + Dart HTTP Download ────────────────────
 
-  Future<void> _executeDebridDownload(DownloadTask task) async {
+  Future<void> _executeDebridDownload(DownloadTask task, int run) async {
     try {
       final debrid = DebridService();
       final magnet = task.magnet ?? (task.infoHash != null ? 'magnet:?xt=urn:btih:${task.infoHash}' : '');
@@ -333,10 +419,11 @@ class DownloadService {
       final debridFiles = await debrid.resolveMagnet(
         magnet: magnet,
         fileIndex: task.fileIdx,
-        filename: task.title,
+        filename: task.filename ?? task.title,
         season: task.season,
         episode: task.episode,
       );
+      if (!_isCurrent(task.id, run)) return;
 
       if (debridFiles.isEmpty || debridFiles.first.downloadUrl.isEmpty) {
         throw Exception('Debrid cloud returned no direct download links');
@@ -345,11 +432,12 @@ class DownloadService {
       final directDownloadUrl = debridFiles.first.downloadUrl;
       final debridTask = task.copyWith(rawUrl: directDownloadUrl);
       if (HlsDownloadEngine.isHlsUrl(directDownloadUrl)) {
-        await _executeHlsDownload(debridTask);
+        await _executeHlsDownload(debridTask, run);
       } else {
-        await _executeHttpDownload(debridTask);
+        await _executeHttpDownload(debridTask, run);
       }
     } catch (e) {
+      if (!_isCurrent(task.id, run)) return;
       _updateTask(task.copyWith(
         status: DownloadStatus.failed,
         error: e.toString(),
@@ -359,15 +447,17 @@ class DownloadService {
 
   // ── Engine 3: Full HLS Multi-Segment Downloader ────────────────────────────
 
-  Future<void> _executeHlsDownload(DownloadTask task) async {
+  Future<void> _executeHlsDownload(DownloadTask task, int run) async {
     try {
       await HlsDownloadEngine.downloadHlsStream(
         task: task,
-        onProgress: (updated) => _updateTask(updated),
-        isPausedOrCanceled: () => _canceledOrPausedTaskIds.contains(task.id),
+        onProgress: (updated) {
+          if (_isCurrent(task.id, run)) _updateTask(updated);
+        },
+        isPausedOrCanceled: () => !_isCurrent(task.id, run),
       );
     } catch (e) {
-      if (!_canceledOrPausedTaskIds.contains(task.id)) {
+      if (_isCurrent(task.id, run)) {
         _updateTask(task.copyWith(
           status: DownloadStatus.failed,
           error: e.toString(),
@@ -378,228 +468,198 @@ class DownloadService {
 
   // ── Engine 4: Dart HTTP Client with Range-based Resumption ─────────────────
 
-  Future<void> _executeHttpDownload(DownloadTask task, {int attempt = 1}) async {
+  /// [attempt] counts the tries in a row that brought nothing new: a long
+  /// download over a poor connection may drop many more times than that.
+  Future<void> _executeHttpDownload(
+    DownloadTask task,
+    int run, {
+    int attempt = 1,
+  }) async {
     final urlStr = task.rawUrl;
     if (urlStr == null || urlStr.isEmpty) {
       _updateTask(task.copyWith(status: DownloadStatus.failed, error: 'Empty download URL'));
       return;
     }
 
-    final partFilePath = '${task.targetFilePath}.part';
-    final partFile = File(partFilePath);
-    if (!await partFile.parent.exists()) {
-      await partFile.parent.create(recursive: true);
-    }
-
-    int existingBytes = 0;
-    if (await partFile.exists()) {
-      existingBytes = await partFile.length();
-    }
-
-    // Check if task was already fully downloaded but not yet finalized
-    if (task.totalBytes > 0 && existingBytes >= task.totalBytes) {
-      await _finalizeDownloadedFile(task, partFile);
-      return;
-    }
+    final partFile = File('${task.targetFilePath}.part');
+    var hadBytes = 0;
+    var received = 0;
+    var total = task.totalBytes;
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 25);
+    _httpClients[task.id] = client;
 
     try {
-      final uri = Uri.parse(urlStr);
-      final client = HttpClient();
-      client.connectionTimeout = const Duration(seconds: 25);
-
-      final request = await client.getUrl(uri);
-      _httpRequests[task.id] = request;
-
-      // Add custom headers & user agent
-      if (task.headers != null) {
-        task.headers!.forEach((k, v) => request.headers.set(k, v));
+      if (!await partFile.parent.exists()) {
+        await partFile.parent.create(recursive: true);
       }
+      if (await partFile.exists()) hadBytes = await partFile.length();
+      received = hadBytes;
+
+      // Whole already, only not finalized yet.
+      if (total > 0 && hadBytes == total) {
+        if (_isCurrent(task.id, run)) await _finalizeDownloadedFile(task, partFile);
+        return;
+      }
+
+      final request = await client.getUrl(Uri.parse(urlStr));
+      if (!_isCurrent(task.id, run)) return;
+
+      task.headers?.forEach((k, v) => request.headers.set(k, v));
       if (task.headers == null || !task.headers!.containsKey('User-Agent')) {
         request.headers.set(
           'User-Agent',
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         );
       }
-
-      // Range header for seamless resumption
-      if (existingBytes > 0) {
-        request.headers.set('Range', 'bytes=$existingBytes-');
-      }
+      if (hadBytes > 0) request.headers.set('Range', 'bytes=$hadBytes-');
 
       final response = await request.close();
       final isPartial = response.statusCode == HttpStatus.partialContent;
-      final isOk = response.statusCode == HttpStatus.ok;
+      final range = RegExp(r'^bytes (?:(\d+)-\d+|\*)/(\d+)$').firstMatch(
+        response.headers.value(HttpHeaders.contentRangeHeader) ?? '',
+      );
+      final from = int.tryParse(range?[1] ?? '');
+      final whole = int.tryParse(range?[2] ?? '');
 
-      if (!isPartial && !isOk) {
-        // If range was unsatisfiable (416), file is probably already fully downloaded
-        if (response.statusCode == HttpStatus.requestedRangeNotSatisfiable && existingBytes > 0) {
-          await _finalizeDownloadedFile(task, partFile);
+      if (response.statusCode == HttpStatus.requestedRangeNotSatisfiable &&
+          hadBytes > 0) {
+        if (whole == hadBytes) {
+          if (_isCurrent(task.id, run)) await _finalizeDownloadedFile(task, partFile);
           return;
         }
+        await _startOver(partFile);
+        throw const HttpException('what was downloaded is of another file');
+      }
+      if (!isPartial && response.statusCode != HttpStatus.ok) {
         throw Exception('Server returned HTTP ${response.statusCode}: ${response.reasonPhrase}');
       }
-
-      int totalContentLength = response.contentLength;
-      int totalBytes = task.totalBytes;
-
-      if (isPartial) {
-        totalBytes = existingBytes + (totalContentLength > 0 ? totalContentLength : 0);
-      } else if (isOk) {
-        existingBytes = 0; // Server did not accept Range, restarting from 0
-        totalBytes = totalContentLength > 0 ? totalContentLength : 0;
+      // A link that now leads to a file of another size, or to another place
+      // in it, must not be added to what is there.
+      if (isPartial &&
+          hadBytes > 0 &&
+          ((from != null && from != hadBytes) ||
+              (whole != null && task.totalBytes > 0 && whole != task.totalBytes))) {
+        await _startOver(partFile);
+        throw const HttpException('the file is not the same any more');
       }
 
-      // Check available disk space
-      final enoughSpace = await StorageSpaceHelper.hasEnoughSpace(
+      final length = max(0, response.contentLength);
+      if (isPartial) {
+        total = whole ?? (length > 0 ? hadBytes + length : 0);
+      } else {
+        received = 0; // No ranges here: from the beginning.
+        total = length;
+      }
+
+      final hasSpace = await StorageSpaceHelper.hasEnoughSpace(
         partFile.parent.path,
-        totalBytes > 0 ? (totalBytes - existingBytes) : 1024 * 1024 * 500,
+        total > 0 ? total - received : 1024 * 1024 * 500,
       );
-      if (!enoughSpace) {
+      if (!hasSpace) {
         throw Exception('Insufficient free disk space on target partition');
       }
+      if (!_isCurrent(task.id, run)) return;
 
-      final mode = (existingBytes > 0 && isPartial) ? FileMode.append : FileMode.write;
-      final sink = partFile.openWrite(mode: mode);
-      _httpFileSinks[task.id] = sink;
-
-      int receivedSoFar = existingBytes;
-      int bytesInLastSecond = 0;
-      DateTime lastSpeedCalc = DateTime.now();
-
-      final subscription = response.listen(
-        (chunk) {
-          sink.add(chunk);
-          receivedSoFar += chunk.length;
-          bytesInLastSecond += chunk.length;
-
-          final now = DateTime.now();
-          final elapsed = now.difference(lastSpeedCalc).inMilliseconds;
-
-          if (elapsed >= 1000) {
-            final speed = (bytesInLastSecond / (elapsed / 1000.0));
-            bytesInLastSecond = 0;
-            lastSpeedCalc = now;
-
-            int? eta;
-            if (speed > 0 && totalBytes > receivedSoFar) {
-              eta = ((totalBytes - receivedSoFar) / speed).ceil();
-            }
-
-            _updateTask(task.copyWith(
-              status: DownloadStatus.downloading,
-              receivedBytes: receivedSoFar,
-              totalBytes: totalBytes > 0 ? totalBytes : receivedSoFar,
-              speedBytesPerSec: speed,
-              etaSeconds: eta,
-              error: null,
-            ));
-          }
-        },
-        onDone: () async {
-          try {
-            await sink.flush();
-            await sink.close();
-          } catch (_) {
-            // The stream has ended and the bytes are on disk; a sink that will
-            // not flush has usually already been closed.
-          }
-          _httpFileSinks.remove(task.id);
-          _httpSubscriptions.remove(task.id);
-          _httpRequests.remove(task.id);
-
-          if (_canceledOrPausedTaskIds.contains(task.id)) return;
-
-          // Check if stream closed prematurely before reaching total bytes (common 99% hiccup)
-          if (totalBytes > 0 && receivedSoFar < (totalBytes - 2048) && attempt < 5) {
-            debugPrint('[DownloadService] Stream closed prematurely ($receivedSoFar / $totalBytes bytes). Auto-reconnecting attempt ${attempt + 1}...');
-            _updateTask(task.copyWith(
-              status: DownloadStatus.downloading,
-              error: 'Reconnecting remaining data (attempt $attempt)...',
-              speedBytesPerSec: 0.0,
-            ));
-            await Future.delayed(Duration(seconds: attempt));
-            if (!_canceledOrPausedTaskIds.contains(task.id)) {
-              await _executeHttpDownload(
-                task.copyWith(receivedBytes: receivedSoFar, totalBytes: totalBytes),
-                attempt: attempt + 1,
-              );
-            }
-            return;
-          }
-
-          await _finalizeDownloadedFile(
-            task.copyWith(
-              receivedBytes: receivedSoFar,
-              totalBytes: totalBytes > 0 ? totalBytes : receivedSoFar,
-            ),
-            partFile,
-          );
-        },
-        onError: (err) async {
-          try {
-            await sink.flush();
-            await sink.close();
-          } catch (_) {
-            // Already on the error path. Closing the sink is tidy-up, not
-            // recovery.
-          }
-          _httpFileSinks.remove(task.id);
-          _httpSubscriptions.remove(task.id);
-          _httpRequests.remove(task.id);
-
-          if (_canceledOrPausedTaskIds.contains(task.id)) return;
-
-          // Auto-reconnect up to 4 attempts on network error
-          if (attempt < 5) {
-            debugPrint('[DownloadService] Download network error: $err. Auto-reconnecting attempt ${attempt + 1}...');
-            _updateTask(task.copyWith(
-              status: DownloadStatus.downloading,
-              error: 'Reconnecting (attempt $attempt)...',
-              speedBytesPerSec: 0.0,
-            ));
-            await Future.delayed(Duration(seconds: attempt * 2));
-            if (!_canceledOrPausedTaskIds.contains(task.id)) {
-              await _executeHttpDownload(
-                task.copyWith(receivedBytes: receivedSoFar, totalBytes: totalBytes),
-                attempt: attempt + 1,
-              );
-            }
-            return;
-          }
-
-          _updateTask(task.copyWith(
-            status: DownloadStatus.failed,
-            error: err.toString(),
-            speedBytesPerSec: 0.0,
-          ));
-        },
-        cancelOnError: true,
+      final sink = partFile.openWrite(
+        mode: isPartial ? FileMode.append : FileMode.write,
       );
-
-      _httpSubscriptions[task.id] = subscription;
+      _httpFileSinks[task.id] = sink;
+      try {
+        await _receive(response, sink, task, run, received, total,
+            (bytes) => received = bytes);
+        await sink.close();
+      } catch (_) {
+        // Closing it again may fail too, and would hide what went wrong.
+        await sink.close().catchError((Object _) {});
+        rethrow;
+      } finally {
+        if (_httpFileSinks[task.id] == sink) _httpFileSinks.remove(task.id);
+      }
+      if (!_isCurrent(task.id, run)) return;
+      if (total > 0 && received != total) {
+        throw HttpException('closed at $received of $total bytes');
+      }
+      await _finalizeDownloadedFile(
+        task.copyWith(receivedBytes: received, totalBytes: received),
+        partFile,
+      );
     } catch (e) {
-      _cleanupHttpTask(task.id);
-      if (!_canceledOrPausedTaskIds.contains(task.id)) {
-        if (attempt < 5) {
-          debugPrint('[DownloadService] Exception in HTTP download: $e. Auto-reconnecting attempt ${attempt + 1}...');
-          _updateTask(task.copyWith(
-            status: DownloadStatus.downloading,
-            error: 'Reconnecting (attempt $attempt)...',
-            speedBytesPerSec: 0.0,
-          ));
-          await Future.delayed(Duration(seconds: attempt * 2));
-          if (!_canceledOrPausedTaskIds.contains(task.id)) {
-            await _executeHttpDownload(task, attempt: attempt + 1);
-            return;
-          }
-        }
+      if (!_isCurrent(task.id, run)) return;
+      // What is on disk, not what came: on a full one they are not the same.
+      received = await partFile.exists() ? await partFile.length() : 0;
+      if (!_isCurrent(task.id, run)) return;
+      final failed = received > hadBytes ? 1 : attempt;
+      // Never finalized from here: what is missing would only show halfway
+      // through the film.
+      if (failed >= _maxAttempts) {
         _updateTask(task.copyWith(
           status: DownloadStatus.failed,
+          receivedBytes: received,
+          totalBytes: total,
           error: e.toString(),
           speedBytesPerSec: 0.0,
         ));
+        return;
       }
+      debugPrint('[DownloadService] ${e.runtimeType}, trying again ($failed)');
+      final next = task.copyWith(
+        status: DownloadStatus.downloading,
+        receivedBytes: received,
+        totalBytes: total,
+        error: 'Reconnecting (attempt $failed)...',
+        speedBytesPerSec: 0.0,
+      );
+      _updateTask(next);
+      await Future<void>.delayed(retryUnit * failed);
+      if (!_isCurrent(task.id, run)) return;
+      await _executeHttpDownload(next, run, attempt: failed + 1);
+    } finally {
+      if (_httpClients[task.id] == client) _httpClients.remove(task.id);
+      client.close(force: true);
     }
+  }
+
+  static Future<void> _startOver(File partFile) async {
+    if (await partFile.exists()) await partFile.delete();
+  }
+
+  /// Writes [response] to [sink] until it ends, fails or is paused.
+  Future<void> _receive(
+    HttpClientResponse response,
+    IOSink sink,
+    DownloadTask task,
+    int run,
+    int already,
+    int total,
+    void Function(int bytes) onReceived,
+  ) async {
+    var received = already;
+    var sinceLast = 0;
+    var last = DateTime.now();
+    await sink.addStream(response.takeWhile((_) => _isCurrent(task.id, run)).map((chunk) {
+      received += chunk.length;
+      sinceLast += chunk.length;
+      onReceived(received);
+
+      final now = DateTime.now();
+      final elapsed = now.difference(last).inMilliseconds;
+      if (elapsed >= 1000) {
+        final speed = sinceLast / (elapsed / 1000.0);
+        sinceLast = 0;
+        last = now;
+        _updateTask(task.copyWith(
+          status: DownloadStatus.downloading,
+          receivedBytes: received,
+          totalBytes: total > 0 ? total : received,
+          speedBytesPerSec: speed,
+          etaSeconds: speed > 0 && total > received
+              ? ((total - received) / speed).ceil()
+              : null,
+        ));
+      }
+      return chunk;
+    }));
   }
 
   Future<void> _finalizeDownloadedFile(DownloadTask task, File partFile) async {
@@ -651,28 +711,26 @@ class DownloadService {
     }
   }
 
-  void _cleanupHttpTask(String taskId) {
-    _httpSubscriptions[taskId]?.cancel();
-    _httpSubscriptions.remove(taskId);
-    _httpRequests[taskId]?.abort();
-    _httpRequests.remove(taskId);
+  /// Ends the transfer of [taskId], and waits until its file is let go.
+  Future<void> _cleanupHttpTask(String taskId) async {
+    // The whole connection: one that has stalled would not notice a pause.
+    _httpClients.remove(taskId)?.close(force: true);
     try {
-      _httpFileSinks[taskId]?.close();
+      await _httpFileSinks.remove(taskId)?.done;
     } catch (_) {
-      // Canceling a download whose sink is already closed.
+      // Cut short on purpose.
     }
-    _httpFileSinks.remove(taskId);
   }
 
   // ── Public API: Pause, Resume, Cancel, Delete ──────────────────────────────
 
   /// Pauses an active download.
   Future<void> pauseDownload(String taskId) async {
-    _canceledOrPausedTaskIds.add(taskId);
+    _startRun(taskId);
     final task = tasksNotifier.value.where((t) => t.id == taskId).firstOrNull;
     if (task == null) return;
 
-    _cleanupHttpTask(taskId);
+    await _cleanupHttpTask(taskId);
 
     _updateTask(task.copyWith(
       status: DownloadStatus.paused,
@@ -683,7 +741,6 @@ class DownloadService {
 
   /// Resumes or retries a paused/failed download.
   Future<void> resumeDownload(String taskId) async {
-    _canceledOrPausedTaskIds.remove(taskId);
     final task = tasksNotifier.value.where((t) => t.id == taskId).firstOrNull;
     if (task == null) return;
 
@@ -708,25 +765,8 @@ class DownloadService {
         // The torrent may already be gone from the engine; the task is being
         // removed either way.
       }
-    } else {
-      final partFile = File('${task.targetFilePath}.part');
-      if (await partFile.exists()) {
-        try {
-          await partFile.delete();
-        } catch (_) {
-          // Leftover .part file. The download is canceled whether or not the
-          // file goes.
-        }
-      }
-      final metaFile = File('${task.targetFilePath}.hls_meta.json');
-      if (await metaFile.exists()) {
-        try {
-          await metaFile.delete();
-        } catch (_) {
-          // Leftover metadata file, same as the .part above.
-        }
-      }
     }
+    await _deletePartials(task.targetFilePath);
 
     _updateTask(task.copyWith(status: DownloadStatus.canceled));
   }

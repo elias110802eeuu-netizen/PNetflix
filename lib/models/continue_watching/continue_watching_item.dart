@@ -26,6 +26,9 @@ class ContinueWatchingItem {
   final String? magnetUrl;
   final String? infoHash;
   final int? fileIdx; // Crucial for multi-file torrents & series episodes
+
+  /// The file inside the torrent, which [fileIdx] alone can get wrong.
+  final String? filename;
   final String? rawUrl;
   final String? streamName;
   final String? streamTitle;
@@ -51,6 +54,7 @@ class ContinueWatchingItem {
     this.magnetUrl,
     this.infoHash,
     this.fileIdx,
+    this.filename,
     this.rawUrl,
     this.streamName,
     this.streamTitle,
@@ -88,6 +92,7 @@ class ContinueWatchingItem {
       url: isTorrent ? (magnetUrl ?? rawUrl) : rawUrl,
       infoHash: infoHash,
       fileIdx: fileIdx,
+      behaviorHints: filename == null ? null : {'filename': filename},
       addonName: addonName ?? 'PlayTorrio',
       headers: headers,
     );
@@ -113,6 +118,7 @@ class ContinueWatchingItem {
       'magnetUrl': magnetUrl,
       'infoHash': infoHash,
       'fileIdx': fileIdx,
+      'filename': filename,
       'rawUrl': rawUrl,
       'streamName': streamName,
       'streamTitle': streamTitle,
@@ -141,6 +147,7 @@ class ContinueWatchingItem {
       magnetUrl: json['magnetUrl']?.toString(),
       infoHash: json['infoHash']?.toString(),
       fileIdx: json['fileIdx'] is int ? json['fileIdx'] : int.tryParse(json['fileIdx']?.toString() ?? ''),
+      filename: json['filename'] as String?,
       rawUrl: json['rawUrl']?.toString(),
       streamName: json['streamName']?.toString(),
       streamTitle: json['streamTitle']?.toString(),
@@ -156,6 +163,7 @@ class ContinueWatchingItem {
     String? magnetUrl,
     String? rawUrl,
     int? fileIdx,
+    String? filename,
   }) {
     return ContinueWatchingItem(
       id: id,
@@ -176,6 +184,7 @@ class ContinueWatchingItem {
       magnetUrl: magnetUrl ?? this.magnetUrl,
       infoHash: infoHash,
       fileIdx: fileIdx ?? this.fileIdx,
+      filename: filename ?? this.filename,
       rawUrl: rawUrl ?? this.rawUrl,
       streamName: streamName,
       streamTitle: streamTitle,

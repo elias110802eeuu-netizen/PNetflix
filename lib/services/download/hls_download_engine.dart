@@ -74,8 +74,16 @@ class HlsDownloadEngine {
     if (await metaFile.exists() && await partFile.exists()) {
       try {
         final metaJson = jsonDecode(await metaFile.readAsString());
-        startSegmentIndex = metaJson['lastSegmentIndex'] as int? ?? 0;
-        totalBytesWritten = await partFile.length();
+        final written = metaJson['bytesWritten'] as int? ?? 0;
+        // Written after the note was: part of a segment that comes again.
+        // Less than it says is a file that lost its end.
+        if (await partFile.length() >= written && written > 0) {
+          final file = await partFile.open(mode: FileMode.append);
+          await file.truncate(written);
+          await file.close();
+          startSegmentIndex = metaJson['lastSegmentIndex'] as int? ?? 0;
+          totalBytesWritten = written;
+        }
       } catch (_) {
         // Unreadable resume metadata means starting from segment 0 rather than
         // refusing to resume at all.
@@ -109,6 +117,10 @@ class HlsDownloadEngine {
           headers,
           isPausedOrCanceled: isPausedOrCanceled,
         );
+        if (isPausedOrCanceled()) {
+          await sink.close();
+          return;
+        }
 
         // Decrypt if AES-128 encrypted
         if (segment.encryptionKey != null) {
@@ -139,7 +151,8 @@ class HlsDownloadEngine {
           eta = ((estimatedTotalBytes - totalBytesWritten) / speed).ceil();
         }
 
-        // Save progress metadata
+        // Save progress metadata, once what it counts is on disk.
+        await sink.flush();
         await metaFile.writeAsString(jsonEncode({
           'lastSegmentIndex': i + 1,
           'totalSegments': segments.length,
@@ -278,17 +291,15 @@ class HlsDownloadEngine {
           final uriMatch = RegExp(r'URI="([^"]+)"').firstMatch(line);
           if (uriMatch != null) {
             final keyUri = baseUri.resolve(uriMatch.group(1)!);
-            try {
-              currentKeyBytes = await _fetchBytes(keyUri, headers);
-            } catch (e) {
-              debugPrint('[HlsDownloadEngine] Failed fetching AES-128 key: $e');
-            }
+            // Without it the segments are noise, so this may not fail quietly.
+            currentKeyBytes = await _fetchBytes(keyUri, headers);
           }
 
           final ivMatch = RegExp(r'IV=0x([0-9a-fA-F]+)').firstMatch(line);
-          if (ivMatch != null) {
-            currentIv = _hexToBytes(ivMatch.group(1)!);
-          }
+          // A key that names none goes by the number of each segment, not by
+          // the vector of the key before.
+          currentIv =
+              ivMatch == null ? null : _hexToBytes(ivMatch.group(1)!);
         } else if (line.contains('METHOD=NONE')) {
           currentKeyBytes = null;
           currentIv = null;

@@ -36,9 +36,13 @@ class DebridMediaMatcher {
   }) {
     if (files.isEmpty) return null;
 
-    // 1. If explicit fileIndex is provided and within range, verify it
+    // 1. The file the addon pointed at, unless it is not even a media file:
+    // then the service lists them in another order.
     if (fileIndex != null && fileIndex >= 0 && fileIndex < files.length) {
-      return files[fileIndex];
+      final n = name(files[fileIndex]).toLowerCase();
+      if (_videoExts.any(n.endsWith) || _audioExts.any(n.endsWith)) {
+        return files[fileIndex];
+      }
     }
 
     // 2. Filter out non-media files (samples, .nfo, .txt, .exe, .jpg, .sub, etc.)

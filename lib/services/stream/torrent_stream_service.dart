@@ -75,7 +75,7 @@ class TorrentStreamService {
   /// Latest torrent update snapshots keyed by infohash.
   final Map<String, TorrentInfo> _latestUpdates = {};
 
-  final ParseTorrentTitle _ptt = ParseTorrentTitle();
+  static final ParseTorrentTitle _ptt = ParseTorrentTitle();
 
   // ─────────────────────────────────────────────────────────────────────────
   // Lifecycle
@@ -154,6 +154,7 @@ class TorrentStreamService {
     int? season,
     int? episode,
     int? fileIdx,
+    String? filename,
   }) async {
     if (!_controller.isRunning || _state != EngineState.ready) {
       final started = await start();
@@ -198,11 +199,12 @@ class TorrentStreamService {
       }
 
       // Auto file picker
-      final selectedFileId = _selectFile(
+      final selectedFileId = pickFile(
         files,
         season: season,
         episode: episode,
-        preferredIdx: fileIdx,
+        fileIdx: fileIdx,
+        filename: filename,
       );
 
       if (selectedFileId == null) {
@@ -296,7 +298,7 @@ class TorrentStreamService {
   // File selection — intelligent auto file picker
   // ─────────────────────────────────────────────────────────────────────────
 
-  bool _isMediaFile(String name) {
+  static bool _isMediaFile(String name) {
     final lower = name.toLowerCase();
     return lower.endsWith('.mp4') ||
         lower.endsWith('.mkv') ||
@@ -315,7 +317,7 @@ class TorrentStreamService {
         lower.endsWith('.wav');
   }
 
-  bool _isFileMatch(String name, int targetSeason, int targetEpisode) {
+  static bool _isEpisode(String name, int targetSeason, int targetEpisode) {
     final result = _ptt.parse(name);
     final parsedSeason = result['season'] as int?;
     final parsedEpisode = result['episode'] as int?;
@@ -332,46 +334,53 @@ class TorrentStreamService {
     return false;
   }
 
-  int? _selectFile(
+  /// The engine's id of the file that was meant, among the [files] of a torrent.
+  ///
+  /// [fileIdx] is an addon's: it counts from 0, in the order of the torrent
+  /// itself. The engine numbers from 1, after sorting by path, and does not
+  /// say what the first order was. The two agree in most torrents and not in
+  /// all, so the number is believed last: the [filename] the addon gave comes
+  /// first, and then a file that names the episode.
+  @visibleForTesting
+  static int? pickFile(
     List<TorrentFileStat> files, {
     int? season,
     int? episode,
-    int? preferredIdx,
+    int? fileIdx,
+    String? filename,
   }) {
     if (files.isEmpty) return null;
+    TorrentFileStat largest(Iterable<TorrentFileStat> some) =>
+        some.reduce((a, b) => b.length > a.length ? b : a);
+    final numbered = fileIdx == null
+        ? null
+        : files.where((f) => f.id == fileIdx + 1).firstOrNull;
 
-    // 1. Preferred index from caller (e.g. Audiobook chapter index)
-    if (preferredIdx != null) {
-      final match = files.where((f) => f.id == preferredIdx).toList();
-      if (match.isNotEmpty) {
-        return match.first.id;
-      }
-    }
-
-    // Filter to media files (video + audio)
-    final mediaFiles = files.where((f) => _isMediaFile(f.path)).toList();
-    if (mediaFiles.isEmpty) {
-      // Fallback: largest file among all
-      final sorted = List<TorrentFileStat>.from(files)
-        ..sort((a, b) => b.length.compareTo(a.length));
-      return sorted.first.id;
-    }
-
-    // 2. Season/episode match
-    if (season != null && episode != null) {
-      final episodeMatches = mediaFiles
-          .where((f) => _isFileMatch(f.path, season, episode))
+    if (filename != null && filename.isNotEmpty) {
+      String base(String path) =>
+          path.split(RegExp(r'[/\\]')).last.toLowerCase();
+      final named = files
+          .where((f) => base(f.path) == base(filename))
           .toList();
-      if (episodeMatches.isNotEmpty) {
-        episodeMatches.sort((a, b) => b.length.compareTo(a.length));
-        return episodeMatches.first.id;
+      if (named.contains(numbered)) return numbered!.id;
+      if (named.isNotEmpty) {
+        return (named.where((f) => f.path == filename).firstOrNull ??
+                largest(named))
+            .id;
       }
     }
 
-    // 3. Largest media file
-    final sorted = List<TorrentFileStat>.from(mediaFiles)
-      ..sort((a, b) => b.length.compareTo(a.length));
-    return sorted.first.id;
+    final media = files.where((f) => _isMediaFile(f.path)).toList();
+    if (media.isEmpty) return (numbered ?? largest(files)).id;
+
+    if (season != null && episode != null) {
+      final matches = media
+          .where((f) => _isEpisode(f.path, season, episode))
+          .toList();
+      if (matches.contains(numbered)) return numbered!.id;
+      if (matches.isNotEmpty) return largest(matches).id;
+    }
+    return media.contains(numbered) ? numbered!.id : largest(media).id;
   }
 
   // ─────────────────────────────────────────────────────────────────────────

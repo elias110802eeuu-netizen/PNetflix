@@ -402,6 +402,7 @@ class ContinueWatchingService {
       rawUrl: source.url,
       infoHash: source.infoHash,
       fileIdx: source.fileIdx,
+      filename: source.filename,
       positionSeconds: positionSeconds,
       totalDurationSeconds: totalDurationSeconds,
       lastWatchedAt: DateTime.now(),

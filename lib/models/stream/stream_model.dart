@@ -27,6 +27,12 @@ class StreamSource {
     this.headers,
   });
 
+  /// The name of the file inside a torrent, for the addons that give it.
+  String? get filename => switch (behaviorHints?['filename']) {
+        final String name when name.isNotEmpty => name,
+        _ => null,
+      };
+
   factory StreamSource.fromJson(Map<String, dynamic> json, String addonName) {
     Map<String, dynamic>? hints;
     if (json['behaviorHints'] is Map) {

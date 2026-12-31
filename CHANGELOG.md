@@ -15,6 +15,15 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A search filter that is on stands out, also where it is only an icon.
 - A search with nothing to show says why: the filters hide it all, or no
   installed addon can search. Both used to read "no results".
+- **A season pack plays the episode that was chosen.** The torrent engine and
+  the addons number its files differently, and the next one could open.
+- **Downloads no longer end up broken**: what one source left is not continued
+  with another, two films of the same title get a file each, an encrypted
+  stream without its key fails instead of saving noise, and pausing or
+  canceling while a download is being prepared works.
+- A download over a poor connection keeps going while it advances, however many
+  times it drops, and one that ends does not turn the screen off on a film.
+- The app opens without waiting for Trakt or Simkl.
 
 ## [2.0.9] - 2026-12-31
 

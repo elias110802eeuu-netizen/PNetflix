@@ -621,7 +621,10 @@ class _PlayerScreenState extends State<PlayerScreen>
           _statsDebridService = null;
           streamUrl = await TorrentStreamService().streamTorrent(
             magnet,
+            season: _currentEpisode?.season,
+            episode: _currentEpisode?.episode,
             fileIdx: _currentSource.fileIdx,
+            filename: _currentSource.filename,
           );
         }
       } else if (rawUrl != null && rawUrl.isNotEmpty) {

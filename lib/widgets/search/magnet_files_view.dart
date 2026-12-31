@@ -243,7 +243,9 @@ class _MagnetFilesViewState extends State<MagnetFilesView> {
         name: 'Torrent Engine',
         title: streamTitle,
         infoHash: _infoHash,
-        fileIdx: file.id,
+        // The engine's own number, written the way an addon counts.
+        fileIdx: file.id - 1,
+        behaviorHints: {'filename': file.name},
         addonName: 'Torrent Engine',
       );
     }
