@@ -6,10 +6,10 @@ import '../models/movie/movie_year.dart';
 /// The narrowing filters the search page offers on every kind of result: a
 /// decade, a minimum rating, a genre, and an alphabetical order.
 ///
-/// They apply to what came back rather than re-querying, so changing one is
-/// instant. An anime result carries its genres from AniList. A film or series
-/// result does not: the page reads its genres from its metadata, and only once
-/// a genre is picked, so a search with no genre picked costs no extra requests.
+/// They apply to what came back rather than re-querying. An anime result
+/// carries its genres and score from AniList. A film or series result has
+/// neither: the page reads them from its metadata, and only once a genre or a
+/// rating is picked, so a search with neither costs no extra requests.
 ///
 /// A title that does not say its year (or its rating) is left out while that
 /// filter is on, not guessed at, the same rule the Anime page's decade filter
@@ -53,14 +53,16 @@ List<T> sortedByTitle<T>(
   return sort == SearchSort.za ? sorted.reversed.toList() : sorted;
 }
 
-/// [genreOf] reads a title's genres from wherever they are kept; a search
-/// answer does not carry them, so the page looks them up once a genre is on.
+/// [genreOf] and [ratingOf] read a title's from wherever they are kept; a
+/// search answer carries neither, so the page looks them up once a filter
+/// needs them. Without [ratingOf], a title has the rating it came with.
 List<MovieSection> filterSections(
   List<MovieSection> sections, {
   int? decade,
   double? minRating,
   String? genre,
   List<String>? Function(Movie movie)? genreOf,
+  double? Function(Movie movie) ratingOf = movieRatingOf,
   SearchSort sort = SearchSort.relevance,
 }) {
   if (decade == null &&
@@ -76,7 +78,7 @@ List<MovieSection> filterSections(
           .where(
             (m) =>
                 decadeMatches(startYearOf(m.year), decade) &&
-                ratingMatches(movieRatingOf(m), minRating) &&
+                ratingMatches(ratingOf(m), minRating) &&
                 genreMatches(genreOf?.call(m), genre),
           )
           .toList(),

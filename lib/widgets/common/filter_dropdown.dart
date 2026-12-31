@@ -34,6 +34,10 @@ class FilterDropdown<T> extends StatelessWidget {
   /// the words gets them and a narrow one gets icons.
   final bool? showLabel;
 
+  /// Whether the choice narrows the list. The pill then stands out, since an
+  /// icon alone reads the same with a filter on as with none.
+  final bool isActive;
+
   const FilterDropdown({
     super.key,
     required this.label,
@@ -42,6 +46,7 @@ class FilterDropdown<T> extends StatelessWidget {
     required this.onSelected,
     this.selectedValue,
     this.showLabel,
+    this.isActive = false,
   });
 
   /// The menu's height ceiling. Past it the route scrolls: uncapped, a long
@@ -142,7 +147,8 @@ class FilterDropdown<T> extends StatelessWidget {
         AppBreakpoints.of(context) != ScreenTier.mobile);
     // Over a hero this pill sits on a photo, so its glyphs stay white; in
     // its own band they follow the theme. See the OverArtwork marker.
-    final tint = headerPillTint(context);
+    final tint = isActive ? AppColors.accent : headerPillTint(context);
+    final decoration = headerPillDecoration(context);
     return FocusHighlight(
       borderRadius: context.rem(AppRem.radiusPill + AppRem.xs),
       child: Builder(
@@ -161,7 +167,12 @@ class FilterDropdown<T> extends StatelessWidget {
                 horizontal: context.rem(isMobile ? AppRem.sm : AppRem.ms),
                 vertical: context.rem(AppRem.sm),
               ),
-              decoration: headerPillDecoration(context),
+              decoration: isActive
+                  ? decoration.copyWith(
+                      color: AppColors.accent.withValues(alpha: 0.16),
+                      border: Border.all(color: AppColors.accent),
+                    )
+                  : decoration,
               alignment: Alignment.center,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -169,7 +180,7 @@ class FilterDropdown<T> extends StatelessWidget {
                   Icon(
                     icon,
                     size: context.rem(AppRem.iconXs),
-                    color: tint.withValues(alpha: 0.70),
+                    color: isActive ? tint : tint.withValues(alpha: 0.70),
                   ),
                   if (!isMobile) ...[
                     SizedBox(width: context.rem(AppRem.snug)),

@@ -56,6 +56,11 @@ class _SearchPageState extends State<SearchPage> {
   /// Whether the last search came back empty because a catalog did not answer.
   bool _failed = false;
 
+  /// Whether the results of this search may take the focus. Never while the
+  /// query is still being typed: the text field would lose it, and on a phone
+  /// that closes the keyboard in the middle of a word.
+  bool _resultsTakeFocus = false;
+
   /// The narrowing filters and the order, the same on every type (see
   /// [SearchFilterBar]). Applied to the results that came back, so changing
   /// one is instant and costs no request.
@@ -63,16 +68,21 @@ class _SearchPageState extends State<SearchPage> {
   int? _minRating;
   SearchSort _sort = SearchSort.relevance;
 
-  /// The genre picked, if any. Anime results carry their genres; a film or
-  /// series result does not, so its genres are read from its metadata into
-  /// [_genres] once a genre is on, and kept for the rest of the session.
+  /// The genre picked, if any. Anime results carry their genres and score; a
+  /// film or series result has neither, so both are read from its metadata
+  /// into [_details] once a genre or a minimum rating is on, and kept for the
+  /// rest of the session.
   String? _genre;
-  final Map<String, List<String>> _genres = {};
-  bool _genresLoading = false;
+  final Map<String, ({List<String> genres, String? rating})> _details = {};
+  bool _detailsLoading = false;
 
-  /// Titles whose genres are read per batch, so the list fills in as they
+  /// Bumped on every read of details, so one that was overtaken does not
+  /// announce the end of the one that replaced it.
+  int _detailsRun = 0;
+
+  /// Titles whose details are read per batch, so the list fills in as they
   /// arrive instead of waiting for the slowest one.
-  static const int _genreBatchSize = 8;
+  static const int _detailsBatchSize = 8;
 
   bool _isMagnetMode = false;
   String _magnetQuery = '';
@@ -166,12 +176,14 @@ class _SearchPageState extends State<SearchPage> {
 
     _debounce = Timer(const Duration(milliseconds: 600), () {
       if (trimmed != _lastQuery) {
-        _performSearch(trimmed);
+        _performSearch(trimmed, takeFocus: false);
       }
     });
   }
 
-  void _performSearch(String query) async {
+  /// [takeFocus] moves a remote on to the first result, for a search that was
+  /// asked for rather than one that runs while typing.
+  void _performSearch(String query, {bool takeFocus = true}) async {
     // Submitting from the keyboard gets here before the typing timer does.
     _debounce?.cancel();
     final trimmed = query.trim();
@@ -197,6 +209,7 @@ class _SearchPageState extends State<SearchPage> {
       _isLoading = true;
       _failed = false;
       _lastQuery = trimmed;
+      _resultsTakeFocus = takeFocus;
       _isMagnetMode = false;
       _results = [];
       _animeResults = [];
@@ -232,7 +245,8 @@ class _SearchPageState extends State<SearchPage> {
             contentType: _typeFilter.addonContentType,
           ),
           (found) => _results = found,
-        ),
+          // Before the page draws, or it would say there is nothing.
+        ).then((_) => _loadDetails()),
       if (_typeFilter.searchesAnime)
         show(
           AnilistService.instance.searchAnime(trimmed),
@@ -244,58 +258,80 @@ class _SearchPageState extends State<SearchPage> {
       _isLoading = false;
       _failed = failed;
     });
-    if (_genre != null) _loadGenres();
   }
 
   void _onGenreChanged(String? genre) {
     setState(() => _genre = genre);
-    if (genre != null) _loadGenres();
+    _loadDetails();
   }
 
-  static String _genreKey(Movie movie) =>
+  void _onMinRatingChanged(int? rating) {
+    setState(() => _minRating = rating);
+    _loadDetails();
+  }
+
+  static String _detailsKey(Movie movie) =>
       '${movie.addonBaseUrl}|${movie.type}|${movie.id}';
 
-  List<String>? _genresOf(Movie movie) => _genres[_genreKey(movie)];
+  List<String>? _genresOf(Movie movie) => _details[_detailsKey(movie)]?.genres;
 
-  /// Reads the genres of the titles not looked up yet, a batch at a time.
-  /// Stops when the genre is cleared, and leaves a title it could not read
+  double? _ratingOf(Movie movie) =>
+      movieRatingOf(movie) ??
+      double.tryParse(_details[_detailsKey(movie)]?.rating ?? '');
+
+  bool get _needsDetails => _genre != null || _minRating != null;
+
+  /// Reads the details of the titles not looked up yet, a batch at a time.
+  /// Stops when no filter needs them, and leaves a title it could not read
   /// unrecorded, so the next pick asks for it again.
-  Future<void> _loadGenres() async {
+  Future<void> _loadDetails() async {
+    if (!mounted || !_needsDetails) return;
     final pending = [
       for (final section in _results)
         for (final movie in section.movies)
-          if (!_genres.containsKey(_genreKey(movie))) movie,
+          if (!_details.containsKey(_detailsKey(movie)) &&
+              (_genre != null || movieRatingOf(movie) == null))
+            movie,
     ];
     if (pending.isEmpty) return;
+    final run = ++_detailsRun;
     final seq = _searchSeq;
-    setState(() => _genresLoading = true);
+    setState(() => _detailsLoading = true);
     try {
-      for (var i = 0; i < pending.length; i += _genreBatchSize) {
-        if (!mounted || _genre == null || seq != _searchSeq) return;
-        final batch = pending.skip(i).take(_genreBatchSize);
-        final found = await Future.wait(batch.map(_fetchGenres));
+      for (var i = 0; i < pending.length; i += _detailsBatchSize) {
+        if (!mounted ||
+            !_needsDetails ||
+            run != _detailsRun ||
+            seq != _searchSeq) {
+          return;
+        }
+        final batch = pending.skip(i).take(_detailsBatchSize);
+        final found = await Future.wait(batch.map(_fetchDetails));
         if (!mounted) return;
-        setState(() {
-          for (final entry in found.nonNulls) {
-            _genres[entry.key] = entry.value;
-          }
-        });
+        setState(() => _details.addEntries(found.nonNulls));
       }
     } finally {
-      if (mounted) setState(() => _genresLoading = false);
+      if (mounted && run == _detailsRun) {
+        setState(() => _detailsLoading = false);
+      }
     }
   }
 
-  Future<MapEntry<String, List<String>>?> _fetchGenres(Movie movie) async {
+  Future<MapEntry<String, ({List<String> genres, String? rating})>?>
+      _fetchDetails(Movie movie) async {
     try {
       final detail = await MetadataService.fetchMeta(
         baseUrl: movie.addonBaseUrl,
         type: movie.type,
         imdbId: movie.id,
       );
-      return MapEntry(_genreKey(movie), detail?.genres ?? const <String>[]);
+      if (detail == null) return null;
+      return MapEntry(
+        _detailsKey(movie),
+        (genres: detail.genres, rating: detail.imdbRating),
+      );
     } catch (e) {
-      debugPrint('[Search] genres for ${movie.name} not read: $e');
+      debugPrint('[Search] details for ${movie.name} not read: $e');
       return null;
     }
   }
@@ -309,7 +345,9 @@ class _SearchPageState extends State<SearchPage> {
       _results = [];
       _animeResults = [];
     });
-    if (_lastQuery.isNotEmpty) _performSearch(_lastQuery);
+    if (_lastQuery.isNotEmpty) {
+      _performSearch(_lastQuery, takeFocus: !_focusNode.hasFocus);
+    }
   }
 
   /// Anime rows lead when the Anime chip is active and trail otherwise, so
@@ -328,6 +366,7 @@ class _SearchPageState extends State<SearchPage> {
       minRating: _minRating?.toDouble(),
       genre: _genre,
       genreOf: _genresOf,
+      ratingOf: _ratingOf,
       sort: _sort,
     );
     final animeSection = anime.isEmpty
@@ -481,7 +520,7 @@ class _SearchPageState extends State<SearchPage> {
               decade: _decade,
               onDecadeChanged: (v) => setState(() => _decade = v),
               minRating: _minRating,
-              onMinRatingChanged: (v) => setState(() => _minRating = v),
+              onMinRatingChanged: _onMinRatingChanged,
               genre: _genre,
               onGenreChanged: _onGenreChanged,
               sort: _sort,
@@ -506,16 +545,17 @@ class _SearchPageState extends State<SearchPage> {
     }
 
     final sections = _resultSections();
-    // A genre is being read: until a title's genres arrive it is not in the
+    // Details are being read: until a title's own arrive it is not in the
     // list, so "no results" would be a lie while the reads are in flight.
-    if (sections.isEmpty && _genresLoading) {
+    if (sections.isEmpty && _detailsLoading) {
       return Center(
         child: CircularProgressIndicator(color: AppColors.accent),
       );
     }
     if (sections.isNotEmpty) {
       return FirstFocusScope(
-        ready: true,
+        // Nor when the field was picked again before the answer came.
+        ready: _resultsTakeFocus && !_focusNode.hasFocus,
         child: ListView.builder(
           clipBehavior: Clip.none,
           padding: EdgeInsets.only(

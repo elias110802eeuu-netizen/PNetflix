@@ -205,6 +205,7 @@ class SearchFilterBar extends StatelessWidget {
                     icon: Icons.calendar_today_rounded,
                     showLabel: showMenuLabels,
                     selectedValue: decade ?? -1,
+                    isActive: decade != null,
                     items: [
                       PopupMenuItem(
                         value: -1,
@@ -224,6 +225,7 @@ class SearchFilterBar extends StatelessWidget {
                     icon: Icons.star_rounded,
                     showLabel: showMenuLabels,
                     selectedValue: minRating ?? 0,
+                    isActive: minRating != null,
                     items: [
                       PopupMenuItem(
                         value: 0,
@@ -241,6 +243,7 @@ class SearchFilterBar extends StatelessWidget {
                     icon: Icons.category_rounded,
                     showLabel: showMenuLabels,
                     selectedValue: genre ?? '',
+                    isActive: genre != null,
                     items: [
                       PopupMenuItem(
                         value: '',
@@ -260,6 +263,7 @@ class SearchFilterBar extends StatelessWidget {
                     icon: Icons.sort_rounded,
                     showLabel: showMenuLabels,
                     selectedValue: sort,
+                    isActive: sort != SearchSort.relevance,
                     items: [
                       PopupMenuItem(
                         value: SearchSort.relevance,

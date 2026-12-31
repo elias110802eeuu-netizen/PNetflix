@@ -5,6 +5,15 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The keyboard no longer closes while typing a search.** Results that arrive
+  in the middle of a word leave the text field alone; a remote still lands on
+  the first one once the search is confirmed.
+- **The minimum rating filter hid every film and series**: the catalog leaves
+  the rating out of its search answers, so it is now read from each title.
+- A search filter that is on stands out, also where it is only an icon.
+
 ## [2.0.9] - 2026-12-31
 
 ### Added
