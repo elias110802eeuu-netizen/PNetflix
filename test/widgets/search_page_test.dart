@@ -45,9 +45,10 @@ http.Client _catalog() => MockClient((request) async {
   return http.Response('{}', 404);
 });
 
-Future<void> _pumpPage(WidgetTester tester) async {
+Future<void> _pumpPage(WidgetTester tester, {bool canSearch = true}) async {
   final addon = InstalledAddon(
     baseUrl: 'https://addon.test',
+    enableSearch: canSearch,
     manifest: AddonManifest(
       id: 'test',
       name: 'Test',
@@ -141,6 +142,26 @@ void main() {
       await _settle(tester);
       expect(find.text('Good One'), findsOneWidget);
       expect(find.text('Bad One'), findsNothing);
+
+      // None is that good: said as such, with the way back.
+      await tester.tap(find.byIcon(Icons.star_rounded).first);
+      await _settle(tester);
+      await tester.tap(find.text('★ 8+').last);
+      await _settle(tester);
+      expect(find.text('The filters hide every result.'), findsOneWidget);
+      await tester.tap(find.text('Clear filters'));
+      await _settle(tester);
+      expect(find.text('Bad One'), findsOneWidget);
+    }, _catalog);
+  });
+
+  testWidgets('without an addon that searches, it says so', (tester) async {
+    await http.runWithClient(() async {
+      await _pumpPage(tester, canSearch: false);
+      await tester.enterText(find.byType(TextField), 'good');
+      await _settle(tester);
+      expect(find.textContaining('No installed addon can search'), findsOneWidget);
+      expect(find.text('Open addons'), findsOneWidget);
     }, _catalog);
   });
 }

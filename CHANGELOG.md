@@ -13,6 +13,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The minimum rating filter hid every film and series**: the catalog leaves
   the rating out of its search answers, so it is now read from each title.
 - A search filter that is on stands out, also where it is only an icon.
+- A search with nothing to show says why: the filters hide it all, or no
+  installed addon can search. Both used to read "no results".
 
 ## [2.0.9] - 2026-12-31
 

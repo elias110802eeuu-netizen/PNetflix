@@ -23,6 +23,7 @@ import '../../widgets/movie/movie_slider_section.dart';
 import '../anime/anime_details_page.dart';
 import '../../widgets/search/magnet_files_view.dart';
 import '../player/player_screen.dart';
+import '../settings/addons_settings_page.dart';
 import '../../services/theme/app_colors.dart';
 import '../../services/app_units.dart';
 
@@ -569,24 +570,33 @@ class _SearchPageState extends State<SearchPage> {
       );
     }
 
+    if (_results.isNotEmpty || _animeResults.isNotEmpty) {
+      return _buildDeadEnd(
+        Icons.filter_alt_off_rounded,
+        context.l10n.searchAllFiltered,
+        actionIcon: Icons.close_rounded,
+        actionLabel: context.l10n.searchClearFilters,
+        onAction: _clearFilters,
+      );
+    }
     if (_failed) {
-      return Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Flexible(
-            child: _buildPlaceholder(
-              Icons.cloud_off_rounded,
-              64,
-              0.2,
-              context.l10n.searchFailed,
-            ),
-          ),
-          TextButton.icon(
-            icon: const Icon(Icons.refresh_rounded),
-            label: Text(context.l10n.commonTryAgain),
-            onPressed: () => _performSearch(_lastQuery),
-          ),
-        ],
+      return _buildDeadEnd(
+        Icons.cloud_off_rounded,
+        context.l10n.searchFailed,
+        actionIcon: Icons.refresh_rounded,
+        actionLabel: context.l10n.commonTryAgain,
+        onAction: () => _performSearch(_lastQuery),
+      );
+    }
+    // "No results" would send the viewer looking for another spelling, when
+    // nothing was asked in the first place.
+    if (_lastQuery.isNotEmpty && _typeFilter.searchesAddons && !_canSearch) {
+      return _buildDeadEnd(
+        Icons.extension_off_rounded,
+        context.l10n.searchNoAddon,
+        actionIcon: Icons.extension_rounded,
+        actionLabel: context.l10n.searchOpenAddons,
+        onAction: _openAddons,
       );
     }
     if (_lastQuery.isNotEmpty) {
@@ -602,6 +612,43 @@ class _SearchPageState extends State<SearchPage> {
       72,
       0.15,
       context.l10n.searchPrompt(_typeFilter.scopeLabel(context.l10n)),
+    );
+  }
+
+  /// Whether any addon in use has a catalog that takes a search.
+  static bool get _canSearch => AddonManager.instance.activeSearchAddons.any(
+        (addon) => addon.manifest.catalogs.any((c) => c.supportsSearch),
+      );
+
+  void _clearFilters() => setState(() {
+        _decade = null;
+        _minRating = null;
+        _genre = null;
+      });
+
+  Future<void> _openAddons() async {
+    await pushPage(context, const AddonsSettingsPage());
+    if (mounted && _lastQuery.isNotEmpty) _performSearch(_lastQuery);
+  }
+
+  /// Nothing to show, why, and the way out of it.
+  Widget _buildDeadEnd(
+    IconData icon,
+    String label, {
+    required IconData actionIcon,
+    required String actionLabel,
+    required VoidCallback onAction,
+  }) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Flexible(child: _buildPlaceholder(icon, 64, 0.2, label)),
+        TextButton.icon(
+          icon: Icon(actionIcon),
+          label: Text(actionLabel),
+          onPressed: onAction,
+        ),
+      ],
     );
   }
 
