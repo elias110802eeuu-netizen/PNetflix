@@ -25,13 +25,15 @@ class CastRelay {
   CastRelay._();
   static final CastRelay instance = CastRelay._();
 
-  /// A live playlist names new pieces for as long as it plays.
-  static const _maxSources = 2000;
+  /// A live playlist names new pieces for as long as it plays, so the ones
+  /// asked for longest ago are let go. A long film has some thousands.
+  static const _maxSources = 20000;
 
   HttpServer? _server;
   String _key = '';
   int _nextId = 0;
   final LinkedHashMap<String, _Source> _sources = LinkedHashMap();
+  final Map<Object, String> _ids = {};
   final Map<String, MkvHls> _converted = {};
   HttpClient? _http;
 
@@ -118,6 +120,7 @@ class CastRelay {
     final server = _server;
     _server = null;
     _sources.clear();
+    _ids.clear();
     _converted.clear();
     _http?.close(force: true);
     _http = null;
@@ -178,15 +181,25 @@ class CastRelay {
   }
 
   String _add(_Source source) {
-    final known = _sources.entries
-        .where((e) => e.value.isSameAs(source))
-        .firstOrNull
-        ?.key;
-    if (known != null) return known;
+    final known = _ids[source.identity];
+    if (known != null) {
+      _touch(known);
+      return known;
+    }
     final id = '${_nextId++}${_extensions[source.type] ?? ''}';
     _sources[id] = source;
-    if (_sources.length > _maxSources) _sources.remove(_sources.keys.first);
+    _ids[source.identity] = id;
+    if (_sources.length > _maxSources) {
+      _ids.remove(_sources.remove(_sources.keys.first)!.identity);
+    }
     return id;
+  }
+
+  /// Marks [id] as in use, and gives what it stands for.
+  _Source? _touch(String id) {
+    final source = _sources.remove(id);
+    if (source != null) _sources[id] = source;
+    return source;
   }
 
   /// Some televisions go by the name and not by the type.
@@ -212,7 +225,7 @@ class CastRelay {
             'Content-Length, Content-Range, Accept-Ranges');
       final path = request.uri.pathSegments;
       final source = path.length == 2 && path[0] == _key
-          ? _sources[path[1]]
+          ? _touch(path[1])
           : null;
       final converted =
           path.length == 3 && path[0] == _key ? _converted[path[1]] : null;
@@ -453,6 +466,5 @@ class _Source {
     );
   }
 
-  bool isSameAs(_Source other) =>
-      uri == other.uri && file?.path == other.file?.path && type == other.type;
+  Object get identity => (uri, file?.path, type);
 }

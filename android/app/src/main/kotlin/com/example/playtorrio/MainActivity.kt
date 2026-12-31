@@ -24,6 +24,7 @@ class MainActivity : AudioServiceActivity() {
     private val CHANNEL = "com.example.playtorrio/power"
     private val BRIGHTNESS_CHANNEL = "com.pnetflix.app/brightness"
     private val UPDATE_CHANNEL = "com.pnetflix.app/update"
+    private val NETWORK_CHANNEL = "com.pnetflix.app/network"
     private val SHARE_CHANNEL = "com.pnetflix.app/share"
     private val TV_MODE_CHANNEL = "com.example.playtorrio/tv_mode"
     private var wifiLock: WifiManager.WifiLock? = null
@@ -61,6 +62,24 @@ class MainActivity : AudioServiceActivity() {
                     val byFeature = pm.hasSystemFeature("android.software.leanback") ||
                         pm.hasSystemFeature("android.hardware.type.television")
                     result.success(byMode || byFeature)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        // How big the network of one of this device's addresses is, in bits,
+        // for looking for televisions in all of it.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NETWORK_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "prefixLength" -> try {
+                    result.success(
+                        java.net.NetworkInterface.getNetworkInterfaces().toList()
+                            .flatMap { it.interfaceAddresses }
+                            .firstOrNull { it.address?.hostAddress == call.arguments }
+                            ?.networkPrefixLength?.toInt()
+                    )
+                } catch (e: Exception) {
+                    result.success(null)
                 }
                 else -> result.notImplemented()
             }
@@ -137,7 +156,10 @@ class MainActivity : AudioServiceActivity() {
                         // 1. High-Performance Low-Latency Wi-Fi Lock
                         if (wifiLock == null) {
                             val wifiManager = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-                            val lockMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            // The low latency one rests while the screen is off,
+                            // which is when this is needed. From 14 on there is
+                            // no other.
+                            val lockMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                                 WifiManager.WIFI_MODE_FULL_LOW_LATENCY
                             } else {
                                 WifiManager.WIFI_MODE_FULL_HIGH_PERF

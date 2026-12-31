@@ -7,14 +7,16 @@ import 'package:flutter/foundation.dart';
 import '../../storage/secure_value_store.dart';
 import '../cast_models.dart';
 import '../cast_relay.dart';
+import '../home_network.dart';
 import 'airplay_client.dart';
 import 'bplist.dart';
 import 'hap.dart';
+import 'mdns.dart';
 
 /// An Apple TV, or a television with AirPlay, reached without Apple's help:
 /// from Android, Windows and Linux. On Apple's own devices the system does it.
 class NetworkAirPlayReceiver implements CastReceiver {
-  static const _port = 7000;
+  static const usualPort = 7000;
   static const _sender = 'PNetflix';
 
   @override
@@ -22,6 +24,7 @@ class NetworkAirPlayReceiver implements CastReceiver {
   @override
   final String name;
   final InternetAddress address;
+  final int port;
 
   /// Apple's take an HLS stream like any file. Others want to be told.
   final bool isApple;
@@ -30,6 +33,7 @@ class NetworkAirPlayReceiver implements CastReceiver {
     required this.id,
     required this.name,
     required this.address,
+    this.port = usualPort,
     required this.isApple,
   });
 
@@ -41,17 +45,47 @@ class NetworkAirPlayReceiver implements CastReceiver {
     if (info is! Map) return null;
     final id = info['deviceID'];
     final features = info['features'];
-    if (id is! String || features is! int) return null;
-    // Bit 0 is videos the old way, and 49 the new one.
-    if (features & 1 == 0 && features >> 49 & 1 == 0) return null;
+    if (id is! String || features is! int || !_showsVideos(features)) {
+      return null;
+    }
     return NetworkAirPlayReceiver(
       id: id,
       name: info['name'] as String? ?? address.address,
       address: address,
-      isApple: '${info['model']}'.startsWith('AppleTV') ||
-          '${info['model']}'.startsWith('Mac'),
+      isApple: _isApples(info['model']),
     );
   }
+
+  /// The same, from what it announces.
+  static NetworkAirPlayReceiver? announced(
+    MdnsService service,
+    InternetAddress address,
+  ) {
+    final id = service.about['deviceid'];
+    // Two halves, the lower one first: "0x5A7FDFD5,0x3C155FDE".
+    final halves = [
+      for (final half in (service.about['features'] ?? '').split(','))
+        int.tryParse(half.trim()),
+    ];
+    final low = halves.first;
+    if (id == null || low == null) return null;
+    final features = (halves.elementAtOrNull(1) ?? 0) << 32 | low;
+    if (!_showsVideos(features)) return null;
+    return NetworkAirPlayReceiver(
+      id: id,
+      name: service.name,
+      address: address,
+      port: service.port ?? usualPort,
+      isApple: _isApples(service.about['model']),
+    );
+  }
+
+  /// Bit 0 is videos the old way, and 49 the new one.
+  static bool _showsVideos(int features) =>
+      features & 1 != 0 || features >> 49 & 1 != 0;
+
+  static bool _isApples(Object? model) =>
+      '$model'.startsWith('AppleTV') || '$model'.startsWith('Mac');
 
   String get _storageKey => 'airplay_pairing_$id';
 
@@ -59,7 +93,7 @@ class NetworkAirPlayReceiver implements CastReceiver {
   Future<AirPlayClient> _connect(CodePrompt? askCode) async {
     var known = HapCredentials.decode(await SecureValueStore.read(_storageKey));
     if (known != null) {
-      final client = await AirPlayClient.connect(address, _port);
+      final client = await AirPlayClient.connect(address, port);
       try {
         await client.verify(known);
         return client;
@@ -73,7 +107,7 @@ class NetworkAirPlayReceiver implements CastReceiver {
       }
     }
     if (askCode == null) throw const CastCancelled();
-    final pairing = await AirPlayClient.connect(address, _port);
+    final pairing = await AirPlayClient.connect(address, port);
     try {
       known = await pairing.pair(() => askCode(name), deviceName: _sender);
     } finally {
@@ -81,7 +115,7 @@ class NetworkAirPlayReceiver implements CastReceiver {
     }
     if (known == null) throw const CastCancelled();
     await SecureValueStore.write(_storageKey, known.encode());
-    final client = await AirPlayClient.connect(address, _port);
+    final client = await AirPlayClient.connect(address, port);
     try {
       await client.verify(known);
       return client;
@@ -132,6 +166,8 @@ class _NetworkAirPlaySession extends CastSession {
   DateTime _asked = DateTime.now();
 
   _NetworkAirPlaySession(this.receiver, this.client, Duration start) {
+    // It may fail before anybody is waiting for it.
+    _start.future.ignore();
     progress.value = CastProgress(position: start);
     client
       ..onEvent = _heard
@@ -236,13 +272,17 @@ class _NetworkAirPlaySession extends CastSession {
   }
 }
 
-/// Finds them by asking each address of the home network who it is. The usual
-/// way is an announcement to everybody, which many routers do not pass on and
-/// Android only hears with a special lock.
+/// Finds them in two ways at once: with the question they are made to answer,
+/// and by going to each address of the home network, for routers that do not
+/// pass the question on. Newer Apple TVs do not say who they are to whoever
+/// just comes to their door, so those are asked the first way there too.
 class NetworkAirPlayDiscovery {
+  static const _service = '_airplay._tcp.local';
+
   final ValueNotifier<List<NetworkAirPlayReceiver>> found =
       ValueNotifier(const []);
   bool _isRunning = false;
+  RawDatagramSocket? _socket;
 
   static bool get isNeeded => !Platform.isIOS && !Platform.isMacOS;
 
@@ -251,31 +291,75 @@ class NetworkAirPlayDiscovery {
     _isRunning = true;
     found.value = const [];
     try {
-      final local = (await CastRelay.lanAddress()).address;
-      final home = local.substring(0, local.lastIndexOf('.'));
-      final hosts = [
-        for (var i = 1; i < 255; i++)
-          if ('$home.$i' != local) '$home.$i',
-      ];
-      while (_isRunning) {
-        for (var i = 0; i < hosts.length && _isRunning; i += 48) {
-          await Future.wait(hosts.skip(i).take(48).map(_look));
+      final local = await CastRelay.lanAddress();
+      final hosts = await HomeNetwork.neighbors(local);
+      final socket = await RawDatagramSocket.bind(local, 0);
+      if (!_isRunning) return socket.close();
+      _socket = socket;
+      socket.listen((event) {
+        if (event != RawSocketEvent.read) return;
+        for (var d = socket.receive(); d != null; d = socket.receive()) {
+          heard(d.data, d.address);
         }
-        await Future<void>.delayed(const Duration(seconds: 8));
+      }, onError: (Object _) {});
+      unawaited(_visit(hosts));
+      for (var round = 0; _isRunning; round++) {
+        _ask(Mdns.group);
+        await Future<void>.delayed(Duration(seconds: round < 4 ? 1 : 5));
       }
     } catch (e) {
       debugPrint('[AirPlay] not searching: $e');
     }
   }
 
-  void stop() => _isRunning = false;
+  void stop() {
+    _isRunning = false;
+    _socket?.close();
+    _socket = null;
+  }
+
+  void _ask(String host) {
+    try {
+      _socket?.send(Mdns.question(_service), InternetAddress(host), Mdns.port);
+    } catch (_) {
+      // No way there just now.
+    }
+  }
+
+  @visibleForTesting
+  void heard(Uint8List answer, InternetAddress from) {
+    for (final service in Mdns.read(answer, _service)) {
+      _add(NetworkAirPlayReceiver.announced(service, from));
+    }
+  }
+
+  void _add(NetworkAirPlayReceiver? receiver) {
+    if (receiver == null) return;
+    if (found.value.any((r) =>
+        r.id == receiver.id ||
+        r.address.address == receiver.address.address)) {
+      return;
+    }
+    found.value = [...found.value, receiver];
+  }
+
+  Future<void> _visit(List<String> hosts) async {
+    while (_isRunning) {
+      for (var i = 0; i < hosts.length && _isRunning; i += 64) {
+        await Future.wait(hosts.skip(i).take(64).map(_look));
+      }
+      await Future<void>.delayed(const Duration(seconds: 8));
+    }
+  }
 
   Future<void> _look(String host) async {
     if (found.value.any((r) => r.address.address == host)) return;
     final client = HttpClient()
       ..connectionTimeout = const Duration(milliseconds: 1500);
     try {
-      final request = await client.getUrl(Uri.parse('http://$host:7000/info'));
+      final request = await client.getUrl(
+        Uri.parse('http://$host:${NetworkAirPlayReceiver.usualPort}/info'),
+      );
       request.headers.set('X-Apple-ProtocolVersion', '1');
       final response =
           await request.close().timeout(const Duration(seconds: 4));
@@ -284,12 +368,13 @@ class NetworkAirPlayDiscovery {
         bytes.add(part);
         if (bytes.length > 256 * 1024) return;
       }
-      final receiver = NetworkAirPlayReceiver.parse(
-        decodeBplist(bytes.takeBytes()),
-        InternetAddress(host),
-      );
-      if (receiver == null || !_isRunning) return;
-      found.value = [...found.value, receiver];
+      if (!_isRunning) return;
+      final info = decodeBplist(bytes.takeBytes());
+      if (info != null) {
+        _add(NetworkAirPlayReceiver.parse(info, InternetAddress(host)));
+      } else {
+        _ask(host);
+      }
     } catch (_) {
       // Nobody there, or nobody who speaks this.
     } finally {

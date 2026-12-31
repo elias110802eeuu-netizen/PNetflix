@@ -24,6 +24,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A download over a poor connection keeps going while it advances, however many
   times it drops, and one that ends does not turn the screen off on a film.
 - The app opens without waiting for Trakt or Simkl.
+- **Sending to an Apple TV from Android.** The television was told to look for
+  the film at its own address instead of the phone's, which also broke other
+  Smart TVs. Apple TVs that no longer say who they are on request are found by
+  what they announce, and mesh networks are searched whole.
+- A film goes on playing on the television with the phone's screen off, and a
+  long one no longer loses its first pieces.
 - **The torrent engine answers this device only.** It was open, without a
   password, to everyone on the same Wi-Fi.
 

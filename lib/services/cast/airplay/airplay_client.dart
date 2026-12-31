@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
+import '../home_network.dart';
 import 'bplist.dart';
 import 'hap.dart';
 
@@ -77,8 +78,6 @@ class _Wire {
     );
   }
 
-  InternetAddress get localAddress => _socket.address;
-
   Future<void> _read(Uint8List data) async {
     final plain = await cipher?.decrypt(data) ?? data;
     _buffer = Uint8List.fromList([..._buffer, ...plain]);
@@ -125,6 +124,9 @@ class AirPlayClient {
 
   final _Wire _wire;
   final InternetAddress address;
+
+  /// This device's address as the receiver sees it.
+  final InternetAddress localAddress;
   final Queue _waiting = Queue();
   final String _dacpId =
       [for (var i = 0; i < 8; i++) Random.secure().nextInt(256)]
@@ -150,12 +152,19 @@ class AirPlayClient {
   void Function(Map<String, Object?> event)? onEvent;
   void Function()? onClosed;
 
-  AirPlayClient._(this._wire, this.address);
+  AirPlayClient._(this._wire, this.address, this.localAddress);
 
   static Future<AirPlayClient> connect(InternetAddress address, int port) async {
     final socket =
         await Socket.connect(address, port, timeout: const Duration(seconds: 6));
     socket.setOption(SocketOption.tcpNoDelay, true);
+    final InternetAddress local;
+    try {
+      local = await HomeNetwork.towards(address);
+    } catch (_) {
+      socket.destroy();
+      rethrow;
+    }
     late final AirPlayClient client;
     client = AirPlayClient._(
       _Wire(
@@ -164,12 +173,10 @@ class AirPlayClient {
         onClosed: () => client._closed(),
       ),
       address,
+      local,
     );
     return client;
   }
-
-  /// This device's address as the receiver sees it.
-  InternetAddress get localAddress => _wire.localAddress;
 
   // ── Asking and being answered ─────────────────────────────────────────
 
@@ -316,7 +323,13 @@ class AirPlayClient {
           'mediaType': isStreaming ? 'streaming' : 'file',
           'Content-Location': url,
           'Start-Position-Seconds': start.inMilliseconds / 1000,
-          'Start-Position': _time(start),
+          // A live stream has no place to start from.
+          if (!isStreaming || start > Duration.zero)
+            'Start-Position': _time(start),
+          if (isStreaming) ...{
+            'timeToPausePlayback': _noTime,
+            'timeToPauseBuffering': _noTime,
+          },
         },
       }),
       'insert',
@@ -336,6 +349,8 @@ class AirPlayClient {
   static void _need(AirPlayAnswer answer, String step) {
     if (!answer.isOk) throw HttpException('$step: ${answer.status}');
   }
+
+  static const _noTime = {'value': 0, 'timescale': 0, 'flags': 0, 'epoch': 0};
 
   static Map<String, Object> _time(Duration d) =>
       {'value': d.inMilliseconds, 'timescale': 1000, 'flags': 1, 'epoch': 0};

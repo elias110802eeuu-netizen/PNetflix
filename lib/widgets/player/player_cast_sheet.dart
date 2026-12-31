@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../services/app_units.dart';
 import '../../services/cast/air_play.dart';
 import '../../services/cast/airplay/hap.dart';
+import '../../services/cast/cast_awake.dart';
 import '../../services/cast/cast_discovery.dart';
 import '../../services/cast/cast_models.dart';
 import '../../services/cast/cast_relay.dart';
@@ -38,6 +39,7 @@ Future<Duration?> castVideo(
   );
   Duration? left;
   if (session != null) {
+    await CastAwake.hold();
     onStarted();
     left = await navigator.push<Duration>(MaterialPageRoute(
       builder: (_) => PlayerCastPage(
@@ -47,6 +49,7 @@ Future<Duration?> castVideo(
       ),
     ));
     left ??= session.progress.value.position;
+    await CastAwake.release();
   }
   await CastRelay.instance.close();
   return left;
@@ -71,6 +74,9 @@ class _PlayerCastSheetState extends State<PlayerCastSheet> {
   bool _isDone = false;
   String Function(AppLocalizations)? _error;
 
+  /// What went wrong as the code says it, small, for whoever is asked about it.
+  String? _detail;
+
   @override
   void initState() {
     super.initState();
@@ -91,8 +97,10 @@ class _PlayerCastSheetState extends State<PlayerCastSheet> {
     setState(() {
       _connecting = receiver;
       _error = null;
+      _detail = null;
     });
     String Function(AppLocalizations)? error;
+    String? detail;
     try {
       final session = await receiver.play(widget.media, askCode: _askCode);
       if (mounted) {
@@ -106,18 +114,28 @@ class _PlayerCastSheetState extends State<PlayerCastSheet> {
     } on CastCancelled {
       // Their own choice; nothing to say.
     } on HapRefused catch (e) {
+      detail = 'pairing ${e.code}';
       error = (l10n) => e.isBusy ? l10n.playerCastFailed : l10n.castCodeWrong;
     } on CastUnsupported catch (e) {
       debugPrint('[PlayerCastSheet] ${receiver.kind.name}: $e');
+      detail = e.format;
       error = (l10n) => l10n.castUnsupported;
     } catch (e) {
-      debugPrint('[PlayerCastSheet] ${receiver.kind.name}: ${e.runtimeType}');
+      // Only the ones that never carry an address of the film.
+      detail = switch (e) {
+        HttpException(:final message) => message,
+        SocketException(:final message, :final osError) =>
+          osError?.message ?? message,
+        _ => '${e.runtimeType}',
+      };
+      debugPrint('[PlayerCastSheet] ${receiver.kind.name}: $detail');
       error = (l10n) => l10n.playerCastFailed;
     }
     if (!mounted) return;
     setState(() {
       _connecting = null;
       _error = error;
+      _detail = detail;
     });
   }
 
@@ -222,6 +240,7 @@ class _PlayerCastSheetState extends State<PlayerCastSheet> {
                       ),
                     ),
                   ),
+                if (_detail case final detail?) note(detail),
                 if (AirPlayReceiver.isSupported)
                   _row(const AirPlayReceiver()),
                 ValueListenableBuilder(

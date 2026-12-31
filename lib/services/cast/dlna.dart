@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'cast_models.dart';
 import 'cast_relay.dart';
+import 'home_network.dart';
 
 /// Televisions and players that speak DLNA: nearly every smart TV without
 /// Google's or Apple's own system, and many with them.
@@ -73,13 +74,11 @@ class DlnaReceiver implements CastReceiver {
     // Few televisions open an HTTPS address.
     if (CastRelay.isNeeded(media, allowHttps: false)) {
       // The side of this device that the television can see.
-      final socket = await Socket.connect(
+      final [television, ...] = await InternetAddress.lookup(
         transport.host,
-        transport.port,
-        timeout: const Duration(seconds: 5),
+        type: InternetAddressType.IPv4,
       );
-      final local = socket.address;
-      socket.destroy();
+      final local = await HomeNetwork.towards(television);
       url = '${await relay.share(media, type, localAddress: local)}';
     }
     final session = _DlnaSession(this);
@@ -348,11 +347,7 @@ class DlnaDiscovery {
         // question to everybody. None of them ends the search.
         onError: (Object _) {},
       );
-      final home = local.address.substring(0, local.address.lastIndexOf('.'));
-      final everyone = [
-        for (var i = 1; i < 255; i++)
-          if ('$home.$i' != local.address) '$home.$i',
-      ];
+      final everyone = await HomeNetwork.neighbors(local);
       unawaited(_tryUsual(everyone));
       for (var round = 0; _isRunning; round++) {
         for (final target in _targets) {
