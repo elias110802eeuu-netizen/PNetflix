@@ -62,6 +62,8 @@ class MkvHls {
     _segmentEnd = segment.size == null ? 1 << 62 : segment.end;
 
     var cues = <({int time, int offset})>[];
+    // Read once the tracks are known, which may come after it.
+    _Element? index;
     var hasTracks = false;
     var at = _segmentStart;
     while (at < _segmentEnd) {
@@ -69,7 +71,7 @@ class MkvHls {
       if (e.id == 0x1f43b675 || e.size == null) break;
       if (e.id == 0x1654ae6b) hasTracks = true;
       if (e.id == 0x1c53bb6b) {
-        cues = _readCues(await _reader.body(e));
+        index = e;
       } else {
         await _readTop(e);
       }
@@ -80,6 +82,7 @@ class MkvHls {
       if (id == 0x1654ae6b ? hasTracks : _duration > 0) continue;
       if (position != null) await _readTop(await _reader.element(position));
     }
+    if (index != null) cues = _readCues(await _reader.body(index));
     if (cues.isEmpty && _positions[0x1c53bb6b] != null) {
       final e = await _reader.element(_positions[0x1c53bb6b]!);
       if (e.id == 0x1c53bb6b) cues = _readCues(await _reader.body(e));

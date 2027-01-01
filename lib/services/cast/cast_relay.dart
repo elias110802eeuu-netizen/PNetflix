@@ -352,16 +352,21 @@ class CastRelay {
   Future<void> _answerRemote(HttpRequest request, _Source source) async {
     final response = request.response;
     final time = Stopwatch()..start();
+    // A playlist is always read whole: its addresses are changed, and a part of
+    // the original is no part of what comes out.
+    final isList = source.type == 'application/x-mpegurl';
     final remote = await _open(
       source,
-      range: request.headers.value(HttpHeaders.rangeHeader),
+      range: isList ? null : request.headers.value(HttpHeaders.rangeHeader),
     );
     _describe(response, source.type);
-    if (source.type == 'application/x-mpegurl' && remote.statusCode == 200) {
+    if (isList && remote.statusCode == 200) {
       final text = utf8.decode(await _collect(remote), allowMalformed: true);
-      final base = remote.redirects.isEmpty
-          ? source.uri!
-          : source.uri!.resolveUri(remote.redirects.last.location);
+      // Each hop may be relative to the one before it.
+      final base = remote.redirects.fold(
+        source.uri!,
+        (from, hop) => from.resolveUri(hop.location),
+      );
       final body = utf8.encode(_rewrite(text, base, source.headers));
       _giveBytes(request, body);
       _note('list', response.statusCode, time, body.length);

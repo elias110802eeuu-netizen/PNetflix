@@ -36,7 +36,7 @@ class PhoneHandoff {
   }) async {
     try {
       final local = localAddress ?? await CastRelay.lanAddress();
-      final server = await HttpServer.bind(InternetAddress.anyIPv4, 0);
+      final server = await HttpServer.bind(local, 0);
       final random = Random.secure();
       // Short, so the code stays coarse enough to be read from a sofa.
       final key = [
@@ -49,6 +49,8 @@ class PhoneHandoff {
       );
       server.listen(
         (request) => unawaited(handoff._answer(request, '/$key', page)),
+        onError: (Object e) =>
+            debugPrint('[PhoneHandoff] not listening (${e.runtimeType})'),
       );
       return handoff;
     } on IOException catch (e) {

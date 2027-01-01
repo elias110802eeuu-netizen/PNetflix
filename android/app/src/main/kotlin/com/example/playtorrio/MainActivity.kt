@@ -106,8 +106,9 @@ class MainActivity : AudioServiceActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATE_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "install" -> {
-                    val file = File(applicationInfo.dataDir, "files/ota_update/${call.arguments}")
-                    if (!file.exists()) {
+                    val folder = File(applicationInfo.dataDir, "files/ota_update").canonicalFile
+                    val file = File(folder, "${call.arguments}").canonicalFile
+                    if (file.parentFile != folder || !file.exists()) {
                         result.success(false)
                     } else {
                         try {

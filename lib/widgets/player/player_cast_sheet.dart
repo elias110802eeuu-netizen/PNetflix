@@ -117,7 +117,9 @@ class _PlayerCastSheetState extends State<PlayerCastSheet> {
   @override
   void dispose() {
     _discovery.stop();
-    if (_connecting?.kind == CastKind.airPlay && !_isDone) {
+    if (AirPlayReceiver.isSupported &&
+        _connecting?.kind == CastKind.airPlay &&
+        !_isDone) {
       unawaited(AirPlayReceiver.cancel());
     }
     super.dispose();

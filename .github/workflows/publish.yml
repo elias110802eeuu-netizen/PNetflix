@@ -46,12 +46,15 @@ jobs:
       - name: Gather the files
         run: |
           set -euo pipefail
-          grep -q "^version: $VERSION+" pubspec.yaml || {
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "::error::$VERSION is not a version"; exit 1; }
+          line="^version: ${VERSION//./\\.}[+]"
+          grep -q "$line" pubspec.yaml || {
             echo "::error::the code is not version $VERSION"; exit 1; }
           for run in "$APPLE_RUN" "$BUILD_RUN"; do
             commit=$(gh run view "$run" --json headSha --jq .headSha)
             git fetch -q --depth 1 origin "$commit"
-            git show "$commit:pubspec.yaml" | grep -q "^version: $VERSION+" || {
+            git show "$commit:pubspec.yaml" | grep -q "$line" || {
               echo "::error::run $run is of another version"; exit 1; }
           done
 
@@ -79,7 +82,7 @@ jobs:
             grep -q "SHA-256 digest: $CERTIFICATE" signer.txt || {
               echo "::error::$apk is not signed with the owner's key"; exit 1; }
             "$tools/aapt2" dump badging "$apk" > badging.txt
-            grep -q "versionName='$VERSION'" badging.txt || {
+            grep -qF "versionName='$VERSION'" badging.txt || {
               echo "::error::$apk is not version $VERSION"; exit 1; }
           done
 

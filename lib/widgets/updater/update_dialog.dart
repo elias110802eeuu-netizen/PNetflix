@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'
     show Clipboard, ClipboardData, MethodChannel;
-import 'package:http/http.dart' as http;
 import 'package:ota_update/ota_update.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
@@ -12,6 +11,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../l10n/l10n.dart';
 import '../../services/updater/app_updater_service.dart';
+import '../../services/updater/update_download.dart';
 import '../../app_info.dart';
 import '../../services/theme/app_colors.dart';
 import '../../services/app_units.dart';
@@ -44,6 +44,9 @@ class _UpdateDialogState extends State<UpdateDialog> {
   String get _fileName =>
       '${AppInfo.name}_${widget.updateInfo.latestVersion}.apk';
 
+  /// The one going on, on a computer.
+  UpdateDownload? _download;
+
   bool _isDownloading = false;
   double _downloadProgress = 0.0;
 
@@ -57,7 +60,8 @@ class _UpdateDialogState extends State<UpdateDialog> {
 
   @override
   void dispose() {
-    WakelockPlus.disable();
+    // Only what this turned on: a film may be playing behind.
+    if (_isDownloading) WakelockPlus.disable();
     super.dispose();
   }
 
@@ -203,6 +207,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
 
   Future<void> _cancelDownload() async {
     WakelockPlus.disable();
+    _download?.cancel();
     if (_isAndroid) await OtaUpdate().cancel();
   }
 
@@ -219,6 +224,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
             widget.updateInfo.downloadUrl,
             headers: widget.updateInfo.downloadHeaders,
             destinationFilename: _fileName,
+            sha256checksum: widget.updateInfo.sha256,
           )
           .listen(
             (OtaEvent event) {
@@ -325,38 +331,24 @@ class _UpdateDialogState extends State<UpdateDialog> {
       final fileName =
           '${AppInfo.name}-${widget.updateInfo.latestVersion}$extension';
       final filePath = path.join(dir.path, fileName);
-      final file = File(filePath);
-
-      final request = http.Request(
-        'GET',
+      final download = _download = UpdateDownload();
+      var shownAt = DateTime.now();
+      final isWhole = await download.run(
         Uri.parse(widget.updateInfo.downloadUrl),
+        File(filePath),
+        headers: widget.updateInfo.downloadHeaders,
+        sha256: widget.updateInfo.sha256,
+        onProgress: (progress) {
+          final now = DateTime.now();
+          if (!mounted ||
+              (progress < 1 && now.difference(shownAt).inMilliseconds < 100)) {
+            return;
+          }
+          shownAt = now;
+          setState(() => _downloadProgress = progress);
+        },
       );
-      request.headers.addAll(widget.updateInfo.downloadHeaders);
-      final response = await request.send();
-
-      final contentLength = response.contentLength ?? 0;
-      int downloadedBytes = 0;
-      int lastUpdateTime = DateTime.now().millisecondsSinceEpoch;
-
-      final sink = file.openWrite();
-
-      await for (final chunk in response.stream) {
-        sink.add(chunk);
-        downloadedBytes += chunk.length;
-
-        final now = DateTime.now().millisecondsSinceEpoch;
-        if (contentLength > 0 &&
-            mounted &&
-            (now - lastUpdateTime > 100 || downloadedBytes == contentLength)) {
-          lastUpdateTime = now;
-          final progress = downloadedBytes / contentLength;
-          setState(() {
-            _downloadProgress = progress;
-          });
-        }
-      }
-
-      await sink.close();
+      if (!isWhole) return;
 
       if (mounted) {
         WakelockPlus.disable();

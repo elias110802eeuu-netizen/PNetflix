@@ -16,6 +16,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The player here stops as soon as a screen is chosen, not once it plays there,
   and goes on if it could not be sent.
 - If a film does not start on the screen, the app says how far it got.
+- On iPhone and Mac, AirPlay waits longer for a television that was asleep,
+  shows the list when the sound was already on a loudspeaker, and says so when a
+  film breaks halfway.
+- An update is checked against the fingerprint GitHub publishes before it is
+  installed, and a failed download is no longer taken for a finished one.
+- An encrypted piece of a download that cannot be read stops it instead of being
+  saved as it came.
 
 ## [2.0.13] - 2026-12-31
 

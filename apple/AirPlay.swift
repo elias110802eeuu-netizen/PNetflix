@@ -24,6 +24,10 @@ final class AirPlay: NSObject, AVRoutePickerViewDelegate {
   private var isWaiting = false
   private var isPresenting = false
 
+  /// The screen the system was already on has been tried: it may be a
+  /// loudspeaker, which takes the sound and never the picture.
+  private var hasTriedCurrent = false
+
   init(messenger: FlutterBinaryMessenger) {
     channel = FlutterMethodChannel(
       name: "com.pnetflix.app/airplay", binaryMessenger: messenger)
@@ -109,6 +113,9 @@ final class AirPlay: NSObject, AVRoutePickerViewDelegate {
     NotificationCenter.default.addObserver(
       self, selector: #selector(reachedEnd),
       name: .AVPlayerItemDidPlayToEndTime, object: item)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(broke(_:)),
+      name: .AVPlayerItemFailedToPlayToEndTime, object: item)
   }
 
   // MARK: The system's list
@@ -124,7 +131,10 @@ final class AirPlay: NSObject, AVRoutePickerViewDelegate {
 
   private func choose(_ player: AVPlayer) {
     guard self.player === player, picker == nil else { return }
-    if isOnAirPlay { return wait(for: player) }
+    if isOnAirPlay, !hasTriedCurrent {
+      hasTriedCurrent = true
+      return wait(for: player)
+    }
 
     let picker = AVRoutePickerView(frame: CGRect(x: 0, y: 0, width: 44, height: 44))
     picker.delegate = self
@@ -202,11 +212,21 @@ final class AirPlay: NSObject, AVRoutePickerViewDelegate {
     guard self.player === player, !isStarted, isWaiting else { return }
     if player.isExternalPlaybackActive { return began(player) }
     #if os(iOS)
-      let isOver = checks >= 40 || (checks >= 8 && !isOnAirPlay)
+      // Five seconds: a television that was asleep takes some to answer.
+      let isOver = checks >= 40 || (checks >= 20 && !isOnAirPlay)
     #else
       let isOver = checks >= 40
     #endif
-    if isOver { return end("cancelled") }
+    if isOver {
+      // It was on a loudspeaker from before: the list has not been shown yet.
+      if picker == nil {
+        isWaiting = false
+        player.pause()
+        return choose(player)
+      }
+      // Something was chosen, and it takes no picture.
+      return isOnAirPlay ? fail("AirPlay: no picture") : end("cancelled")
+    }
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
       self?.wait(for: player, checks: checks + 1)
     }
@@ -217,6 +237,9 @@ final class AirPlay: NSObject, AVRoutePickerViewDelegate {
   private func began(_ player: AVPlayer) {
     guard !isStarted else { return }
     isStarted = true
+    // It may have been left in sight for the viewer to press.
+    picker?.removeFromSuperview()
+    picker = nil
     player.isMuted = false
     player.play()
     timeObserver = player.addPeriodicTimeObserver(
@@ -248,6 +271,16 @@ final class AirPlay: NSObject, AVRoutePickerViewDelegate {
 
   @objc private func reachedEnd() { end("ended") }
 
+  /// A piece that does not arrive, or that cannot be played. Said with its
+  /// family and number: the description may carry the film's address.
+  @objc private func broke(_ note: Notification) {
+    let error = note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? NSError
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self, self.player != nil else { return }
+      self.fail(error.map { "\($0.domain) \($0.code)" } ?? "AirPlay")
+    }
+  }
+
   private func fail(_ reason: String) {
     stop()
     channel.invokeMethod("failed", arguments: ["reason": reason])
@@ -266,6 +299,8 @@ final class AirPlay: NSObject, AVRoutePickerViewDelegate {
     timeObserver = nil
     NotificationCenter.default.removeObserver(
       self, name: .AVPlayerItemDidPlayToEndTime, object: nil)
+    NotificationCenter.default.removeObserver(
+      self, name: .AVPlayerItemFailedToPlayToEndTime, object: nil)
     player.pause()
     player.replaceCurrentItem(with: nil)
     picker?.removeFromSuperview()
@@ -273,6 +308,7 @@ final class AirPlay: NSObject, AVRoutePickerViewDelegate {
     isStarted = false
     isWaiting = false
     isPresenting = false
+    hasTriedCurrent = false
     #if os(iOS)
       try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
     #endif

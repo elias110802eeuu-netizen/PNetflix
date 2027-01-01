@@ -96,6 +96,18 @@ void main() {
     expect((await get(uri.resolve(key))).$2, '0123456789');
   });
 
+  test('a part of a playlist is a part of the one given, not of the original',
+      () async {
+    final uri = await relay.share(media('live/a.m3u8'),
+        'application/x-mpegurl', localAddress: here);
+    final (_, whole, _) = await get(uri);
+    asked.clear();
+    final (status, body, headers) = await get(uri, range: 'bytes=0-1');
+    expect((status, body), (206, '#E'));
+    expect(headers.value('content-range'), 'bytes 0-1/${whole.length}');
+    expect(asked.single.value('range'), isNull);
+  });
+
   test('nothing is served without the key, nor once it is over', () async {
     final uri = await relay.share(media('a.mp4'), 'video/mp4', localAddress: here);
     final wrong = uri.replace(pathSegments: ['x', uri.pathSegments.last]);

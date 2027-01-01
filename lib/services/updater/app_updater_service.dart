@@ -44,6 +44,22 @@ class AppUpdaterService {
           : {...asset, 'browser_download_url': asset['url']},
   ];
 
+  /// Whether [text] is a version and nothing else.
+  @visibleForTesting
+  static bool isVersion(String text) =>
+      RegExp(r'^\d+(\.\d+){1,3}([-+][0-9A-Za-z.]+)?$').hasMatch(text);
+
+  /// The fingerprint GitHub gives of the file at [url], to tell a whole one
+  /// from one cut short or changed on the way.
+  @visibleForTesting
+  static String? sha256Of(List<Map<String, dynamic>> assets, String url) {
+    final asset =
+        assets.where((a) => a['browser_download_url'] == url).firstOrNull;
+    return RegExp(r'^sha256:([0-9a-f]{64})$')
+        .firstMatch('${asset?['digest']}'.toLowerCase())
+        ?.group(1);
+  }
+
   static const String _keyAutoCheckEnabled = 'auto_check_updates_enabled';
 
   /// Whether this process is running inside a Flatpak sandbox -- FLATPAK_ID
@@ -107,6 +123,8 @@ class AppUpdaterService {
         'v',
         '',
       );
+      // It ends up in the name of a file.
+      if (!isVersion(latestVersion)) return null;
       final publishedAt = DateTime.parse(data['published_at']);
 
       if (_isNewerVersion(currentVersion, latestVersion)) {
@@ -117,6 +135,7 @@ class AppUpdaterService {
           currentVersion: currentVersion,
           latestVersion: latestVersion,
           downloadUrl: downloadUrl ?? data['html_url'],
+          sha256: downloadUrl == null ? null : sha256Of(assets, downloadUrl),
           publishedAt: publishedAt,
           isMacOS: kIsWeb ? false : Platform.isMacOS,
           isIOS: kIsWeb ? false : Platform.isIOS,
@@ -421,6 +440,9 @@ class UpdateInfo {
   final String currentVersion;
   final String latestVersion;
   final String downloadUrl;
+
+  /// The file's SHA-256, in lowercase. Null when it is not known.
+  final String? sha256;
   final DateTime publishedAt;
   final bool isMacOS;
   final bool isIOS;
@@ -433,6 +455,7 @@ class UpdateInfo {
     required this.currentVersion,
     required this.latestVersion,
     required this.downloadUrl,
+    this.sha256,
     required this.publishedAt,
     required this.isMacOS,
     this.isIOS = false,

@@ -421,8 +421,8 @@ class HlsDownloadEngine {
         }
         return out;
       } catch (e) {
-        debugPrint('[HlsDownloadEngine] AES-128 decryption error: $e');
-        return encrypted;
+        // Still encrypted, it would be saved as if it were the film.
+        throw StateError('a segment could not be decrypted (${e.runtimeType})');
       }
     }
   }

@@ -103,6 +103,11 @@ abstract final class BackupCrypto {
     final nonce = base64Decode(fields['nonce'] as String);
     final ciphertext = base64Decode(fields['ciphertext'] as String);
     final iterations = fields['iterations'] as int;
+    // Written in the file, and so anybody's to change: too many would hang the
+    // app, and none at all is not a backup of this app.
+    if (iterations < 1 || iterations > _iterations * 10) {
+      throw const BackupCryptoException('The backup is damaged.');
+    }
     final cipher = pc.GCMBlockCipher(pc.AESEngine())
       ..init(
         false,

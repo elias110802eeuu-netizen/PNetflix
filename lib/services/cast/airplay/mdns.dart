@@ -49,6 +49,8 @@ abstract final class Mdns {
       at = _name(b, at).$2 + 4;
     }
     final names = <String>{};
+    // The same name may come in capitals in one place and not in another.
+    final owners = <String, String>{};
     final ports = <String, int>{};
     final texts = <String, Map<String, String>>{};
     final records =
@@ -62,22 +64,26 @@ abstract final class Mdns {
         case 12 when _isSame(owner, service):
           names.add(_name(b, start).$1);
         case 33:
-          ports[owner] = data.getUint16(start + 4);
+          owners[owner.toLowerCase()] = owner;
+          ports[owner.toLowerCase()] = data.getUint16(start + 4);
         case 16:
-          texts[owner] = _text(b, start, at);
+          owners[owner.toLowerCase()] = owner;
+          texts[owner.toLowerCase()] = _text(b, start, at);
       }
     }
     // Some leave out the pointer when asked on their own.
     final ending = '.$service'.toLowerCase();
-    names.addAll({...ports.keys, ...texts.keys}
-        .where((n) => n.toLowerCase().endsWith(ending)));
+    final pointed = {for (final name in names) name.toLowerCase()};
+    for (final MapEntry(:key, :value) in owners.entries) {
+      if (key.endsWith(ending) && !pointed.contains(key)) names.add(value);
+    }
     return [
       for (final full in names)
         if (full.length > ending.length)
           MdnsService(
             full.substring(0, full.length - ending.length),
-            ports[full],
-            texts[full] ?? const {},
+            ports[full.toLowerCase()],
+            texts[full.toLowerCase()] ?? const {},
           ),
     ];
   }

@@ -49,7 +49,9 @@ class SubtitleExtractor {
         tempDirPath = Directory.systemTemp.path;
       }
 
-      final targetDir = Directory('$tempDirPath/subtitles/$providerName');
+      // An addon chooses its own name, and it must not choose the folder.
+      final folder = providerName.replaceAll(RegExp(r'[^A-Za-z0-9_-]+'), '_');
+      final targetDir = Directory('$tempDirPath/subtitles/$folder');
       if (!await targetDir.exists()) {
         await targetDir.create(recursive: true);
       }

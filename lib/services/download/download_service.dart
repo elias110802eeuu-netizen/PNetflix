@@ -663,9 +663,12 @@ class DownloadService {
   }
 
   Future<void> _finalizeDownloadedFile(DownloadTask task, File partFile) async {
+    final run = _runs[task.id];
     try {
       // Small delay on Windows to ensure OS releases any file handles
       await Future.delayed(const Duration(milliseconds: 200));
+      // Canceled or paused meanwhile.
+      if (_runs[task.id] != run) return;
 
       final finalFile = File(task.targetFilePath);
       if (await finalFile.exists()) {
