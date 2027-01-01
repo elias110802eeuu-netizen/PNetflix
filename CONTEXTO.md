@@ -117,6 +117,9 @@ PlayTorrio V3, de Ayman. Licencia GPL-3.0: hay que mantener la licencia y los cr
         falta con un Apple TV de verdad. La dirección del móvil sale de
         `HomeNetwork.towards`, nunca de `Socket.address`, que es la del otro lado.
         Los Apple TV se buscan por mDNS: los nuevos responden 403 a `/info`.
+        Un Apple TV de verdad aceptaba la conexión y se quedaba cargando: los trozos
+        del `.mkv` se leían de mega en mega, más despacio de lo que duran. Si aún
+        pasa, el aviso de la app dice hasta dónde llegó (`CastRelay.report`).
       - **Chromecast**, que ya estaba. Si una tele tiene los dos, sale una vez y se
         prueba el otro si el primero falla.
       - **Puente** (`cast_relay.dart`): sirve por la wifi los torrents, las descargas y

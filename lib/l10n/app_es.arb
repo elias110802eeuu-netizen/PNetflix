@@ -1317,5 +1317,6 @@
   "guideKey1": "Es como una contraseña: no la compartas ni la mandes por chat. Un addon que compartas puede llevarla dentro.",
   "guideKey2": "La primera vez que la uses, AllDebrid puede mandarte un correo para aprobar la conexión.",
   "guideKey3": "La cuenta es personal. Si dejas de usar una app, borra su clave en la web de AllDebrid.",
-  "guideScan": "Escanea el código con el móvil para abrir la página"
+  "guideScan": "Escanea el código con el móvil para abrir la página",
+  "castStalled": "La pantalla se ha conectado, pero el vídeo no ha llegado a empezar. Prueba otra vez o con otra fuente."
 }

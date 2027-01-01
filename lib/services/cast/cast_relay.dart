@@ -37,6 +37,31 @@ class CastRelay {
   final Map<String, MkvHls> _converted = {};
   HttpClient? _http;
 
+  /// When the receiver last asked for something, and what it got: the only
+  /// way to tell a slow source from a screen that never came for the film.
+  DateTime? _lastAsked;
+  final List<String> _given = [];
+
+  /// Whether the receiver has asked for something within [time].
+  bool wasAskedWithin(Duration time) =>
+      _lastAsked != null && DateTime.now().difference(_lastAsked!) < time;
+
+  /// The last things given out, for whoever is asked why a film did not
+  /// start. Without any address.
+  String get report => _given.isEmpty ? 'nothing asked' : _given.join(', ');
+
+  void _note(String what, int status, Stopwatch time, [int? bytes]) {
+    final size = bytes == null || bytes < 0
+        ? ''
+        : bytes < 1 << 20
+            ? ' ${bytes >> 10}KB'
+            : ' ${bytes >> 20}MB';
+    _given.add(
+        '$what $status$size ${(time.elapsedMilliseconds / 1000).toStringAsFixed(1)}s');
+    if (_given.length > 6) _given.removeAt(0);
+    debugPrint('[CastRelay] ${_given.last}');
+  }
+
   /// Whether a receiver depends on this device to go on.
   bool get isServing => _server != null;
 
@@ -121,7 +146,12 @@ class CastRelay {
     _server = null;
     _sources.clear();
     _ids.clear();
+    for (final converted in _converted.values) {
+      converted.close();
+    }
     _converted.clear();
+    _lastAsked = null;
+    _given.clear();
     _http?.close(force: true);
     _http = null;
     await server?.close(force: true);
@@ -229,6 +259,7 @@ class CastRelay {
           : null;
       final converted =
           path.length == 3 && path[0] == _key ? _converted[path[1]] : null;
+      if (source != null || converted != null) _lastAsked = DateTime.now();
       if (request.method == 'OPTIONS') {
         response.statusCode = HttpStatus.noContent;
       } else if (request.method != 'GET' && request.method != 'HEAD') {
@@ -320,6 +351,7 @@ class CastRelay {
 
   Future<void> _answerRemote(HttpRequest request, _Source source) async {
     final response = request.response;
+    final time = Stopwatch()..start();
     final remote = await _open(
       source,
       range: request.headers.value(HttpHeaders.rangeHeader),
@@ -331,10 +363,11 @@ class CastRelay {
           ? source.uri!
           : source.uri!.resolveUri(remote.redirects.last.location);
       final body = utf8.encode(_rewrite(text, base, source.headers));
-      response.contentLength = body.length;
-      if (request.method == 'GET') response.add(body);
+      _giveBytes(request, body);
+      _note('list', response.statusCode, time, body.length);
       return;
     }
+    _note('video', remote.statusCode, time, remote.contentLength);
     response
       ..statusCode = remote.statusCode
       ..contentLength = remote.contentLength;
@@ -392,6 +425,7 @@ class CastRelay {
     String name,
   ) async {
     final response = request.response;
+    final time = Stopwatch()..start();
     final (type, body) = switch (name) {
       'index.m3u8' => (
           'application/vnd.apple.mpegurl',
@@ -406,8 +440,33 @@ class CastRelay {
         ),
     };
     response.headers.set(HttpHeaders.contentTypeHeader, type);
-    response.contentLength = body.length;
-    if (request.method == 'GET') response.add(body);
+    _giveBytes(request, body);
+    _note(name, response.statusCode, time, body.length);
+  }
+
+  /// Gives [body], or the part of it that was asked for. An Apple TV asks for
+  /// the first two bytes of anything before the rest, and takes the whole as
+  /// an answer to that for a server it cannot play from.
+  static void _giveBytes(HttpRequest request, Uint8List body) {
+    final response = request.response;
+    response.headers.set(HttpHeaders.acceptRangesHeader, 'bytes');
+    final range = parseRange(
+      request.headers.value(HttpHeaders.rangeHeader),
+      body.length,
+    );
+    if (range != null) {
+      response
+        ..statusCode = HttpStatus.partialContent
+        ..headers.set(
+          HttpHeaders.contentRangeHeader,
+          'bytes ${range.start}-${range.end - 1}/${body.length}',
+        );
+    }
+    final part = range == null
+        ? body
+        : Uint8List.sublistView(body, range.start, range.end);
+    response.contentLength = part.length;
+    if (request.method == 'GET') response.add(part);
   }
 
   // ── Reading a source ──────────────────────────────────────────────────
@@ -418,8 +477,21 @@ class CastRelay {
     return bytes.takeBytes();
   }
 
-  /// Bytes [start] to [end] of [source], fewer at its end.
+  /// Bytes [start] to [end] of [source], fewer at its end. A source that is
+  /// busy for a moment is asked again: these services allow few connections at
+  /// once, and the player here has just let go of its own.
   Future<Uint8List> _read(_Source source, int start, int end) async {
+    for (var attempt = 1;; attempt++) {
+      try {
+        return await _readOnce(source, start, end);
+      } on IOException {
+        if (attempt == 3 || _server == null) rethrow;
+        await Future<void>.delayed(Duration(milliseconds: 400 * attempt));
+      }
+    }
+  }
+
+  Future<Uint8List> _readOnce(_Source source, int start, int end) async {
     final file = source.file;
     if (file != null) return _collect(file.openRead(start, end));
     final remote = await _open(source, range: 'bytes=$start-${end - 1}');

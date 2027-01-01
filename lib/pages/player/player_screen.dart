@@ -3141,6 +3141,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     final source = _castSource;
     if (source == null) return;
     var lastSaved = DateTime.now();
+    final wasPlaying = _player.state.playing;
     final left = await castVideo(
       context,
       CastMedia(
@@ -3157,7 +3158,10 @@ class _PlayerScreenState extends State<PlayerScreen>
         ),
       ),
       // The phone stops so the TV is the only thing playing.
-      onStarted: _player.pause,
+      onSending: _player.pause,
+      onNotSent: () {
+        if (mounted && wasPlaying) _player.play();
+      },
       onProgress: (position) {
         if (!mounted || source.isLive) return;
         _position = position;

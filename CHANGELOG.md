@@ -5,6 +5,18 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.14] - 2026-12-31
+
+### Fixed
+
+- **Films from Android start on an Apple TV** instead of loading forever. A
+  large MKV was read a megabyte at a time, slower than it plays; now a piece is
+  one or two requests, and the next one is made ready meanwhile. What is
+  converted is also given in parts when asked, as an Apple TV does first.
+- The player here stops as soon as a screen is chosen, not once it plays there,
+  and goes on if it could not be sent.
+- If a film does not start on the screen, the app says how far it got.
+
 ## [2.0.13] - 2026-12-31
 
 ### Added

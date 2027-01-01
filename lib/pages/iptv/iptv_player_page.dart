@@ -595,6 +595,7 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
   Future<void> _handleCast() async {
     final url = _castableUrl;
     if (url == null) return;
+    final wasPlaying = _player.state.playing;
     final left = await castVideo(
       context,
       CastMedia(
@@ -603,7 +604,10 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
         posterUrl: widget.channel.iconUrl,
         isLive: _isLiveStream,
       ),
-      onStarted: _player.pause,
+      onSending: _player.pause,
+      onNotSent: () {
+        if (mounted && wasPlaying) _player.play();
+      },
     );
     // A live channel goes on from now.
     if (left != null && mounted) await _player.play();

@@ -21,26 +21,46 @@ import 'player_glass.dart';
 /// stop it. Completes with the place it was left at, or null when nothing was
 /// sent.
 ///
-/// [onStarted] is for silencing the player here, and [onProgress] for keeping
-/// the place while the film goes on elsewhere.
+/// [onSending] is for silencing the player here as soon as a screen is chosen:
+/// while it loads, both would play, and share the connection that the film
+/// comes through. [onNotSent] is for going on if nothing came of it, and
+/// [onProgress] for keeping the place while the film goes on elsewhere.
 Future<Duration?> castVideo(
   BuildContext context,
   CastMedia media, {
-  required VoidCallback onStarted,
+  required VoidCallback onSending,
+  VoidCallback? onNotSent,
   ValueChanged<Duration>? onProgress,
 }) async {
   final navigator = Navigator.of(context);
+  var isSilent = false;
+  void silence() {
+    if (isSilent) return;
+    isSilent = true;
+    onSending();
+  }
+
+  void goOn() {
+    if (!isSilent) return;
+    isSilent = false;
+    onNotSent?.call();
+  }
+
   final session = await showAdaptiveSheet<CastSession>(
     context: context,
     backgroundColor: Colors.transparent,
     // Half of a phone lying on its side is too little for the list.
     isScrollControlled: true,
-    builder: (_) => PlayerCastSheet(media: media),
+    builder: (_) => PlayerCastSheet(
+      media: media,
+      onSending: silence,
+      onNotSent: goOn,
+    ),
   );
   Duration? left;
   if (session != null) {
+    silence();
     await CastAwake.hold();
-    onStarted();
     left = await navigator.push<Duration>(MaterialPageRoute(
       builder: (_) => PlayerCastPage(
         session: session,
@@ -50,6 +70,8 @@ Future<Duration?> castVideo(
     ));
     left ??= session.progress.value.position;
     await CastAwake.release();
+  } else {
+    goOn();
   }
   await CastRelay.instance.close();
   return left;
@@ -62,7 +84,16 @@ class PlayerCastSheet extends StatefulWidget {
   /// Replaces the search in tests.
   final CastDiscovery? discovery;
 
-  const PlayerCastSheet({super.key, required this.media, this.discovery});
+  /// A screen was chosen, and nothing came of it.
+  final VoidCallback? onSending, onNotSent;
+
+  const PlayerCastSheet({
+    super.key,
+    required this.media,
+    this.discovery,
+    this.onSending,
+    this.onNotSent,
+  });
 
   @override
   State<PlayerCastSheet> createState() => _PlayerCastSheetState();
@@ -99,6 +130,7 @@ class _PlayerCastSheetState extends State<PlayerCastSheet> {
       _error = null;
       _detail = null;
     });
+    widget.onSending?.call();
     String Function(AppLocalizations)? error;
     String? detail;
     try {
@@ -120,6 +152,10 @@ class _PlayerCastSheetState extends State<PlayerCastSheet> {
       debugPrint('[PlayerCastSheet] ${receiver.kind.name}: $e');
       detail = e.format;
       error = (l10n) => l10n.castUnsupported;
+    } on CastStalled catch (e) {
+      debugPrint('[PlayerCastSheet] ${receiver.kind.name}: $e');
+      detail = e.detail;
+      error = (l10n) => l10n.castStalled;
     } catch (e) {
       // Only the ones that never carry an address of the film.
       detail = switch (e) {
@@ -132,6 +168,7 @@ class _PlayerCastSheetState extends State<PlayerCastSheet> {
       error = (l10n) => l10n.playerCastFailed;
     }
     if (!mounted) return;
+    widget.onNotSent?.call();
     setState(() {
       _connecting = null;
       _error = error;

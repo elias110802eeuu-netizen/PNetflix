@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playtorriomov/l10n/app_localizations_en.dart';
@@ -36,6 +38,19 @@ class _Receiver implements CastReceiver {
   @override
   Future<CastSession> play(CastMedia media, {CodePrompt? askCode}) async =>
       result is CastSession ? result as CastSession : throw result;
+}
+
+class _Slow implements CastReceiver {
+  final Future<CastSession> answer;
+  _Slow(this.answer);
+  @override
+  String get id => 'tv';
+  @override
+  String get name => 'Salón';
+  @override
+  CastKind get kind => CastKind.airPlay;
+  @override
+  Future<CastSession> play(CastMedia media, {CodePrompt? askCode}) => answer;
 }
 
 /// Wants a code, and finds none right.
@@ -130,6 +145,29 @@ void main() {
     expect(find.text(l10n.castUnsupported), findsOneWidget);
     expect(tester.widget<ListTile>(find.widgetWithText(ListTile, 'Salón')).onTap,
         isNotNull);
+  });
+
+  testWidgets('the player here stops while the screen loads, not after',
+      (tester) async {
+    final answer = Completer<CastSession>();
+    final said = <String>[];
+    await open(
+        tester,
+        () => Scaffold(
+            body: PlayerCastSheet(
+                media: media,
+                discovery: _Discovery(_Slow(answer.future)),
+                onSending: () => said.add('silent'),
+                onNotSent: () => said.add('goes on'))));
+    await tester.tap(find.text('Salón'));
+    await tester.pump();
+    expect(said, ['silent']);
+    answer.completeError(const CastStalled('loading; 0.m4s 200 44MB 13.0s'));
+    await tester.pump();
+    await tester.pump();
+    expect(said, ['silent', 'goes on']);
+    expect(find.text(l10n.castStalled), findsOneWidget);
+    expect(find.textContaining('13.0s'), findsOneWidget);
   });
 
   testWidgets('the remote control drives the screen and stops it on leaving',

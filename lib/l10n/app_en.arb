@@ -1668,5 +1668,6 @@
   "guideKey1": "It is like a password: do not share it or send it in a chat. An addon you share may carry it inside.",
   "guideKey2": "The first time you use it, AllDebrid may email you to approve the connection.",
   "guideKey3": "The account is personal. If you stop using an app, delete its key on the AllDebrid site.",
-  "guideScan": "Scan the code with your phone to open the page"
+  "guideScan": "Scan the code with your phone to open the page",
+  "castStalled": "The screen connected, but the video never started. Try again, or try another source."
 }

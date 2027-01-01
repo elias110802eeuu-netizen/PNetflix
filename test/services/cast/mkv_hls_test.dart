@@ -61,6 +61,35 @@ void main() {
     expect(await film.segment(1), last);
   });
 
+  test('a segment far away is a few requests, not one for every block',
+      () async {
+    final asked = <(int, int)>[];
+    final film = await MkvHls.open((start, end) {
+      asked.add((start, end));
+      return read(start, end);
+    });
+    asked.clear();
+    // Both at once: neither takes the other's bytes away.
+    final both = await Future.wait([film.segment(0), film.segment(1)]);
+    expect(asked.length, lessThanOrEqualTo(4));
+    asked.clear();
+    // Asked for again after giving up on it, it is still there.
+    expect(await film.segment(0), same(both.first));
+    expect(asked, isEmpty);
+  });
+
+  test('a segment that failed is read again', () async {
+    var isBroken = false;
+    final film = await MkvHls.open((start, end) {
+      if (isBroken) throw const HttpException('busy');
+      return read(start, end);
+    });
+    isBroken = true;
+    await expectLater(film.segment(0), throwsA(isA<HttpException>()));
+    isBroken = false;
+    expect(await film.segment(0), isNotEmpty);
+  });
+
   test('something else is refused, not mangled', () async {
     await expectLater(
       MkvHls.open((start, end) async =>

@@ -34,6 +34,12 @@ class MkvHls {
 
   late final Uint8List initSegment;
 
+  /// The last segments, made or on their way: a receiver asks again for one it
+  /// gave up on, and the next is made before it is asked for.
+  final Map<int, Future<Uint8List>> _made = {};
+  static const _keptSegments = 3;
+  bool _isClosed = false;
+
   static Future<MkvHls> open(
     Future<Uint8List> Function(int start, int end) read, {
     int? audioTrack,
@@ -175,14 +181,16 @@ class MkvHls {
   Future<void> _walk(
     int offset,
     bool Function(int track, int time, bool isKey, List<Uint8List> frames)
-        onBlock,
-  ) async {
+        onBlock, {
+    _Reader? from,
+  }) async {
+    final reader = from ?? _reader;
     var at = offset;
     var clusterTime = 0;
     while (at < _segmentEnd) {
       final _Element e;
       try {
-        e = await _reader.element(at);
+        e = await reader.element(at);
       } on RangeError {
         return; // The end of the file.
       }
@@ -191,9 +199,9 @@ class MkvHls {
           at = e.start;
           continue;
         case 0xe7:
-          clusterTime = _uint(await _reader.body(e));
+          clusterTime = _uint(await reader.body(e));
         case 0xa3 || 0xa0:
-          var body = await _reader.body(e);
+          var body = await reader.body(e);
           var isKey = false;
           if (e.id == 0xa0) {
             Uint8List? block;
@@ -295,10 +303,41 @@ class MkvHls {
     ].join('\n');
   }
 
+  /// Segment [index], and the one after it made ready meanwhile: a source far
+  /// away takes a while to answer, and the film must not wait for it each time.
+  Future<Uint8List> segment(int index) {
+    final wanted = _prepare(index);
+    wanted.then((_) {
+      if (index + 1 < _segments.length && !_isClosed) {
+        _prepare(index + 1).ignore();
+      }
+    }).ignore();
+    return wanted;
+  }
+
+  Future<Uint8List> _prepare(int index) {
+    final segment = _made.remove(index) ?? _readSegment(index);
+    _made[index] = segment;
+    // One that failed is to be tried again, not remembered.
+    segment.then((_) {}, onError: (Object _) {
+      if (identical(_made[index], segment)) _made.remove(index);
+    });
+    while (_made.length > _keptSegments) {
+      _made.remove(_made.keys.first);
+    }
+    return segment;
+  }
+
+  /// Nobody is watching any more.
+  void close() {
+    _isClosed = true;
+    _made.clear();
+  }
+
   /// Segment [index]: from its key picture up to the next segment's, taking
   /// the sound that lies between them in the file. So none is lost or sent
   /// twice, whatever the file's way of interleaving.
-  Future<Uint8List> segment(int index) async {
+  Future<Uint8List> _readSegment(int index) async {
     final from = _segments[index];
     final until =
         index + 1 < _segments.length ? _segments[index + 1].time : null;
@@ -306,7 +345,14 @@ class MkvHls {
     final sounds = <Uint8List>[];
     int? soundTime;
     var hasStarted = index == 0;
-    await _walk(from.offset, (track, time, isKey, frames) {
+    // Its own reader: two segments read at once would keep taking the bite
+    // from each other. It knows how far it goes, so a segment is a request or
+    // two and not one for every megabyte.
+    final reader = _Reader(
+      _reader.read,
+      until: index + 1 < _segments.length ? _segments[index + 1].offset : null,
+    );
+    await _walk(from.offset, from: reader, (track, time, isKey, frames) {
       if (track == _video.number) {
         if (isKey && time >= from.time) hasStarted = true;
         if (isKey && until != null && time >= until) return false;
@@ -675,11 +721,17 @@ class _Element {
 class _Reader {
   static const _bite = 1 << 20;
 
+  /// As much as is asked for at once, for the sake of the phone's memory.
+  static const _bigBite = 16 << 20;
+
   /// More than any index or picture; a damaged size must not ask for it.
   static const _maxBody = 64 << 20;
 
   final Future<Uint8List> Function(int start, int end) read;
-  _Reader(this.read);
+
+  /// Where what is wanted ends, when that is known.
+  final int? until;
+  _Reader(this.read, {this.until});
 
   /// The last bite. Two segments read at once only make it less useful.
   ({int start, Uint8List bytes})? _held;
@@ -691,7 +743,7 @@ class _Reader {
         start + length > held.start + held.bytes.length) {
       held = (
         start: start,
-        bytes: await read(start, start + max(length, _bite)),
+        bytes: await read(start, start + max(length, _biteAt(start))),
       );
       _held = held;
     }
@@ -702,6 +754,12 @@ class _Reader {
     }
     return Uint8List.sublistView(held.bytes, from, to);
   }
+
+  /// The end is where the next segment's cluster starts, and its first picture
+  /// is looked at too.
+  int _biteAt(int start) => until == null
+      ? _bite
+      : (until! + _bite - start).clamp(_bite, _bigBite);
 
   Future<_Element> element(int at) async {
     final b = await _take(at, 12, canBeShort: true);

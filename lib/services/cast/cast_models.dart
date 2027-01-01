@@ -48,6 +48,16 @@ class CastUnsupported implements Exception {
   String toString() => 'CastUnsupported: $format';
 }
 
+/// The receiver took the video, and never got to play it.
+class CastStalled implements Exception {
+  /// What is known of it, without any address.
+  final String detail;
+  const CastStalled(this.detail);
+
+  @override
+  String toString() => 'CastStalled: $detail';
+}
+
 /// The viewer chose nothing, or gave no code.
 class CastCancelled implements Exception {
   const CastCancelled();

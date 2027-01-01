@@ -145,10 +145,7 @@ class NetworkAirPlayReceiver implements CastReceiver {
         isStreaming: !isApple && Uri.parse(url).path.endsWith('.m3u8'),
         deviceName: _sender,
       );
-      await session._started.timeout(
-        const Duration(seconds: 30),
-        onTimeout: () => throw CastUnsupported(type),
-      );
+      await session._waitForPicture();
       return session;
     } catch (_) {
       client.close();
@@ -175,7 +172,32 @@ class _NetworkAirPlaySession extends CastSession {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _update());
   }
 
-  Future<void> get _started => _start.future;
+  /// What it last said of itself, and why it gave up if it did.
+  String _said = 'silent';
+
+  /// Completes once it plays. As long as it keeps coming for more of the film
+  /// it is filling its buffer, which a large one over a slow source takes time
+  /// to do.
+  Future<void> _waitForPicture() async {
+    final relay = CastRelay.instance;
+    final time = Stopwatch()..start();
+    while (!_start.isCompleted) {
+      await Future.any([
+        _start.future.then((_) {}, onError: (Object _) {}),
+        Future<void>.delayed(const Duration(seconds: 1)),
+      ]);
+      final limit = relay.wasAskedWithin(const Duration(seconds: 20))
+          ? const Duration(seconds: 120)
+          : const Duration(seconds: 30);
+      if (time.elapsed > limit) break;
+    }
+    if (!_start.isCompleted || _hasFailed) {
+      _timer?.cancel();
+      throw CastStalled('$_said; ${relay.report}');
+    }
+  }
+
+  bool _hasFailed = false;
 
   @override
   String get receiverName => receiver.name;
@@ -187,12 +209,33 @@ class _NetworkAirPlaySession extends CastSession {
   void _heard(Map<String, Object?> event) {
     final params = event['params'];
     final name = event['name'];
+    if (!_start.isCompleted && name is String) {
+      _said = [name, ..._codes(params)].join(' ');
+    }
     if (event['type'] == 'playbackState') {
       _setState((params is Map ? params['playbackState'] : null) ?? name);
     } else if (name == 'itemPlayedToEnd' || name == 'itemFailedToPlayToEnd') {
       _finish();
     }
   }
+
+  /// The numbers and families of the errors in [params], which are the only
+  /// parts sure not to carry the film's address.
+  static List<String> _codes(Object? params) => switch (params) {
+        Map() => [
+            for (final MapEntry(:key, :value) in params.entries)
+              if (value is Map || value is List)
+                ..._codes(value)
+              else if ((RegExp('code', caseSensitive: false).hasMatch('$key') &&
+                      value is int) ||
+                  (RegExp('domain', caseSensitive: false).hasMatch('$key') &&
+                      value is String &&
+                      !value.contains('/')))
+                '$value',
+          ],
+        List() => [for (final p in params) ..._codes(p)],
+        _ => const [],
+      };
 
   void _setState(Object? state) {
     switch ('$state'.toLowerCase()) {
@@ -248,7 +291,8 @@ class _NetworkAirPlaySession extends CastSession {
   void _finish() {
     _timer?.cancel();
     if (!_start.isCompleted) {
-      _start.completeError(const CastUnsupported('AirPlay'));
+      _hasFailed = true;
+      _start.completeError(CastStalled(_said));
     }
     if (!isEnded.value) isEnded.value = true;
   }

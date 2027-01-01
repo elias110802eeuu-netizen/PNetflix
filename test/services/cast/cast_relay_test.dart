@@ -69,6 +69,22 @@ void main() {
     expect((empty, sizes.contentLength), ('', 10));
   });
 
+  test('a converted film is given in parts too, and what was given is known',
+      () async {
+    final uri = await relay.shareAsHls(
+      const CastMedia(url: 'test/fixtures/two_dubs.mkv', title: 't'),
+      localAddress: here,
+    );
+    expect(relay.wasAskedWithin(const Duration(seconds: 5)), isFalse);
+    final (_, whole, _) = await get(uri);
+    final (status, body, headers) = await get(uri, range: 'bytes=0-1');
+    expect((status, body), (206, whole.substring(0, 2)));
+    expect(headers.value('content-range'), 'bytes 0-1/${whole.length}');
+    expect(relay.wasAskedWithin(const Duration(seconds: 5)), isTrue);
+    expect(relay.report, contains('index.m3u8 206'));
+    expect(relay.report, isNot(contains('http')));
+  });
+
   test('every address inside a playlist comes back through here', () async {
     final uri = await relay.share(media('live/a.m3u8'),
         'application/x-mpegurl', localAddress: here);
