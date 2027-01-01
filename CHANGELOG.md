@@ -5,6 +5,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.13] - 2026-12-31
+
 ### Added
 
 - **Settings has a "Getting started" guide**: how to add an addon and, for
