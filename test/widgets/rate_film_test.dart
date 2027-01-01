@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playtorriomov/services/ratings/phone_handoff.dart';
 import 'package:playtorriomov/services/tv_mode_service.dart';
+import 'package:playtorriomov/widgets/common/open_page.dart';
 import 'package:playtorriomov/widgets/ratings/rate_film.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -35,7 +36,12 @@ void main() {
       );
       await pumpPage(
         tester,
-        RatingCodeDialog(page: page, start: (_) async => handoff),
+        PhoneCodeDialog(
+          page: page,
+          title: 'Rate',
+          scan: 'Scan',
+          start: (_) async => handoff,
+        ),
       );
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
@@ -52,7 +58,7 @@ void main() {
       socket.destroy();
     });
     await tester.pumpAndSettle();
-    expect(find.byType(RatingCodeDialog), findsNothing);
+    expect(find.byType(PhoneCodeDialog), findsNothing);
     expect(find.text('film page'), findsOneWidget);
   });
 
@@ -91,7 +97,12 @@ void main() {
     );
     await pumpPage(
       tester,
-      RatingCodeDialog(page: page, start: (_) async => handoff!),
+      PhoneCodeDialog(
+          page: page,
+          title: 'Rate',
+          scan: 'Scan',
+          start: (_) async => handoff!,
+        ),
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

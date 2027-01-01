@@ -5,6 +5,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Settings has a "Getting started" guide**: how to add an addon and, for
+  advanced users, how to set up AllDebrid, what else it is for and how to look
+  after its key. On a television its links are a code for the phone.
+
 ## [2.0.12] - 2026-12-31
 
 ### Added

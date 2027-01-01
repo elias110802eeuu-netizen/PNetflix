@@ -14,6 +14,7 @@ import 'addons_settings_page.dart';
 import 'advanced_settings_page.dart';
 import 'appearance_settings_page.dart';
 import 'backup_settings_page.dart';
+import 'guide_settings_page.dart';
 import 'language_settings_page.dart';
 import 'privacy_settings_page.dart';
 import 'video_player_settings_page.dart';
@@ -67,6 +68,12 @@ class _SettingsPageState extends State<SettingsPage> {
               .map((a) => a.manifest.name)
               .join(', '),
           onTap: () => _navigateTo(const AddonsSettingsPage()),
+        ),
+        SettingsRow(
+          icon: Icons.school_rounded,
+          title: l10n.guideTitle,
+          value: l10n.guideSubtitle,
+          onTap: () => _navigateTo(const GuideSettingsPage()),
         ),
         SettingsRow(
           icon: Icons.favorite_rounded,
