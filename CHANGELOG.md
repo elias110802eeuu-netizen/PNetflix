@@ -5,6 +5,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Rate a film on Letterboxd.** Every film's page has a button that opens it
+  there, and the app offers it when a film ends or is left during the credits.
+  On a television it is a code for the phone, which goes away by itself once it
+  has been scanned.
+
 ## [2.0.11] - 2026-12-31
 
 ### Fixed

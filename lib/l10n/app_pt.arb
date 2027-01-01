@@ -1284,5 +1284,10 @@
   "matchesNoFree": "Nenhum canal grátis o anuncia. Deve dar num canal pago.",
   "matchesChannelLater": "Canal por confirmar",
   "matchesWatchOn": "Ver em {channel}",
-  "matchesWillBeOn": "Vai dar em {channel}"
+  "matchesWillBeOn": "Vai dar em {channel}",
+  "rateFilmOnLetterboxd": "Avaliar no Letterboxd",
+  "rateFilmQuestion": "O que achou do filme?",
+  "rateFilmNotNow": "Agora não",
+  "rateFilmScan": "Leia o código com o telemóvel para avaliar o filme",
+  "rateFilmSameWifi": "O telemóvel tem de estar na mesma rede Wi-Fi que a TV"
 }

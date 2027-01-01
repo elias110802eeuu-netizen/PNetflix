@@ -42,6 +42,8 @@ dependencies:
   shared_preferences_platform_interface: ^2.4.2
   flutter_secure_storage: ^10.3.1
   url_launcher: ^6.3.2
+  # The code a television shows for a phone to scan.
+  qr_flutter: ^4.1.0
   torrserver_flutter: ^0.0.5
   media_kit:
     git:

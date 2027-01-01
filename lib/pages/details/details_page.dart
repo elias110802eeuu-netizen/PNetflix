@@ -36,6 +36,8 @@ import '../../widgets/common/details_section_header.dart';
 import '../../widgets/details/details_metrics.dart';
 import '../../widgets/common/glass_back_button.dart';
 import '../../widgets/common/library_actions_row.dart';
+import '../../widgets/ratings/rate_film.dart';
+import '../../services/ratings/letterboxd.dart';
 import '../discover/discover_page.dart';
 import '../player/watch_screen.dart';
 import '../../services/app_breakpoints.dart';
@@ -1488,7 +1490,17 @@ class _DetailsPageState extends State<DetailsPage>
     // `expanded` in both layouts: mobile gives it a full-width line under
     // Play, desktop the 280px poster column. Either way the four buttons
     // share the line rather than clustering at one end of it.
-    return LibraryActionsRow(itemBuilder: _buildMyListItem, expanded: true);
+    final ratingPage = Letterboxd.pageFor(_detail);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LibraryActionsRow(itemBuilder: _buildMyListItem, expanded: true),
+        if (ratingPage != null) ...[
+          SizedBox(height: context.rem(DetailsSpace.sm)),
+          RateFilmButton(page: ratingPage),
+        ],
+      ],
+    );
   }
 
   /// The title in the viewer's language, once it is known.

@@ -1284,5 +1284,10 @@
   "matchesNoFree": "لا تعلن عنها أي قناة مجانية. على الأرجح ستكون على قناة مدفوعة.",
   "matchesChannelLater": "القناة غير معروفة بعد",
   "matchesWatchOn": "شاهد على {channel}",
-  "matchesWillBeOn": "ستُعرض على {channel}"
+  "matchesWillBeOn": "ستُعرض على {channel}",
+  "rateFilmOnLetterboxd": "قيّم على Letterboxd",
+  "rateFilmQuestion": "هل أعجبك الفيلم؟",
+  "rateFilmNotNow": "ليس الآن",
+  "rateFilmScan": "امسح الرمز بهاتفك لتقييم الفيلم",
+  "rateFilmSameWifi": "يجب أن يكون الهاتف على شبكة Wi-Fi نفسها مع التلفاز"
 }

@@ -1633,5 +1633,10 @@
   "matchesWatchOn": "Watch on {channel}",
   "@matchesWatchOn": {"placeholders": {"channel": {"type": "String"}}},
   "matchesWillBeOn": "It will be on {channel}",
-  "@matchesWillBeOn": {"placeholders": {"channel": {"type": "String"}}}
+  "@matchesWillBeOn": {"placeholders": {"channel": {"type": "String"}}},
+  "rateFilmOnLetterboxd": "Rate on Letterboxd",
+  "rateFilmQuestion": "Did you like it?",
+  "rateFilmNotNow": "Not now",
+  "rateFilmScan": "Scan the code with your phone to rate the film",
+  "rateFilmSameWifi": "The phone has to be on the same Wi-Fi as the TV"
 }

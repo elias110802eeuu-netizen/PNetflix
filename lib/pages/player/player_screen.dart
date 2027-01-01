@@ -63,6 +63,8 @@ import '../../widgets/player/player_volume_control.dart';
 import '../../widgets/player/sub_sync_bar.dart';
 import '../../widgets/player/text_sync_overlay.dart';
 import '../../widgets/player/player_cast_sheet.dart';
+import '../../widgets/ratings/rate_film.dart';
+import '../../services/ratings/letterboxd.dart';
 import '../../widgets/player/player_loading_title.dart';
 import '../../widgets/player/player_stats_menu.dart';
 import '../../services/cast/cast_models.dart';
@@ -381,6 +383,13 @@ class _PlayerScreenState extends State<PlayerScreen>
           // above; the flag is passed anyway so the service does not call
           // back into a screen that has since gone away.
           SleepTimerService.instance.notifyVideoEnded(mounted: mounted);
+          // A film that is over goes back to its page, which is where rating
+          // it is offered. Not from under something the viewer has open.
+          if (_ratingPage != null &&
+              _isFilmOver &&
+              ModalRoute.of(context)?.isCurrent == true) {
+            Navigator.pop(context);
+          }
         }
       }),
     ]);
@@ -1472,6 +1481,29 @@ class _PlayerScreenState extends State<PlayerScreen>
       case BackAction.exit:
         Navigator.pop(context);
     }
+  }
+
+  /// Where the film being played is rated; null for anything else.
+  Uri? get _ratingPage =>
+      Letterboxd.pageFor(widget.detail, part: widget.episode);
+
+  /// Few stay until the last second: leaving during the credits is having
+  /// watched it too.
+  bool get _isFilmOver =>
+      _duration > Duration.zero && _position >= _duration * 0.9;
+
+  /// Offers to rate the film on the page under this one, which is being left.
+  void _offerRatingAfterExit() {
+    final page = _ratingPage;
+    if (page == null || !_isFilmOver) return;
+    final navigator = Navigator.of(context);
+    final part = widget.episode?.title ?? '';
+    final title = part.isNotEmpty ? part : widget.detail!.name;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (navigator.mounted) {
+        unawaited(offerRating(navigator.context, page, title));
+      }
+    });
   }
 
   /// Any key press keeps the bars up another few seconds.
@@ -2695,6 +2727,7 @@ class _PlayerScreenState extends State<PlayerScreen>
         if (!_wasFullscreenBeforeEntering && WindowService.instance.isFullscreen) {
           WindowService.instance.exitFullscreen();
         }
+        _offerRatingAfterExit();
       },
       child: Scaffold(
         backgroundColor: Colors.black,
