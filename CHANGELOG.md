@@ -5,6 +5,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.12] - 2026-12-31
+
 ### Added
 
 - **Rate a film on Letterboxd.** Every film's page has a button that opens it
