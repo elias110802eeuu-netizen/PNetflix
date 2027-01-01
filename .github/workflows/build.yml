@@ -172,7 +172,7 @@ jobs:
           # exists (empty) either way.
           mkdir -p build/native_assets/windows
 
-          if flutter build windows --release --dart-define-from-file=.env --dart-define=APP_CHANNEL=${{ env.APP_CHANNEL }}; then
+          if flutter build windows --release --dart-define-from-file=.env --dart-define=UPDATE_REPO=${{ github.repository }} --dart-define=APP_CHANNEL=${{ env.APP_CHANNEL }}; then
             exit 0
           fi
 
@@ -347,7 +347,7 @@ jobs:
           echo "Release signing configured (alias: $KEY_ALIAS)."
 
       - name: Build Split-per-ABI APKs
-        run: flutter build apk --release --split-per-abi --dart-define-from-file=.env --dart-define=APP_CHANNEL=${{ env.APP_CHANNEL }}
+        run: flutter build apk --release --split-per-abi --dart-define-from-file=.env --dart-define=UPDATE_REPO=${{ github.repository }} --dart-define=APP_CHANNEL=${{ env.APP_CHANNEL }}
 
       - name: Organize Android APK Outputs
         env:
@@ -464,7 +464,7 @@ jobs:
           echo "Release signing configured (alias: $KEY_ALIAS)."
 
       - name: Build Universal APK
-        run: flutter build apk --release --dart-define-from-file=.env --dart-define=APP_CHANNEL=${{ env.APP_CHANNEL }}
+        run: flutter build apk --release --dart-define-from-file=.env --dart-define=UPDATE_REPO=${{ github.repository }} --dart-define=APP_CHANNEL=${{ env.APP_CHANNEL }}
 
       - name: Organize Universal APK
         env:
@@ -556,7 +556,7 @@ jobs:
         run: mkdir -p build/native_assets/linux
 
       - name: Build Linux Release
-        run: flutter build linux --release --dart-define-from-file=.env --dart-define=APP_CHANNEL=${{ env.APP_CHANNEL }}
+        run: flutter build linux --release --dart-define-from-file=.env --dart-define=UPDATE_REPO=${{ github.repository }} --dart-define=APP_CHANNEL=${{ env.APP_CHANNEL }}
 
       - name: Package as AppImage & Tar
         env:
@@ -727,7 +727,7 @@ jobs:
         run: flutter pub get
 
       - name: Build macOS Release
-        run: flutter build macos --release --dart-define-from-file=.env --dart-define=APP_CHANNEL=${{ env.APP_CHANNEL }}
+        run: flutter build macos --release --dart-define-from-file=.env --dart-define=UPDATE_REPO=${{ github.repository }} --dart-define=APP_CHANNEL=${{ env.APP_CHANNEL }}
 
       - name: Split into one thinned bundle per architecture
         run: |
@@ -862,7 +862,7 @@ jobs:
         run: flutter pub get
 
       - name: Build iOS Release (No Codesign)
-        run: flutter build ios --release --no-codesign --dart-define-from-file=.env --dart-define=APP_CHANNEL=${{ env.APP_CHANNEL }}
+        run: flutter build ios --release --no-codesign --dart-define-from-file=.env --dart-define=UPDATE_REPO=${{ github.repository }} --dart-define=APP_CHANNEL=${{ env.APP_CHANNEL }}
 
       - name: Package as IPA
         env:

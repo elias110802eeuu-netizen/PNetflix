@@ -45,7 +45,7 @@ jobs:
         if: matrix.platform == 'macos'
         run: |
           set -euo pipefail
-          flutter build macos --release --dart-define-from-file=.env
+          flutter build macos --release --dart-define-from-file=.env --dart-define=UPDATE_REPO=${{ github.repository }}
           scripts/package_macos.sh \
             "$TORRSERVER_FLUTTER_LOCAL_BINARIES/torrserver-darwin-arm64" PNetflix-macOS.dmg
 
@@ -54,7 +54,7 @@ jobs:
         if: matrix.platform == 'ios'
         run: |
           set -euo pipefail
-          flutter build ios --release --no-codesign --dart-define-from-file=.env
+          flutter build ios --release --no-codesign --dart-define-from-file=.env --dart-define=UPDATE_REPO=${{ github.repository }}
           mkdir Payload
           ditto build/ios/iphoneos/Runner.app Payload/Runner.app
           zip -qry PNetflix-iOS.ipa Payload
