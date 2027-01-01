@@ -10,7 +10,8 @@ Los archivos están en **[Descargas](../../releases/latest)**.
 
 ### Android (Samsung y demás)
 
-1. En el teléfono, descarga `PNetflix-Android.apk` y ábrelo.
+1. En el teléfono, descarga `PNetflix-Android-arm64.apk` y ábrelo. En una
+   tele o un móvil antiguo, `PNetflix-Android-universal.apk`.
 2. Si pregunta, permite **instalar apps desconocidas** a tu navegador.
 3. Pulsa **Instalar**.
 
@@ -53,6 +54,11 @@ El límite de 7 días lo pone Apple. Renovar no borra nada.
 
 Abre `PNetflix-macOS.dmg` y arrastra PNetflix a Aplicaciones. La primera vez, macOS
 avisa: **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
+
+### Windows
+
+Abre `PNetflix-Windows-Setup.exe`. Si Windows avisa de que no conoce la app:
+**Más información → Ejecutar de todas formas**.
 
 ## Ver en la tele
 

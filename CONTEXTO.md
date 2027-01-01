@@ -180,7 +180,10 @@ flutter test test/search_films_network_test.dart
 ```
 
 - **En GitHub, sin Xcode:** Actions → *Mac and iPhone* → Run workflow. Los
-  archivos quedan en *Artifacts*. Aún no se ha ejecutado ninguna vez.
+  archivos quedan en *Artifacts*.
+- **Publicar para Android, iPhone, Mac y Windows:** Actions → *Publish*. Reúne lo que han
+  compilado *Mac and iPhone* y *Build and Release* (sin etiqueta) y los APK ya
+  firmados, que se suben a la rama `apk-firmados`; la borra al terminar.
 - **El `.dmg`** se hace con `scripts/package_macos.sh` después de `flutter build
   macos --release`: mete el motor de torrents y vuelve a firmar la app.
 - **En el Mac:** hacen falta Xcode y CocoaPods, y descargar el motor de

@@ -1,0 +1,100 @@
+# Publishes one version for Android, iPhone, Mac and Windows, from files that
+# already exist. Run it by hand from the Actions tab, once "Mac and iPhone" and
+# the Windows part of "Build and Release" (with no tag) have finished.
+#
+# The Android key never leaves its owner's computer, so the signed APKs come
+# from there, in a branch that only lives until they are published. It also
+# holds what the release says, in notas.md.
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, without a "v" (e.g. 2.0.12)'
+        required: true
+      apple_run:
+        description: 'Number of the "Mac and iPhone" run (the one in its address)'
+        required: true
+      build_run:
+        description: 'Number of the "Build and Release" run'
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency: publish
+
+env:
+  APKS: apk-firmados
+  # The owner's certificate. Android refuses an update signed with another.
+  CERTIFICATE: 26417407d5b4aceb296ade78bb7531c5936acd57ccf1af23ba47999353326eb7
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+      APPLE_RUN: ${{ inputs.apple_run }}
+      BUILD_RUN: ${{ inputs.build_run }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Gather the files
+        run: |
+          set -euo pipefail
+          grep -q "^version: $VERSION+" pubspec.yaml || {
+            echo "::error::the code is not version $VERSION"; exit 1; }
+          for run in "$APPLE_RUN" "$BUILD_RUN"; do
+            commit=$(gh run view "$run" --json headSha --jq .headSha)
+            git fetch -q --depth 1 origin "$commit"
+            git show "$commit:pubspec.yaml" | grep -q "^version: $VERSION+" || {
+              echo "::error::run $run is of another version"; exit 1; }
+          done
+
+          mkdir got out
+          gh run download "$APPLE_RUN" -D got
+          gh run download "$BUILD_RUN" -D got -n PNetflix-Windows
+          # A build that failed left no file, and this stops here.
+          take() { mv "$(find got -name "$1" | head -1)" "out/$2"; }
+          take PNetflix-iOS.ipa PNetflix-iOS.ipa
+          take PNetflix-macOS.dmg PNetflix-macOS.dmg
+          take '*-Windows-Setup.exe' PNetflix-Windows-Setup.exe
+
+          git fetch -q --depth 1 origin "$APKS"
+          for apk in arm64 universal; do
+            git show "FETCH_HEAD:PNetflix-Android-$apk.apk" > "out/PNetflix-Android-$apk.apk"
+          done
+          git show FETCH_HEAD:notas.md > notas.md
+
+      - name: Check who signed the APKs, and their version
+        run: |
+          set -euo pipefail
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for apk in out/*.apk; do
+            "$tools/apksigner" verify --print-certs "$apk" > signer.txt
+            grep -q "SHA-256 digest: $CERTIFICATE" signer.txt || {
+              echo "::error::$apk is not signed with the owner's key"; exit 1; }
+            "$tools/aapt2" dump badging "$apk" > badging.txt
+            grep -q "versionName='$VERSION'" badging.txt || {
+              echo "::error::$apk is not version $VERSION"; exit 1; }
+          done
+
+      # The .ipa with what installs it from a Mac.
+      - name: Pack the iPhone installer
+        run: |
+          set -euo pipefail
+          cp -R instalar PNetflix-iPhone
+          cp out/PNetflix-iOS.ipa PNetflix-iPhone/
+          zip -qry out/PNetflix-iPhone.zip PNetflix-iPhone
+          ls -la out
+
+      - name: Publish
+        run: |
+          set -euo pipefail
+          gh release create "$VERSION" out/* --target "$GITHUB_SHA" \
+            --title "PNetflix $VERSION" --notes-file notas.md --latest
+          git push -q origin --delete "$APKS"
