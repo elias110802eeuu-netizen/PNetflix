@@ -6,6 +6,9 @@ import 'package:playtorriomov/l10n/app_localizations_en.dart';
 import 'package:playtorriomov/services/cast/airplay/hap.dart';
 import 'package:playtorriomov/services/cast/cast_discovery.dart';
 import 'package:playtorriomov/services/cast/cast_models.dart';
+import 'package:playtorriomov/models/subtitle/subtitle_model.dart';
+import 'package:playtorriomov/services/subtitles/subtitle_parser.dart';
+import 'package:playtorriomov/widgets/player/player_cast_options.dart';
 import 'package:playtorriomov/widgets/player/player_cast_page.dart';
 import 'package:playtorriomov/widgets/player/player_cast_sheet.dart';
 
@@ -203,5 +206,66 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(session.orders, isEmpty);
     expect(results, hasLength(1));
+  });
+
+  testWidgets('sound and subtitles are chosen together', (tester) async {
+    SubtitleVariant variant(String title) => SubtitleVariant(
+          providerName: 'p',
+          language: 'Spanish',
+          title: title,
+          downloadUrl: '',
+          format: 'srt',
+        );
+    final read = <String>[];
+    final results = await open(
+      tester,
+      () => CastOptionsDialog(
+        media: media,
+        playableAudio: const [1, 3],
+        chosenAudio: 1,
+        options: CastOptions(
+          audio: const [
+            (number: 1, title: 'Italian'),
+            (number: 2, title: 'DTS'),
+            (number: 3, title: 'Castellano'),
+          ],
+          subtitles: () => [
+            SubtitleLanguageGroup(
+              language: 'Spanish',
+              variants: [variant('one'), variant('two')],
+            ),
+          ],
+          read: (v) async {
+            read.add(v.title);
+            return const [SubCue(start: 0, end: 1, text: 'hola')];
+          },
+        ),
+      ),
+    );
+    await tester.tap(find.text('Italian'));
+    await tester.pumpAndSettle();
+    expect(find.text('DTS'), findsNothing);
+    await tester.tap(find.text('Castellano').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.pump();
+    expect(find.text('+0.10 s'), findsOneWidget);
+    await tester.tap(find.text(l10n.playerSubtitleOff));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Spanish').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text(l10n.castSubtitlesTop));
+    await tester.tap(find.text(l10n.castSubtitlesTop));
+    await tester.tap(find.text(l10n.castApply));
+    await tester.pumpAndSettle();
+    final chosen =
+        results.single as ({CastMedia media, SubtitleVariant? variant});
+    expect(read, ['one']);
+    expect(chosen.media.audioTrack, 3);
+    expect(chosen.media.audioDelay, const Duration(milliseconds: 100));
+    expect(chosen.media.subtitles!.isOnTop, isTrue);
+    expect(chosen.media.title, media.title);
   });
 }

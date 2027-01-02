@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 
 import 'cast_models.dart';
 import 'cast_service.dart';
+import 'cast_subtitles.dart';
 import 'media_type.dart';
 import 'mkv_hls.dart';
 import 'mp4_names.dart';
@@ -36,6 +37,13 @@ class CastRelay {
   final LinkedHashMap<String, _Source> _sources = LinkedHashMap();
   final Map<Object, String> _ids = {};
   final Map<String, MkvHls> _converted = {};
+
+  /// Subtitles of what is being converted, by the same key.
+  final Map<String, CastSubtitles> _subtitles = {};
+
+  /// What is being converted, which is the only kind whose sound and subtitles
+  /// can be changed: anything else is given as it is.
+  MkvHls? get converted => _converted.values.lastOrNull;
   HttpClient? _http;
 
   /// When the receiver last asked for something, and what it got: the only
@@ -168,11 +176,25 @@ class CastRelay {
     final converted = await MkvHls.open(
       (start, end) => _read(source, start, end),
       audioTrack: media.audioTrack,
+      audioDelay: media.audioDelay,
     );
     final host = await _host(localAddress);
+    // Only one is watched at a time.
+    _dropConverted();
     final id = 'c${_nextId++}';
     _converted[id] = converted;
-    return _uri(host, '$id/index.m3u8');
+    final subtitles = media.subtitles;
+    if (subtitles == null) return _uri(host, '$id/index.m3u8');
+    _subtitles[id] = subtitles;
+    return _uri(host, '$id/master.m3u8');
+  }
+
+  void _dropConverted() {
+    for (final converted in _converted.values) {
+      converted.close();
+    }
+    _converted.clear();
+    _subtitles.clear();
   }
 
   Future<void> close() async {
@@ -180,10 +202,7 @@ class CastRelay {
     _server = null;
     _sources.clear();
     _ids.clear();
-    for (final converted in _converted.values) {
-      converted.close();
-    }
-    _converted.clear();
+    _dropConverted();
     _lastAsked = null;
     _given.clear();
     _http?.close(force: true);
@@ -299,7 +318,8 @@ class CastRelay {
       } else if (request.method != 'GET' && request.method != 'HEAD') {
         response.statusCode = HttpStatus.methodNotAllowed;
       } else if (converted != null) {
-        await _answerConverted(request, converted, path[2]);
+        await _answerConverted(
+            request, converted, path[2], _subtitles[path[1]]);
       } else if (source == null) {
         response.statusCode = HttpStatus.notFound;
       } else if (source.file != null) {
@@ -483,6 +503,7 @@ class CastRelay {
     HttpRequest request,
     MkvHls converted,
     String name,
+    CastSubtitles? subtitles,
   ) async {
     final response = request.response;
     final time = Stopwatch()..start();
@@ -490,6 +511,20 @@ class CastRelay {
       'index.m3u8' => (
           'application/vnd.apple.mpegurl',
           utf8.encode(converted.playlist),
+        ),
+      'master.m3u8' when subtitles != null => (
+          'application/vnd.apple.mpegurl',
+          utf8.encode(CastSubtitles.master('index.m3u8', 'subs.m3u8')),
+        ),
+      'subs.m3u8' when subtitles != null => (
+          'application/vnd.apple.mpegurl',
+          utf8.encode(subtitles.playlist(converted.duration)),
+        ),
+      _ when subtitles != null && name.endsWith('.vtt') => (
+          'text/vtt',
+          utf8.encode(subtitles.piece(
+            int.parse(name.replaceAll(RegExp(r'\D'), '')),
+          )),
         ),
       'init.mp4' => ('video/mp4', converted.initSegment),
       _ => (

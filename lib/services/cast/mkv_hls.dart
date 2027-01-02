@@ -24,6 +24,17 @@ class MkvHls {
   /// Ticks of the file's clock in one second.
   double _rate = 1000;
   double _duration = 0;
+
+  /// In seconds, or zero when the file does not say.
+  double get duration => _duration;
+
+  /// How many seconds later than in the file the sound is given.
+  double _audioDelay = 0;
+
+  /// The audio tracks that can be given, numbered from 1 as in the file, and
+  /// the one that is.
+  List<int> playableAudio = const [];
+  int? chosenAudio;
   final List<_Track> _tracks = [];
   final Map<int, int> _positions = {};
   late final _Track _video;
@@ -47,9 +58,11 @@ class MkvHls {
   static Future<MkvHls> open(
     Future<Uint8List> Function(int start, int end) read, {
     int? audioTrack,
+    Duration audioDelay = Duration.zero,
     int keptBytes = 96 << 20,
   }) async {
-    final file = MkvHls._(_Reader(read), keptBytes);
+    final file = MkvHls._(_Reader(read), keptBytes)
+      .._audioDelay = audioDelay.inMilliseconds / 1000;
     await file._readHeaders();
     await file._chooseTracks(audioTrack);
     file.initSegment = file._buildInit();
@@ -173,6 +186,8 @@ class MkvHls {
         playable.where((t) => t.isDefault).firstOrNull ??
         playable.first;
     _audio = audio;
+    playableAudio = [for (final t in playable) sounds.indexOf(t) + 1];
+    chosenAudio = sounds.indexOf(audio) + 1;
     // Dolby is described by its own frames, not by the file.
     if (!audio.codec.startsWith('A_AAC')) {
       await _walk(_segments.first.offset, (track, _, __, frames) {
@@ -384,7 +399,18 @@ class MkvHls {
       }
       return true;
     });
-    return _buildSegment(index, pictures, sounds, soundTime ?? from.time);
+    final audio = _audio;
+    var start = audio == null
+        ? 0
+        : (((soundTime ?? from.time) / _rate + _audioDelay) * audio.sampleRate)
+            .round();
+    // Given sooner, the first would have to be heard before the film starts.
+    if (audio != null && start < 0) {
+      final lost = min(sounds.length, (-start / audio.frameSamples).ceil());
+      sounds.removeRange(0, lost);
+      start = max(0, start + lost * audio.frameSamples);
+    }
+    return _buildSegment(index, pictures, sounds, start);
   }
 
   Uint8List _buildSegment(
@@ -439,7 +465,7 @@ class MkvHls {
           ..._box('traf', [
             ...header(
               2,
-              (soundTime / _rate * audio.sampleRate).round(),
+              soundTime,
               audio.frameSamples,
             ),
             ...run(sounds.length, 0x201, videoOffset + videoBytes, [

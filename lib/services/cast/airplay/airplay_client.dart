@@ -416,6 +416,9 @@ class AirPlayClient {
     events = _Wire(
       socket,
       onMessage: (message) {
+        if (!message.firstLine.startsWith('POST /command')) {
+          debugPrint('[AirPlay] asked ${message.firstLine}');
+        }
         final sequence = message.headers['cseq'];
         final server = message.headers['server'];
         unawaited(events.send('RTSP/1.0 200 OK', {
@@ -436,7 +439,10 @@ class AirPlayClient {
       final data = (event['params'] as Map)['data'];
       if (data is Uint8List) event = decodeBplist(data);
     }
-    if (event is! Map<String, Object?>) return;
+    if (event is! Map<String, Object?>) {
+      debugPrint('[AirPlay] heard something else (${body.length} bytes)');
+      return;
+    }
     if (event['kind'] == 'response') {
       final waiting = _answers.remove(event['messageID']);
       if (waiting != null) {

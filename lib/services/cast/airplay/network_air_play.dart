@@ -168,7 +168,10 @@ class _NetworkAirPlaySession extends CastSession {
     progress.value = CastProgress(position: start);
     client
       ..onEvent = _heard
-      ..onClosed = _finish;
+      ..onClosed = () {
+        debugPrint('[AirPlay] closed by the screen');
+        _finish();
+      };
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _update());
   }
 
@@ -209,6 +212,18 @@ class _NetworkAirPlaySession extends CastSession {
   void _heard(Map<String, Object?> event) {
     final params = event['params'];
     final name = event['name'];
+    // What the television's remote does can only be known from these. Without
+    // values: they carry the film's address.
+    if (event['kind'] != 'response') {
+      debugPrint('[AirPlay] heard ${[
+        event['type'],
+        name,
+        event['reason'],
+        event['property'],
+        if (params is Map) '(${params.keys.join(' ')})',
+        ..._codes(params),
+      ].nonNulls.join(' ')}');
+    }
     if (!_start.isCompleted && name is String) {
       _said = [name, ..._codes(params)].join(' ');
     }

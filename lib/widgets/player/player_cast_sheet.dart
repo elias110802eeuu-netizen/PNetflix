@@ -14,6 +14,7 @@ import '../../services/cast/cast_models.dart';
 import '../../services/cast/cast_relay.dart';
 import '../../utils/navigation/adaptive_sheet.dart';
 import '../common/focus_fill.dart';
+import 'player_cast_options.dart';
 import 'player_cast_page.dart';
 import 'player_glass.dart';
 
@@ -25,14 +26,17 @@ import 'player_glass.dart';
 /// while it loads, both would play, and share the connection that the film
 /// comes through. [onNotSent] is for going on if nothing came of it, and
 /// [onProgress] for keeping the place while the film goes on elsewhere.
+/// [options] are the sound and the subtitles that can be changed meanwhile.
 Future<Duration?> castVideo(
   BuildContext context,
   CastMedia media, {
   required VoidCallback onSending,
   VoidCallback? onNotSent,
   ValueChanged<Duration>? onProgress,
+  CastOptions? options,
 }) async {
   final navigator = Navigator.of(context);
+  CastReceiver? receiver;
   var isSilent = false;
   void silence() {
     if (isSilent) return;
@@ -55,6 +59,7 @@ Future<Duration?> castVideo(
       media: media,
       onSending: silence,
       onNotSent: goOn,
+      onChosen: (chosen) => receiver = chosen,
     ),
   );
   Duration? left;
@@ -66,6 +71,8 @@ Future<Duration?> castVideo(
         session: session,
         media: media,
         onProgress: onProgress,
+        options: options,
+        receiver: receiver,
       ),
     ));
     left ??= session.progress.value.position;
@@ -86,6 +93,7 @@ class PlayerCastSheet extends StatefulWidget {
 
   /// A screen was chosen, and nothing came of it.
   final VoidCallback? onSending, onNotSent;
+  final ValueChanged<CastReceiver>? onChosen;
 
   const PlayerCastSheet({
     super.key,
@@ -93,6 +101,7 @@ class PlayerCastSheet extends StatefulWidget {
     this.discovery,
     this.onSending,
     this.onNotSent,
+    this.onChosen,
   });
 
   @override
@@ -133,6 +142,7 @@ class _PlayerCastSheetState extends State<PlayerCastSheet> {
       _detail = null;
     });
     widget.onSending?.call();
+    widget.onChosen?.call(receiver);
     String Function(AppLocalizations)? error;
     String? detail;
     try {

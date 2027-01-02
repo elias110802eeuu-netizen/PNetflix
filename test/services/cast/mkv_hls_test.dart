@@ -97,6 +97,41 @@ void main() {
     expect(await requests(1), lessThan(await requests(96 << 20)));
   });
 
+  test('the sound is moved, and the picture is not', () async {
+    Future<(List<int>, int)> starts(Duration delay) async {
+      final film = await MkvHls.open(read, audioTrack: 2, audioDelay: delay);
+      final first = await film.segment(0);
+      final second = await film.segment(1);
+      return (
+        [
+          for (final segment in [first, second])
+            for (final time in boxes(segment, 'tfdt')) time.getUint64(4),
+        ],
+        boxes(first, 'trun').last.getUint32(4),
+      );
+    }
+
+    final (still, count) = await starts(Duration.zero);
+    final (later, sameCount) = await starts(const Duration(milliseconds: 960));
+    // At 22,050 samples a second.
+    expect([later[0], later[2]], [still[0], still[2]]);
+    expect(later[1] - still[1], 21168);
+    expect(later[3] - still[3], 21168);
+    expect(sameCount, count);
+
+    // What would be heard before the film starts is left out.
+    final (sooner, fewer) = await starts(const Duration(milliseconds: -960));
+    expect(sooner[1], inInclusiveRange(0, 1024));
+    expect(sooner[3] - still[3], -21168);
+    expect(count - fewer, closeTo(21, 3));
+  });
+
+  test('it says which sound can be given and which is', () async {
+    final film = await MkvHls.open(read, audioTrack: 1);
+    expect(film.playableAudio, [2]);
+    expect(film.chosenAudio, 2);
+  });
+
   test('a segment that failed is read again', () async {
     var isBroken = false;
     final film = await MkvHls.open((start, end) {

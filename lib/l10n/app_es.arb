@@ -1318,5 +1318,13 @@
   "guideKey2": "La primera vez que la uses, AllDebrid puede mandarte un correo para aprobar la conexión.",
   "guideKey3": "La cuenta es personal. Si dejas de usar una app, borra su clave en la web de AllDebrid.",
   "guideScan": "Escanea el código con el móvil para abrir la página",
-  "castStalled": "La pantalla se ha conectado, pero el vídeo no ha llegado a empezar. Prueba otra vez o con otra fuente."
+  "castStalled": "La pantalla se ha conectado, pero el vídeo no ha llegado a empezar. Prueba otra vez o con otra fuente.",
+  "playerAudioSyncHint": "Si oyes la voz antes de que muevan los labios, súbelo; si la oyes después, bájalo.",
+  "castSubtitles": "Subtítulos",
+  "castSubtitlesBottom": "Abajo",
+  "castSubtitlesTop": "Arriba",
+  "castSubtitlesSize": "El tamaño se cambia en la propia pantalla. En un Apple TV: Ajustes, Accesibilidad, Subtítulos.",
+  "castApply": "Aplicar",
+  "castChanging": "Cambiándolo en la pantalla…",
+  "castChangeFailed": "No se ha podido cambiar en la pantalla. Envía la película otra vez."
 }

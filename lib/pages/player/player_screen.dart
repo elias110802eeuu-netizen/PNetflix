@@ -62,6 +62,7 @@ import '../../widgets/player/player_lock.dart';
 import '../../widgets/player/player_volume_control.dart';
 import '../../widgets/player/sub_sync_bar.dart';
 import '../../widgets/player/text_sync_overlay.dart';
+import '../../widgets/player/player_cast_options.dart';
 import '../../widgets/player/player_cast_sheet.dart';
 import '../../widgets/ratings/rate_film.dart';
 import '../../services/ratings/letterboxd.dart';
@@ -193,6 +194,9 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// clears the other.
   double? _forcedAspectRatio;
   List<PlayerAudioTrack> _audioTracks = [];
+
+  /// How many seconds later than in the file the sound is heard.
+  double _audioDelay = PlayerSettings.audioDelayDefault.value;
   int _selectedAudioTrackIndex = 0;
 
   /// Whether the preferred-audio ranking has already had its one chance at
@@ -2066,6 +2070,30 @@ class _PlayerScreenState extends State<PlayerScreen>
     PlayerSettings.setSubScale(clamped, player: _player);
   }
 
+  void _setAudioDelay(double seconds) {
+    setState(() => _audioDelay = seconds);
+    try {
+      (_player.platform as dynamic)
+          .setProperty('audio-delay', seconds.toStringAsFixed(3));
+    } catch (e) {
+      debugPrint('[PlayerScreen] audio delay not set: ${e.runtimeType}');
+    }
+  }
+
+  /// The lines of an online subtitle, for another screen.
+  Future<List<SubCue>?> _readSubtitle(SubtitleVariant variant) async {
+    try {
+      final path = await SubtitleService().downloadSubtitle(variant);
+      if (path == null) return null;
+      return SubtitleParser.parse(SubtitleParser.decodeBytesWithFallback(
+        await File(path).readAsBytes(),
+      )).cues;
+    } catch (e) {
+      debugPrint('[PlayerScreen] subtitle not read: ${e.runtimeType}');
+      return null;
+    }
+  }
+
   Future<void> _applyLiveDelay(double delaySec) async {
     _subtitleDelayMs = delaySec * 1000.0;
     final np = _player.platform as dynamic;
@@ -3151,11 +3179,20 @@ class _PlayerScreenState extends State<PlayerScreen>
         posterUrl: widget.detail?.poster,
         isLive: source.isLive,
         audioTrack: int.tryParse(_player.state.track.audio.id),
+        audioDelay: Duration(milliseconds: (_audioDelay * 1000).round()),
         start: CastService.startPositionFor(
           position: _position,
           duration: _duration,
           isLive: source.isLive,
         ),
+      ),
+      options: CastOptions(
+        audio: [
+          for (final track in _audioTracks)
+            (number: track.index, title: track.title),
+        ],
+        subtitles: () => _subtitleGroups,
+        read: _readSubtitle,
       ),
       // The phone stops so the TV is the only thing playing.
       onSending: _player.pause,
@@ -3494,6 +3531,8 @@ class _PlayerScreenState extends State<PlayerScreen>
                     onBack: _backToSettings,
                     audioTracks: _audioTracks,
                     selectedIndex: _selectedAudioTrackIndex,
+                    delay: _audioDelay,
+                    onDelayChanged: _setAudioDelay,
                     onTrackSelected: (idx) {
                       _audioChosenManually = true;
                       setState(() => _selectedAudioTrackIndex = idx);

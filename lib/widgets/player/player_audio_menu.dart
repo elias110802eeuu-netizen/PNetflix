@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
 import 'language_flag.dart';
+import 'audio_delay_control.dart';
 import 'player_glass.dart';
 import 'player_menu_row.dart';
 import '../../services/app_units.dart';
@@ -96,6 +97,10 @@ class PlayerAudioMenu extends StatelessWidget {
 
   final ValueChanged<int> onTrackSelected;
 
+  /// How many seconds later the sound is heard, and how to change it.
+  final double delay;
+  final ValueChanged<double>? onDelayChanged;
+
   /// Back to the settings root, when this menu was stepped into from there.
   final VoidCallback? onBack;
 
@@ -107,6 +112,8 @@ class PlayerAudioMenu extends StatelessWidget {
     required this.audioTracks,
     required this.selectedIndex,
     required this.onTrackSelected,
+    this.delay = 0,
+    this.onDelayChanged,
     this.onBack,
     this.tabs,
   });
@@ -169,6 +176,11 @@ class PlayerAudioMenu extends StatelessWidget {
                 isSelected: track.index == selectedIndex,
                 onTap: () => onTrackSelected(track.index),
               ),
+          if (onDelayChanged case final onChanged?)
+            Padding(
+              padding: EdgeInsets.all(context.rem(AppRem.sm)),
+              child: AudioDelayControl(value: delay, onChanged: onChanged),
+            ),
         ],
       ),
     );

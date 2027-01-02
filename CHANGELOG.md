@@ -5,6 +5,22 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.17] - 2027-01-02
+
+### Added
+
+- **Sound and subtitles can be changed while an MKV film is on an AirPlay
+  screen**: the language, online subtitles, whether they go at the top or the
+  bottom, and how much sooner or later the sound is heard. The film is sent
+  again from where it was, which takes some seconds.
+- The player's audio menu moves the sound too, for files where the dub does not
+  go with the picture.
+
+### Changed
+
+- What an Apple TV says while it plays is written to the device's log, without
+  addresses, to find out what its remote does.
+
 ## [2.0.16] - 2027-01-02
 
 ### Fixed

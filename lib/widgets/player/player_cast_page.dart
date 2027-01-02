@@ -4,9 +4,11 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../../models/subtitle/subtitle_model.dart';
 import '../../services/app_units.dart';
 import '../../services/cast/cast_models.dart';
 import '../../services/cast/cast_relay.dart';
+import 'player_cast_options.dart';
 import 'player_glass.dart';
 
 /// The remote control for a film playing on another screen. It lies over the
@@ -17,11 +19,18 @@ class PlayerCastPage extends StatefulWidget {
   final CastMedia media;
   final ValueChanged<Duration>? onProgress;
 
+  /// The sound and subtitles there are, and who to send the film to again when
+  /// others are chosen. Without them there is nothing to choose.
+  final CastOptions? options;
+  final CastReceiver? receiver;
+
   const PlayerCastPage({
     super.key,
     required this.session,
     required this.media,
     this.onProgress,
+    this.options,
+    this.receiver,
   });
 
   @override
@@ -33,22 +42,88 @@ class _PlayerCastPageState extends State<PlayerCastPage> {
   Duration? _dragged;
   bool _isLeaving = false;
 
-  CastSession get _session => widget.session;
+  late CastSession _session = widget.session;
+  late CastMedia _media = widget.media;
+  SubtitleVariant? _variant;
+  bool _isChanging = false;
 
   @override
   void initState() {
     super.initState();
+    _listen();
+  }
+
+  void _listen() {
     _session.progress.addListener(_onProgress);
     _session.isEnded.addListener(_onEnded);
     // It may have ended before anybody was listening.
     if (_session.isEnded.value) scheduleMicrotask(_onEnded);
   }
 
-  @override
-  void dispose() {
+  void _stopListening() {
     _session.progress.removeListener(_onProgress);
     _session.isEnded.removeListener(_onEnded);
+  }
+
+  @override
+  void dispose() {
+    _stopListening();
     super.dispose();
+  }
+
+  Future<void> _choose() async {
+    final converted = CastRelay.instance.converted;
+    if (converted == null) return;
+    final chosen =
+        await showDialog<({CastMedia media, SubtitleVariant? variant})>(
+      context: context,
+      builder: (_) => CastOptionsDialog(
+        media: _media,
+        options: widget.options!,
+        playableAudio: converted.playableAudio,
+        chosenAudio: converted.chosenAudio,
+        variant: _variant,
+      ),
+    );
+    if (chosen == null || !mounted || _isLeaving) return;
+    await _sendAgain(chosen.media, chosen.variant);
+  }
+
+  /// What the screen has cannot be changed: it is given the film again, from
+  /// where it was. If that fails, as it was before.
+  Future<void> _sendAgain(CastMedia media, SubtitleVariant? variant) async {
+    final at = _session.progress.value;
+    _stopListening();
+    setState(() => _isChanging = true);
+    await _do(_session.stop);
+    for (final (next, nextVariant) in [
+      (media, variant),
+      (media, variant),
+      (_media, _variant),
+    ]) {
+      // It takes a moment to let go of the one before.
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      if (!mounted) return;
+      final sent = next.changed(start: at.position);
+      try {
+        final session = await widget.receiver!.play(sent);
+        if (!mounted || _isLeaving) return unawaited(session.stop());
+        _session = session;
+        _media = sent;
+        _variant = nextVariant;
+        setState(() => _isChanging = false);
+        _listen();
+        if (!at.isPlaying) await _do(session.pause);
+        return;
+      } catch (e) {
+        debugPrint('[Cast] not sent again: ${e.runtimeType}');
+      }
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text(context.l10n.castChangeFailed)),
+    );
+    await _leave(stop: false);
   }
 
   void _onProgress() => widget.onProgress?.call(_session.progress.value.position);
@@ -223,6 +298,25 @@ class _PlayerCastPageState extends State<PlayerCastPage> {
                           ),
                         ],
                       ),
+                    if (widget.options != null &&
+                        widget.receiver != null &&
+                        CastRelay.instance.converted != null) ...[
+                      SizedBox(height: context.rem(AppRem.md)),
+                      FilledButton.tonalIcon(
+                        onPressed: _isChanging ? null : _choose,
+                        icon: _isChanging
+                            ? SizedBox.square(
+                                dimension: context.rem(1),
+                                child: const CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.subtitles_rounded),
+                        label: Text(_isChanging
+                            ? l10n.castChanging
+                            : l10n.playerAudioAndSubtitles),
+                      ),
+                    ],
                     SizedBox(height: context.rem(AppRem.md)),
                     OutlinedButton.icon(
                       onPressed: _leave,

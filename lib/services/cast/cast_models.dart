@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import 'cast_subtitles.dart';
+
 /// How a receiver is spoken to.
 enum CastKind { airPlay, googleCast, dlna }
 
@@ -22,6 +24,12 @@ class CastMedia {
   /// only one can be sent.
   final int? audioTrack;
 
+  /// How much later the sound is to be heard, for files where it does not go
+  /// with the picture. Sooner when it is negative.
+  final Duration audioDelay;
+
+  final CastSubtitles? subtitles;
+
   const CastMedia({
     required this.url,
     this.headers = const {},
@@ -30,7 +38,28 @@ class CastMedia {
     this.isLive = false,
     this.start = Duration.zero,
     this.audioTrack,
+    this.audioDelay = Duration.zero,
+    this.subtitles,
   });
+
+  /// The same film from [start], with other sound or subtitles.
+  CastMedia changed({
+    Duration? start,
+    int? audioTrack,
+    Duration? audioDelay,
+    CastSubtitles? Function()? subtitles,
+  }) =>
+      CastMedia(
+        url: url,
+        headers: headers,
+        title: title,
+        posterUrl: posterUrl,
+        isLive: isLive,
+        start: start ?? this.start,
+        audioTrack: audioTrack ?? this.audioTrack,
+        audioDelay: audioDelay ?? this.audioDelay,
+        subtitles: subtitles == null ? this.subtitles : subtitles(),
+      );
 
   /// The downloaded file behind [url], or null for anything on a network.
   File? get file {
