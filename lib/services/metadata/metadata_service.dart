@@ -95,6 +95,21 @@ class MetadataService {
     return '$effectiveBaseUrl/catalog/$cleanType/$cleanId.json';
   }
 
+  /// Remembers what [url] answered, and returns it without the cards some
+  /// addons send in place of titles to say that something went wrong. Those
+  /// are not remembered: the next time it may go right.
+  static List<Movie> _keep(String url, List<Movie> found) {
+    final titles = [for (final m in found) if (!isNotice(m)) m];
+    if (titles.length == found.length) _catalogCache[url] = titles;
+    return List.of(titles);
+  }
+
+  /// Whether [movie] is an addon's message and not a title.
+  @visibleForTesting
+  static bool isNotice(Movie movie) =>
+      movie.id.endsWith('no-content') ||
+      (movie.genres.length == 1 && movie.genres.single.toLowerCase() == 'error');
+
   /// Fetch catalog items from any addon using generic extras or legacy genre/skip parameters.
   static Future<List<Movie>> fetchCatalog({
     required String baseUrl,
@@ -177,8 +192,7 @@ class MetadataService {
             movie.poster!.isNotEmpty)
         .toList();
 
-    _catalogCache[url] = result;
-    return List.from(result);
+    return _keep(url, result);
   }
 
   // ── Search ────────────────────────────────────────────────────────────
@@ -265,9 +279,8 @@ class MetadataService {
             movie.id.isNotEmpty &&
             movie.name.isNotEmpty)
         .toList();
-        
-    _catalogCache[url] = result;
-    return List.from(result);
+
+    return _keep(url, result);
   }
 
   // ── Meta (full details) ───────────────────────────────────────────────

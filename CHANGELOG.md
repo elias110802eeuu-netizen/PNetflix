@@ -5,6 +5,21 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.15] - 2027-01-02
+
+### Fixed
+
+- **"For you" no longer fills with films from places the viewer never watches.**
+  It suggests what is made in their language, in English, or where the titles
+  they chose or watch come from.
+- An addon's list of years or languages is no longer asked for a genre, which
+  it answered with the same titles each time. Documentaries and browsing by
+  genre gain from it too.
+- A title is not suggested sooner for being in many lists, nor twice when two
+  addons have it, and what was watched is known by its name as well.
+- An addon's error message is not shown as if it were a film.
+- Sending a film in 4K to a screen keeps less of it in the phone's memory.
+
 ## [2.0.14] - 2026-12-31
 
 ### Fixed

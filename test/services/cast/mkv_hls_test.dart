@@ -78,6 +78,25 @@ void main() {
     expect(asked, isEmpty);
   });
 
+  test('the next segment waits to be asked for when there is no room', () async {
+    Future<int> requests(int keptBytes) async {
+      var count = 0;
+      final film = await MkvHls.open((start, end) {
+        count++;
+        return read(start, end);
+      }, keptBytes: keptBytes);
+      count = 0;
+      await film.segment(0);
+      await pumpEventQueue();
+      final ahead = count;
+      // Whatever is kept, what is given is the same.
+      expect(await film.segment(1), isNotEmpty);
+      return ahead;
+    }
+
+    expect(await requests(1), lessThan(await requests(96 << 20)));
+  });
+
   test('a segment that failed is read again', () async {
     var isBroken = false;
     final film = await MkvHls.open((start, end) {

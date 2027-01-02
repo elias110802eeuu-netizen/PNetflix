@@ -1,5 +1,20 @@
 import '../../models/taste/famous_title.dart';
 
+/// Where the ones not made in English come from: choosing one says that films
+/// from there are welcome.
+const famousOrigins = <String, String>{
+  'tt0245429': 'Japan',
+  'tt0118799': 'Italy',
+  'tt0211915': 'France',
+  'tt0457430': 'Spain',
+  'tt3011894': 'Argentina',
+  'tt6751668': 'South Korea',
+  'tt6468322': 'Spain',
+  'tt10919420': 'South Korea',
+  'tt2707408': 'Colombia',
+  'tt5753856': 'Germany',
+};
+
 /// What the taste picker offers: films and series most people have heard of,
 /// spread over eras, genres and countries so that any few picks say something.
 ///

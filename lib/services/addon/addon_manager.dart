@@ -8,6 +8,7 @@ import '../../models/addon/addon.dart';
 import '../../models/movie/movie.dart';
 import '../../models/movie/movie_detail.dart';
 import '../../models/movie/movie_section.dart';
+import '../../utils/genre_names.dart';
 import '../../utils/search/relevance_scorer.dart';
 import '../../utils/search/smart_search.dart';
 import '../metadata/metadata_service.dart';
@@ -708,20 +709,24 @@ class AddonManager {
 
     for (final addon in active) {
       // Find catalogs that explicitly support filtering by genre via their 'extra' properties.
-      final genreCatalogs = addon.manifest.catalogs.where((c) {
-        final supportsGenre = c.genres.isNotEmpty;
+      final genreCatalogs = addon.manifest.catalogs.map((c) {
         final isCinemetaTop = addon.manifest.id == 'com.linvo.cinemeta' && c.id == 'top';
-        return supportsGenre || isCinemetaTop;
-      }).toList();
+        // A list whose options are years or languages has no such genre, and
+        // would answer with the same titles whatever it was asked.
+        final option = c.genres.isEmpty
+            ? (isCinemetaTop ? genre : null)
+            : GenreNames.find(genre, c.genres);
+        return option == null ? null : (catalog: c, option: option);
+      }).nonNulls;
 
-      for (final catalog in genreCatalogs) {
+      for (final (:catalog, :option) in genreCatalogs) {
         futures.add(() async {
           try {
             final movies = await MetadataService.fetchCatalog(
               baseUrl: addon.baseUrl,
               type: catalog.type,
               catalogId: catalog.id,
-              genre: genre,
+              genre: option,
             );
 
             if (movies.isEmpty) return null;

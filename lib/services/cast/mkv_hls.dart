@@ -11,7 +11,7 @@ import 'cast_models.dart';
 ///
 /// One video and one audio track go through, and no subtitles.
 class MkvHls {
-  MkvHls._(this._reader);
+  MkvHls._(this._reader, this._keptBytes);
 
   /// Bytes from `start` to `end`, fewer at the end of the file.
   final _Reader _reader;
@@ -38,13 +38,18 @@ class MkvHls {
   /// gave up on, and the next is made before it is asked for.
   final Map<int, Future<Uint8List>> _made = {};
   static const _keptSegments = 3;
+
+  /// And as many bytes of them. A film in 4K has fifty megabytes in a segment,
+  /// and a phone that runs out of memory closes the app.
+  final int _keptBytes;
   bool _isClosed = false;
 
   static Future<MkvHls> open(
     Future<Uint8List> Function(int start, int end) read, {
     int? audioTrack,
+    int keptBytes = 96 << 20,
   }) async {
-    final file = MkvHls._(_Reader(read));
+    final file = MkvHls._(_Reader(read), keptBytes);
     await file._readHeaders();
     await file._chooseTracks(audioTrack);
     file.initSegment = file._buildInit();
@@ -311,7 +316,9 @@ class MkvHls {
   Future<Uint8List> segment(int index) {
     final wanted = _prepare(index);
     wanted.then((_) {
-      if (index + 1 < _segments.length && !_isClosed) {
+      if (index + 1 < _segments.length &&
+          !_isClosed &&
+          _sizeOf(index) + _sizeOf(index + 1) <= _keptBytes) {
         _prepare(index + 1).ignore();
       }
     }).ignore();
@@ -325,10 +332,19 @@ class MkvHls {
     segment.then((_) {}, onError: (Object _) {
       if (identical(_made[index], segment)) _made.remove(index);
     });
-    while (_made.length > _keptSegments) {
+    while (_made.length > _keptSegments ||
+        (_made.length > 1 &&
+            _made.keys.fold(0, (sum, i) => sum + _sizeOf(i)) > _keptBytes)) {
       _made.remove(_made.keys.first);
     }
     return segment;
+  }
+
+  /// What segment [index] takes, near enough: what there is of the file up to
+  /// the next. The last one is taken for as long as the one before it.
+  int _sizeOf(int index) {
+    final i = min(index, _segments.length - 2);
+    return i < 0 ? 0 : _segments[i + 1].offset - _segments[i].offset;
   }
 
   /// Nobody is watching any more.

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'cast_member.dart';
 import 'link.dart';
+import 'movie.dart';
 import 'video.dart';
 
 class MovieDetail {
@@ -27,6 +28,9 @@ class MovieDetail {
   /// How much it is being watched, on TMDB's scale. Zero when unknown.
   final double popularity;
 
+  /// Where it was made, as the catalog writes it.
+  final String? country;
+
   MovieDetail({
     required this.id,
     required this.type,
@@ -47,6 +51,7 @@ class MovieDetail {
     this.videos = const [],
     this.tmdbId,
     this.popularity = 0,
+    this.country,
   });
 
   /// Whether this detail represents a collection or franchise item.
@@ -90,6 +95,7 @@ class MovieDetail {
           [],
       tmdbId: json['moviedb_id']?.toString(),
       popularity: _parsePopularity(json['popularities']),
+      country: Movie.countryIn(json),
     );
   }
 }

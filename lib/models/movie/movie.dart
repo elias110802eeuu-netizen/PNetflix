@@ -17,6 +17,10 @@ class Movie {
   /// The catalog's own measure of interest. Zero when it sends none.
   final double popularity;
 
+  /// Where it was made, as the catalog writes it: one country or several with
+  /// commas between. Null when it does not say.
+  final String? country;
+
   Movie({
     required this.id,
     required this.name,
@@ -29,6 +33,7 @@ class Movie {
     this.genres = const [],
     this.released,
     this.popularity = 0,
+    this.country,
   });
 
   /// Whether this movie represents a collection or franchise item.
@@ -73,6 +78,17 @@ class Movie {
       },
       released: DateTime.tryParse(json['released']?.toString() ?? ''),
       popularity: (json['popularity'] as num?)?.toDouble() ?? 0,
+      country: countryIn(json),
     );
+  }
+
+  /// The country of a title's [json], which may be a text or a list.
+  static String? countryIn(Map<String, dynamic> json) {
+    final text = switch (json['country']) {
+      final String one => one.trim(),
+      final List<dynamic> list => list.join(', '),
+      _ => '',
+    };
+    return text.isEmpty ? null : text;
   }
 }
