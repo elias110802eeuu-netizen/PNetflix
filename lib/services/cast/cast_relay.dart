@@ -11,6 +11,7 @@ import 'cast_models.dart';
 import 'cast_service.dart';
 import 'media_type.dart';
 import 'mkv_hls.dart';
+import 'mp4_names.dart';
 
 /// Serves what is playing to other devices of the home network.
 ///
@@ -118,9 +119,42 @@ class CastRelay {
     if (type == 'video/x-matroska') {
       return '${await shareAsHls(media, localAddress: localAddress)}';
     }
-    return isNeeded(media)
-        ? '${await share(media, type, localAddress: localAddress)}'
-        : media.url;
+    final changes = type == 'video/mp4'
+        ? await _changesForApple(media)
+        : const <int, int>{};
+    if (!isNeeded(media) &&
+        changes.isEmpty &&
+        saysItsType(Uri.parse(media.url), type)) {
+      return media.url;
+    }
+    final source = _Source.of(media, type: type, changes: changes);
+    return '${_uri(await _host(localAddress), _add(source))}';
+  }
+
+  /// Whether an address ends the way a file of [type] does. Apple's players go
+  /// by that or by what the server calls it, and do not look inside: storage
+  /// services call everything a download, and then it is refused.
+  @visibleForTesting
+  static bool saysItsType(Uri address, String type) {
+    final path = address.path.toLowerCase();
+    return switch (type) {
+      'video/mp4' => const ['.mp4', '.m4v', '.mov'],
+      'application/x-mpegurl' => const ['.m3u8'],
+      _ => const <String>[],
+    }
+        .any(path.endsWith);
+  }
+
+  Future<Map<int, int>> _changesForApple(CastMedia media) async {
+    final source = _Source.of(media);
+    try {
+      return await Mp4Names.changes((start, end) => _read(source, start, end))
+          .timeout(const Duration(seconds: 30));
+    } catch (e) {
+      // It may play as it is.
+      debugPrint('[CastRelay] index not read (${e.runtimeType})');
+      return const {};
+    }
   }
 
   /// An address where a Matroska [media] is an HLS stream, which is the way
@@ -321,7 +355,9 @@ class CastRelay {
     final end = range?.end ?? size;
     response.contentLength = end - start;
     if (request.method == 'GET') {
-      await response.addStream(source.file!.openRead(start, end));
+      await response.addStream(
+        _changed(source.file!.openRead(start, end), start, source.changes),
+      );
     }
   }
 
@@ -381,11 +417,30 @@ class CastRelay {
       response.headers.set(HttpHeaders.contentRangeHeader, range);
     }
     if (request.method == 'GET') {
-      await response.addStream(remote);
+      // Without a range in the answer, it is the whole from the beginning.
+      final start = int.tryParse(
+            RegExp(r'^bytes (\d+)-').firstMatch(range ?? '')?.group(1) ?? '',
+          ) ??
+          0;
+      await response.addStream(_changed(remote, start, source.changes));
     } else {
       // Not every server takes a HEAD, so it was a GET whose body is dropped.
       unawaited(remote.listen(null).cancel());
     }
+  }
+
+  /// [stream], which starts at [at] in the file, with [changes] made to it.
+  static Stream<List<int>> _changed(
+    Stream<List<int>> stream,
+    int at,
+    Map<int, int> changes,
+  ) {
+    if (changes.isEmpty) return stream;
+    return stream.map((chunk) {
+      final given = Mp4Names.apply(chunk, at, changes);
+      at += chunk.length;
+      return given;
+    });
   }
 
   /// A playlist with every address in it replaced by one of this relay, so
@@ -526,22 +581,31 @@ class _Source {
   final Map<String, String> headers;
   final String type;
 
+  /// Bytes given in place of the file's own, by where they are in it.
+  final Map<int, int> changes;
+
   const _Source({
     this.uri,
     this.file,
     this.headers = const {},
     required this.type,
+    this.changes = const {},
   });
 
-  factory _Source.of(CastMedia media, {String type = ''}) {
+  factory _Source.of(
+    CastMedia media, {
+    String type = '',
+    Map<int, int> changes = const {},
+  }) {
     final file = media.file;
     return _Source(
       uri: file == null ? Uri.parse(media.url) : null,
       file: file,
       headers: media.headers,
       type: type,
+      changes: changes,
     );
   }
 
-  Object get identity => (uri, file?.path, type);
+  Object get identity => (uri, file?.path, type, changes.isEmpty);
 }

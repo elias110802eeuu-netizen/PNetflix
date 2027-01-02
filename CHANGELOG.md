@@ -5,6 +5,15 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.16] - 2027-01-02
+
+### Fixed
+
+- **MP4 films that an Apple TV took and never started.** Many in 4K name their
+  pictures `hev1`, which Apple's players refuse; they are now given the name
+  they take, without touching the picture. And a link that does not say it is a
+  video, as storage services give, goes through the phone, which says so.
+
 ## [2.0.15] - 2027-01-02
 
 ### Fixed
